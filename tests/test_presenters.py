@@ -482,6 +482,53 @@ class TestRosuPPAndMapCard(unittest.TestCase):
             AnalyticsRepository._history_schema_ensured = False
             conn.close()
 
+    def test_rate_change_mods_and_profile_extra_stats(self):
+        from services.osu_service import OsuService
+        from handlers.dalet_osu_presenter import _format_mods
+
+        mods_lazer = ["HD", {"acronym": "NC", "settings": {"speed_change": 1.15}}]
+        self.assertEqual(_format_mods(mods_lazer), "+HDNC(1.15x)")
+        self.assertEqual(_format_mods([{"acronym": "DT", "settings": {"speed_change": 1.5}}]), "+DT")
+
+        cr, is_lazer = OsuService._extract_clock_rate_and_lazer({"build_id": 1234}, mods_lazer)
+        self.assertAlmostEqual(cr, 1.15)
+        self.assertTrue(is_lazer)
+
+        # Verificar tarjeta recent con rate change 1.15x (BPM 200 -> 230 BPM)
+        play_rc = {
+            "rank": "A",
+            "accuracy": 0.9668,
+            "max_combo": 469,
+            "mods": [{"acronym": "NC", "settings": {"speed_change": 1.15}}],
+            "passed": False,
+            "statistics": {"count_300": 1146, "count_100": 47, "count_50": 9, "count_miss": 8},
+            "beatmap": {"id": 1, "version": "Daybreak", "bpm": 200, "total_length": 230, "max_combo": 1739, "count_circles": 800, "count_sliders": 400, "count_spinners": 10},
+            "beatmapset": {"id": 2, "title": "Nagareboshi", "artist": "Amatsuki"},
+            "beatmap_attributes": {"star_rating": 6.41, "approach_rate": 9.7, "overall_difficulty": 9.57, "hp": 6.0, "cs": 4.2, "clock_rate": 1.15},
+        }
+        rec_emb = OsuPresenter.build_recent_card("-Jalter", "osu", play_rc, lang="es")
+        self.assertIn("+NC(1.15x)", rec_emb.description)
+        self.assertIn("230 BPM", rec_emb.description)
+
+        # Verificar Hits/Play y PP/h en /op
+        prof_emb = OsuPresenter.build_profile_card(
+            {
+                "id": 1, "username": "Litxe",
+                "user_achievements": [{"achievement_id": 1}, {"achievement_id": 2}],
+                "statistics": {
+                    "pp": 5000.0, "global_rank": 10000, "play_count": 2000, "play_time": 360000,
+                    "total_hits": 500000, "maximum_combo": 1200, "ranked_score": 1000000000,
+                    "replays_watched_by_others": 15,
+                    "grade_counts": {"ssh": 2, "ss": 5, "sh": 10, "s": 40, "a": 80},
+                },
+            },
+            mode="osu", lang="es",
+        )
+        prof_text = "\n".join(f.name + f.value for f in prof_emb.fields)
+        self.assertIn("Hits/Play", prof_text)
+        self.assertIn("PP/h", prof_text)
+        self.assertIn("Medallas", prof_text)
+
 
 if __name__ == '__main__':
     unittest.main()

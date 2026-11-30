@@ -784,6 +784,33 @@ class OsuService:
             logger.debug(f"No se pudo descargar .osu para beatmap {bid}: {e}")
         return None
 
+    @staticmethod
+    def _extract_clock_rate_and_lazer(score: dict, mods_raw) -> tuple[float | None, bool | None]:
+        """Extrae speed_change personalizado (ej. 1.15x en +NC(1.15x)) y si el score es de osu!lazer."""
+        clock_rate = None
+        has_mod_settings = False
+        if isinstance(mods_raw, (list, tuple)):
+            for m in mods_raw:
+                if isinstance(m, dict):
+                    settings = m.get("settings")
+                    if isinstance(settings, dict):
+                        has_mod_settings = True
+                        sc = settings.get("speed_change")
+                        if sc is not None:
+                            try:
+                                sc_val = float(sc)
+                                if 0.25 <= sc_val <= 3.0:
+                                    clock_rate = sc_val
+                            except (TypeError, ValueError):
+                                pass
+        is_lazer = None
+        if isinstance(score, dict):
+            if score.get("build_id") is not None or has_mod_settings:
+                is_lazer = True
+            elif "classic_total_score" in score and score.get("classic_total_score") is not None:
+                is_lazer = True
+        return clock_rate, is_lazer
+
     @classmethod
     def compute_rosu_score_pp(cls, osu_bytes: bytes, score: dict, mode: str = "osu") -> dict:
         """
@@ -799,6 +826,7 @@ class OsuService:
                 bm.convert(target_mode)
 
             mods = cls._clean_rosu_mods(score.get("mods", []))
+            custom_clock_rate, is_lazer = cls._extract_clock_rate_and_lazer(score, score.get("mods", []))
             stats = cls._normalize_score_stats(score.get("statistics") or {})
             c300 = int(stats.get("count_300") or 0)
             c100 = int(stats.get("count_100") or 0)
@@ -823,10 +851,18 @@ class OsuService:
             acc_pct = acc_raw * 100.0 if acc_raw <= 1.0 else acc_raw
             acc_pct = max(0.0, min(100.0, acc_pct))
 
-            # Atributos reales del mapa con los mods aplicados
-            attr_builder = rp.BeatmapAttributesBuilder(map=bm, mods=mods)
+            # Atributos reales del mapa con los mods y clock_rate aplicados
+            attr_kwargs = {"map": bm, "mods": mods}
+            diff_kwargs = {"mods": mods}
+            if custom_clock_rate is not None:
+                attr_kwargs["clock_rate"] = custom_clock_rate
+                diff_kwargs["clock_rate"] = custom_clock_rate
+            if is_lazer is not None:
+                diff_kwargs["lazer"] = is_lazer
+
+            attr_builder = rp.BeatmapAttributesBuilder(**attr_kwargs)
             b_attrs = attr_builder.build()
-            diff_res = rp.Difficulty(mods=mods).calculate(bm)
+            diff_res = rp.Difficulty(**diff_kwargs).calculate(bm)
             bm_max_combo = int(getattr(diff_res, "max_combo", 0) or 0)
             full_stars = float(getattr(diff_res, "stars", 0.0) or 0.0)
 
@@ -849,6 +885,10 @@ class OsuService:
                     misses=miss,
                     combo=max_combo,
                 )
+                if custom_clock_rate is not None:
+                    perf_kwargs["clock_rate"] = custom_clock_rate
+                if is_lazer is not None:
+                    perf_kwargs["lazer"] = is_lazer
                 if m_low == "mania":
                     perf_kwargs["n_geki"] = geki
                     perf_kwargs["n_katu"] = katu
@@ -866,12 +906,17 @@ class OsuService:
             )
             fc_pp = None
             if needs_fc and total_hits > 0:
-                res_fc = rp.Performance(
+                fc_kwargs = dict(
                     mods=mods,
                     accuracy=acc_pct if acc_pct > 0 else 95.0,
                     misses=0,
                     combo=bm_max_combo if bm_max_combo > 0 else None,
-                ).calculate(bm)
+                )
+                if custom_clock_rate is not None:
+                    fc_kwargs["clock_rate"] = custom_clock_rate
+                if is_lazer is not None:
+                    fc_kwargs["lazer"] = is_lazer
+                res_fc = rp.Performance(**fc_kwargs).calculate(bm)
                 fc_val = float(getattr(res_fc, "pp", 0.0) or 0.0)
                 if fc_val > 0:
                     fc_pp = max(fc_val, actual_pp)

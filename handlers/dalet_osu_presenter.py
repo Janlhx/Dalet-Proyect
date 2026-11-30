@@ -14,7 +14,7 @@ from ui.locales import t
 from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
 
 def _format_mods(mods: list) -> str:
-    """Formatea la lista de mods en un string compacto tipo +HDDT o +NM."""
+    """Formatea la lista de mods en un string compacto tipo +HDDT o +NC(1.15x) o +NM."""
     if not mods:
         return "+NM"
     mod_strs = []
@@ -22,7 +22,19 @@ def _format_mods(mods: list) -> str:
         if isinstance(m, str):
             mod_strs.append(m)
         elif isinstance(m, dict) and "acronym" in m:
-            mod_strs.append(m["acronym"])
+            acr = str(m["acronym"]).upper()
+            settings = m.get("settings") or {}
+            sc = settings.get("speed_change") if isinstance(settings, dict) else None
+            if sc is not None:
+                try:
+                    sc_val = float(sc)
+                    is_default_dt = acr in ("DT", "NC") and abs(sc_val - 1.5) < 0.005
+                    is_default_ht = acr in ("HT", "DC") and abs(sc_val - 0.75) < 0.005
+                    if not is_default_dt and not is_default_ht:
+                        acr = f"{acr}({sc_val:g}x)"
+                except (TypeError, ValueError):
+                    pass
+            mod_strs.append(acr)
     return "+" + "".join(mod_strs) if mod_strs else "+NM"
 
 def _format_acc(acc: float) -> str:
@@ -375,10 +387,18 @@ class OsuPresenter:
         miss = stats.get("count_miss", 0)
         hits_str = f"[{c300}/{c100}/{c50}/{miss}]"
 
-        # Atributos del beatmap (con prioridad para rosu-pp / mods aplicados)
+        # Atributos del beatmap (con prioridad para rosu-pp / mods y speed_change aplicados)
         mods_list = play.get("mods", [])
         mods_upper = [m.upper() if isinstance(m, str) else m.get("acronym", "").upper() for m in mods_list]
         clock_rate = float(b_attrs.get("clock_rate") or 1.0)
+        if clock_rate == 1.0:
+            for m in mods_list:
+                if isinstance(m, dict) and isinstance(m.get("settings"), dict) and m["settings"].get("speed_change") is not None:
+                    try:
+                        clock_rate = float(m["settings"]["speed_change"])
+                        break
+                    except (TypeError, ValueError):
+                        pass
         if clock_rate == 1.0:
             if any(m in ("DT", "NC") for m in mods_upper):
                 clock_rate = 1.5
@@ -850,16 +870,41 @@ class OsuPresenter:
             inline=True
         )
 
-        # Sección 3: Actividad & Scores (Max Combo & Ranked Score)
+        # Sección 3: Actividad & Scores (Playtime, Hits/Play, PP/h, Max Combo, Ranked/Total Score, Replays, Medallas)
         play_count = stats.get("play_count", 0) or 0
-        play_time_hours = (stats.get("play_time", 0) or 0) // 3600
+        play_time_sec = stats.get("play_time", 0) or 0
+        play_time_hours = play_time_sec // 3600
+        play_time_days = play_time_sec / 86400.0
+        time_disp = f"{play_time_hours:,}h ({play_time_days:.1f}d)" if play_time_hours >= 24 else f"{play_time_hours:,}h"
+        total_hits = stats.get("total_hits", 0) or 0
+        hits_per_play = (total_hits / play_count) if play_count > 0 and total_hits > 0 else 0.0
+        pp_per_hour = (pp / (play_time_sec / 3600.0)) if play_time_sec >= 3600 and pp > 0 else 0.0
         max_combo = stats.get("maximum_combo", 0) or 0
         ranked_score = stats.get("ranked_score", 0) or 0
+        replays_watched = stats.get("replays_watched_by_others", 0) or 0
+        medals_count = len(user_data.get("user_achievements") or [])
+        followers = user_data.get("follower_count", 0) or 0
 
         act_lines = [
-            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.plays', lang)}**: `{play_count:,}` │ **{t('osu.play_time', lang)}**: `{play_time_hours:,}h`",
+            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.plays', lang)}**: `{play_count:,}` │ **{t('osu.play_time', lang)}**: `{time_disp}`",
             f"{DaletAtoms.GLYPH_POINTER} **{t('osu.max_combo', lang)}**: `{max_combo:,}x` │ **{t('osu.ranked_score', lang)}**: `{ranked_score:,}`",
         ]
+        extra_bits = []
+        if hits_per_play > 0:
+            extra_bits.append(f"**Hits/Play**: `{hits_per_play:.0f}`")
+        if pp_per_hour > 0:
+            extra_bits.append(f"**PP/h**: `{pp_per_hour:.1f}`")
+        if replays_watched > 0:
+            extra_bits.append(f"**Replays**: `{replays_watched:,}`")
+        if medals_count > 0:
+            lbl_medals = "Medallas" if lang == "es" else "Medals"
+            extra_bits.append(f"**{lbl_medals}**: `{medals_count}`")
+        elif followers > 0:
+            lbl_fol = "Seguidores" if lang == "es" else "Followers"
+            extra_bits.append(f"**{lbl_fol}**: `{followers:,}`")
+        if extra_bits:
+            act_lines.append(f"{DaletAtoms.GLYPH_POINTER} " + " │ ".join(extra_bits))
+
         embed.add_field(
             name=f"{DaletAtoms.GLYPH_SPEED} {t('osu.activity', lang)}",
             value="\n".join(act_lines),
@@ -872,13 +917,24 @@ class OsuPresenter:
         sh, s = grades.get("sh", 0) or 0, grades.get("s", 0) or 0
         a = grades.get("a", 0) or 0
 
-        ss_badge = DaletAtoms.get_grade_emoji("X")
-        s_badge = DaletAtoms.get_grade_emoji("S")
-        a_badge = DaletAtoms.get_grade_emoji("A")
+        if ssh > 0 or sh > 0:
+            grade_parts = [
+                f"{DaletAtoms.get_grade_emoji('XH')} **{ssh:,}**",
+                f"{DaletAtoms.get_grade_emoji('X')} **{ss:,}**",
+                f"{DaletAtoms.get_grade_emoji('SH')} **{sh:,}**",
+                f"{DaletAtoms.get_grade_emoji('S')} **{s:,}**",
+                f"{DaletAtoms.get_grade_emoji('A')} **{a:,}**",
+            ]
+        else:
+            grade_parts = [
+                f"{DaletAtoms.get_grade_emoji('X')} **{ss:,}**",
+                f"{DaletAtoms.get_grade_emoji('S')} **{s:,}**",
+                f"{DaletAtoms.get_grade_emoji('A')} **{a:,}**",
+            ]
 
         embed.add_field(
             name=f"{DaletAtoms.GLYPH_STAR} {t('osu.grade_history', lang)}",
-            value=f"{ss_badge} **{ssh+ss:,}** │ {s_badge} **{sh+s:,}** │ {a_badge} **{a:,}**",
+            value=" │ ".join(grade_parts),
             inline=False
         )
 

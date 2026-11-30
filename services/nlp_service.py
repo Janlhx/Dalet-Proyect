@@ -1869,20 +1869,47 @@ class NLPService:
                 if not user_obj or "id" not in user_obj:
                     return json.dumps({"error": f"No se encontró al jugador '{raw_user}' en osu!."})
 
-                stats = user_obj.get("statistics", {})
+                stats = user_obj.get("statistics", {}) or {}
                 global_rank = stats.get("global_rank") or "N/A"
                 country_rank = stats.get("country_rank") or "N/A"
-                pp = round(float(stats.get("pp", 0.0)), 1)
-                acc = round(float(stats.get("hit_accuracy", 0.0)), 2)
+                peak_rank = (user_obj.get("rank_highest") or {}).get("rank")
+                pp = round(float(stats.get("pp", 0.0) or 0.0), 1)
+                acc = round(float(stats.get("hit_accuracy", 0.0) or 0.0), 2)
                 country = user_obj.get("country", {}).get("name", "Desconocido")
+                play_time_sec = int(stats.get("play_time", 0) or 0)
+                play_time_hours = round(play_time_sec / 3600.0, 1)
+                play_count = int(stats.get("play_count", 0) or 0)
+                total_hits = int(stats.get("total_hits", 0) or 0)
+                avg_hits = round(total_hits / play_count, 1) if play_count > 0 and total_hits > 0 else 0.0
+                pp_per_hour = round(pp / play_time_hours, 2) if play_time_hours >= 1.0 else 0.0
+                max_combo = int(stats.get("maximum_combo", 0) or 0)
+                level_cur = int((stats.get("level") or {}).get("current", 0) or 0)
+                grades = stats.get("grade_counts", {}) or {}
+                medals_count = len(user_obj.get("user_achievements") or [])
+                replays_watched = int(stats.get("replays_watched_by_others", 0) or 0)
 
                 return json.dumps({
                     "player": user_obj.get("username", raw_user),
                     "country": country,
                     "global_rank": f"#{global_rank:,}" if isinstance(global_rank, (int, float)) else str(global_rank),
                     "country_rank": f"#{country_rank:,}" if isinstance(country_rank, (int, float)) else str(country_rank),
+                    "peak_rank": f"#{peak_rank:,}" if isinstance(peak_rank, (int, float)) else None,
                     "pp": f"{pp:,}pp",
-                    "accuracy": f"{acc}%"
+                    "accuracy": f"{acc}%",
+                    "level": level_cur,
+                    "play_time_hours": play_time_hours,
+                    "play_count": play_count,
+                    "total_hits": total_hits,
+                    "avg_hits_per_play": avg_hits,
+                    "pp_per_hour": pp_per_hour,
+                    "max_combo": max_combo,
+                    "medals": medals_count,
+                    "replays_watched": replays_watched,
+                    "grades": {
+                        "ss": int((grades.get("ssh", 0) or 0) + (grades.get("ss", 0) or 0)),
+                        "s": int((grades.get("sh", 0) or 0) + (grades.get("s", 0) or 0)),
+                        "a": int(grades.get("a", 0) or 0),
+                    },
                 }, ensure_ascii=False)
 
             elif name == "get_osu_skills":

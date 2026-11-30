@@ -136,7 +136,7 @@ class FeedbackService:
                 )
             if author.display_avatar:
                 embed.set_thumbnail(url=author.display_avatar.url)
-            embed.set_footer(text=f"Dalet Feedback Dispatcher │ v{DaletAtoms.VERSION}")
+            embed.set_footer(text=f"Dalet Feedback Dispatcher │ {DaletAtoms.VERSION}")
 
             dm_channel = await owner.create_dm()
             await dm_channel.send(
