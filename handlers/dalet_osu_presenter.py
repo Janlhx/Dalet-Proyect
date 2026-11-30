@@ -875,16 +875,15 @@ class OsuPresenter:
 
         lbl_time = "Tiempo" if lang == "es" else "Time"
         act_lines = [
-            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.accuracy', lang)}**: `{accuracy:.2f}%` │ **{t('osu.level', lang)}**: `{level}` ({progress}%) `{bar}`",
+            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.level', lang)}**: `{level}` `{bar}` `{progress}%`",
             f"{DaletAtoms.GLYPH_POINTER} **{t('osu.plays', lang)}**: `{play_count:,}` │ **{lbl_time}**: `{time_disp}`",
         ]
-        eff_bits = []
+        eff_bits = [f"**{t('osu.accuracy', lang)}**: `{accuracy:.2f}%`"]
         if hits_per_play > 0:
             eff_bits.append(f"**Hits/Play**: `{hits_per_play:.0f}`")
         if pp_per_hour > 0:
             eff_bits.append(f"**PP/h**: `{pp_per_hour:.1f}`")
-        if eff_bits:
-            act_lines.append(f"{DaletAtoms.GLYPH_POINTER} " + " │ ".join(eff_bits))
+        act_lines.append(f"{DaletAtoms.GLYPH_POINTER} " + " │ ".join(eff_bits))
 
         embed.add_field(
             name=f"{DaletAtoms.GLYPH_SPEED} {t('osu.activity', lang)}",
