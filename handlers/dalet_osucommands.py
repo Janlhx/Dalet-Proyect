@@ -1190,6 +1190,63 @@ class OsuHandler(commands.Cog, name="osu!"):
             logger.error(f"Error en d.c ({args}): {e}", exc_info=True)
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} error consultando tus jugadas en el beatmap.")
 
+    # ------------------------------------------------------------------
+    # d.rec / d.recommend — Recomendador moderno basado en skills
+    # ------------------------------------------------------------------
+
+    @commands.command(name="rec", aliases=["recommend"])
+    async def osu_recommend(self, ctx, *, args: str = ""):
+        """Recomienda mapas modernos de osu! adaptados a tus skills reales (+mods, estilo, SR)."""
+        server_lang = await self._resolve_lang(ctx)
+        known_vibes = {"auto", "aim", "jumps", "jump", "streams", "stamina", "stream", "speed", "tech", "technical", "farm", "chill", "warmup"}
+        mode_map = {"osu": "osu", "std": "osu", "o": "osu", "taiko": "taiko", "t": "taiko", "fruits": "fruits", "ctb": "fruits", "catch": "fruits", "mania": "mania", "m": "mania"}
+
+        vibe = "auto"
+        mode = "osu"
+        mods_list: list[str] = []
+        star_min = None
+        star_max = None
+        user_tokens: list[str] = []
+
+        for tok in (args or "").split():
+            low = tok.lower().strip()
+            if low.startswith("-") and low.lstrip("-") in mode_map:
+                mode = mode_map[low.lstrip("-")]
+            elif low.startswith("+") and len(low) >= 3:
+                mods_list.extend(self.osu._clean_rosu_mods(low))
+            elif low in known_vibes:
+                vibe = low
+            elif "-" in low and any(c.isdigit() for c in low):
+                parts = low.replace("★", "").replace("*", "").split("-", 1)
+                try:
+                    star_min, star_max = float(parts[0]), float(parts[1])
+                except ValueError:
+                    user_tokens.append(tok)
+            else:
+                user_tokens.append(tok)
+
+        target_user = " ".join(user_tokens).strip() if user_tokens else None
+        if not target_user:
+            target_user = await self.repo.get_linked_username(ctx.author.id, server="bancho")
+
+        try:
+            async with ctx.typing():
+                rec_data = await self.osu.recommend_beatmaps_smart(
+                    username=target_user,
+                    mode=mode,
+                    vibe=vibe,
+                    mods=mods_list or None,
+                    star_min=star_min,
+                    star_max=star_max,
+                    limit=4,
+                    server="bancho",
+                )
+            embed = OsuPresenter.build_recommend_card(rec_data, lang=server_lang)
+            await ctx.send(embed=embed)
+        except Exception as e:
+            logger.error(f"Error en d.rec ({args}): {e}", exc_info=True)
+            await ctx.send(f"{DaletAtoms.GLYPH_CROSS} error buscando recomendaciones de mapas.")
+
 
 async def setup(bot):
     await bot.add_cog(OsuHandler(bot))

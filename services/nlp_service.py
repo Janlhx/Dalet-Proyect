@@ -177,22 +177,30 @@ OSU_TOOLS = [
         "type": "function",
         "function": {
             "name": "recommend_beatmaps",
-            "description": "Busca y recomienda beatmaps de osu! según el estilo o 'vibe' pedido por el usuario (streams de stamina, aim técnico, speed, lectura chill, calentamiento).",
+            "description": "Recomienda 1 o 2 beatmaps modernos de osu! adaptados a las skills del jugador, estilo deseado y mods (con PP estimado).",
             "parameters": {
                 "type": "object",
                 "properties": {
+                    "username": {
+                        "type": "string",
+                        "description": "Usuario de osu! para adaptar las recomendaciones a sus skills y excluir mapas ya jugados (opcional si ya está vinculado)."
+                    },
                     "vibe": {
                         "type": "string",
-                        "enum": ["stamina_streams", "tech_aim", "speed_farm", "reading_chill", "warmup"],
-                        "description": "Estilo o tipo de mapa deseado."
+                        "enum": ["auto", "aim", "streams", "speed", "tech", "farm", "chill", "warmup"],
+                        "description": "Estilo de mapa deseado. Usa 'auto' para elegir según su perfil/debilidad."
+                    },
+                    "mods": {
+                        "type": "string",
+                        "description": "Mods opcionales (ej. 'HDDT', 'HR', 'NM')."
                     },
                     "star_min": {
                         "type": "number",
-                        "description": "Dificultad mínima en estrellas (opcional, default 0)."
+                        "description": "Dificultad mínima en estrellas (opcional)."
                     },
                     "star_max": {
                         "type": "number",
-                        "description": "Dificultad máxima en estrellas (opcional, default 10)."
+                        "description": "Dificultad máxima en estrellas (opcional)."
                     },
                     "mode": {
                         "type": "string",
@@ -1941,48 +1949,39 @@ class NLPService:
                 }, ensure_ascii=False)
 
             elif name == "recommend_beatmaps":
-                vibe = args.get("vibe", "warmup")
-                keyword = BEATMAP_VIBE_KEYWORDS.get(vibe, vibe)
-                star_min = float(args.get("star_min", 0.0) or 0.0)
-                star_max = float(args.get("star_max", 10.0) or 10.0)
+                vibe = args.get("vibe", "auto")
+                star_min = float(args["star_min"]) if args.get("star_min") else None
+                star_max = float(args["star_max"]) if args.get("star_max") else None
                 mode = args.get("mode") or "osu"
+                mods_arg = args.get("mods")
+                target_player = raw_user or linked
 
-                beatmapsets = await self.osu_service.search_beatmaps(
+                rec_data = await self.osu_service.recommend_beatmaps_smart(
+                    username=target_player,
                     mode=mode,
-                    min_stars=star_min,
-                    max_stars=star_max,
-                    keyword=keyword,
+                    vibe=vibe,
+                    mods=[mods_arg] if mods_arg else None,
+                    star_min=star_min,
+                    star_max=star_max,
+                    limit=2,
                 )
-                if not beatmapsets:
+                recs = rec_data.get("recommendations") or []
+                if not recs:
                     return json.dumps({
                         "status": "no_results",
-                        "vibe": vibe,
+                        "vibe": rec_data.get("vibe", vibe),
                         "mode": mode,
-                        "message": f"No se encontraron beatmaps para el vibe '{vibe}' en el rango {star_min}★-{star_max}★."
+                        "message": f"No se encontraron beatmaps modernos para '{vibe}'."
                     }, ensure_ascii=False)
 
-                recommendations = []
-                for s in beatmapsets[:3]:
-                    bm_list = s.get("beatmaps", [])
-                    matching_diffs = [
-                        f"{b.get('version')} ({b.get('difficulty_rating', 0.0)}★)"
-                        for b in bm_list
-                        if star_min <= b.get("difficulty_rating", 0.0) <= star_max
-                    ]
-                    diff_text = ", ".join(matching_diffs[:2]) if matching_diffs else "Varias diffs"
-                    recommendations.append({
-                        "title": f"{s.get('artist')} - {s.get('title')}",
-                        "creator": s.get("creator"),
-                        "bpm": s.get("bpm"),
-                        "diffs": diff_text,
-                        "url": f"https://osu.ppy.sh/beatmapsets/{s.get('id')}"
-                    })
-
                 return json.dumps({
-                    "vibe": vibe,
+                    "vibe": rec_data.get("vibe"),
                     "mode": mode,
-                    "count": len(recommendations),
-                    "recommendations": recommendations
+                    "mods": rec_data.get("mods"),
+                    "target_sr": rec_data.get("target_sr"),
+                    "profile_summary": rec_data.get("profile_summary"),
+                    "count": len(recs),
+                    "recommendations": recs,
                 }, ensure_ascii=False)
 
             elif name == "get_osu_most_played":

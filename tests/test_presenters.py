@@ -529,6 +529,46 @@ class TestRosuPPAndMapCard(unittest.TestCase):
         self.assertIn("PP/h", prof_text)
         self.assertIn("Medallas", prof_text)
 
+    def test_smart_beatmap_recommender_and_card(self):
+        import asyncio
+        from unittest.mock import AsyncMock
+        from services.osu_service import OsuService
+
+        svc = OsuService(client_id=0, client_secret="")
+        svc.get_user = AsyncMock(return_value={
+            "id": 99, "username": "Litxe", "statistics": {"pp": 7700.0},
+        })
+        svc.get_user_best_scores = AsyncMock(return_value=[
+            {
+                "pp": 420.0, "accuracy": 0.985, "mods": [],
+                "beatmap": {"id": 1001, "beatmapset_id": 500, "difficulty_rating": 6.2, "bpm": 190, "total_length": 120, "cs": 4.0, "ar": 9.3, "accuracy": 9.0, "count_circles": 400, "count_sliders": 200, "count_spinners": 1},
+            }
+        ])
+        svc.search_beatmaps = AsyncMock(return_value=[
+            {
+                "id": 500, "title": "Already Played Map", "artist": "Old", "creator": "Mapper", "ranked_date": "2019-01-01T00:00:00Z", "bpm": 190,
+                "beatmaps": [{"id": 1001, "version": "Insane", "difficulty_rating": 6.2, "bpm": 190, "total_length": 120, "cs": 4.0, "ar": 9.3}],
+            },
+            {
+                "id": 777, "title": "Modern Aim Map", "artist": "Kurokotei", "creator": "Sotarks", "ranked_date": "2024-05-10T00:00:00Z", "bpm": 195,
+                "beatmaps": [{"id": 7771, "version": "Extra", "difficulty_rating": 6.3, "bpm": 195, "total_length": 135, "cs": 4.2, "ar": 9.5}],
+            },
+        ])
+        svc.simulate_map_pp_table = AsyncMock(return_value={
+            "stars": 6.32, "clock_rate": 1.0, "ar": 9.5, "cs": 4.2, "pp": {98: 355.0, 99: 390.0}
+        })
+
+        rec_data = asyncio.run(svc.recommend_beatmaps_smart(username="Litxe", vibe="aim", limit=2))
+        recs = rec_data["recommendations"]
+        self.assertEqual(len(recs), 1)
+        self.assertEqual(recs[0]["beatmap_id"], 7771)
+        self.assertEqual(recs[0]["ranked_year"], 2024)
+        self.assertEqual(recs[0]["pp_98"], 355)
+
+        emb = OsuPresenter.build_recommend_card(rec_data, lang="es")
+        self.assertIn("Modern Aim Map", emb.description)
+        self.assertIn("355pp", emb.description)
+
 
 if __name__ == '__main__':
     unittest.main()

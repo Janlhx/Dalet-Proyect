@@ -166,37 +166,38 @@ class TestJevExpansion(unittest.IsolatedAsyncioTestCase):
         self.assertIn(data_json, prompt)
 
     async def test_recommend_beatmaps_tool_execution(self):
-        """Verifica la ejecución técnica de la herramienta recommend_beatmaps."""
-        self.mock_osu_service.search_beatmaps.return_value = [
-            {
-                "id": 123456,
-                "title": "Freedom Dive",
-                "artist": "xi",
-                "creator": "Nakagawa-Kanon",
-                "bpm": 222.22,
-                "beatmaps": [
-                    {"version": "FOUR DIMENSIONS", "difficulty_rating": 7.3}
-                ]
-            }
-        ]
+        """Verifica la ejecución técnica de la herramienta recommend_beatmaps (modo lite)."""
+        self.mock_osu_service.recommend_beatmaps_smart = AsyncMock(return_value={
+            "vibe": "streams",
+            "mode": "osu",
+            "mods": [],
+            "target_sr": (6.5, 8.0),
+            "profile_summary": None,
+            "recommendations": [
+                {
+                    "beatmap_id": 123456,
+                    "title": "Modern Stream Map",
+                    "artist": "Kurokotei",
+                    "version": "Extra",
+                    "stars": 7.3,
+                    "bpm": 200,
+                    "pp_98": 480,
+                    "url": "https://osu.ppy.sh/b/123456",
+                }
+            ],
+        })
 
         result_raw = await self.nlp._execute_osu_tool(
             "recommend_beatmaps",
-            {"vibe": "stamina_streams", "star_min": 6.5, "star_max": 8.0, "mode": "osu"}
+            {"vibe": "streams", "star_min": 6.5, "star_max": 8.0, "mode": "osu"}
         )
         data = json.loads(result_raw)
-        self.assertEqual(data.get("vibe"), "stamina_streams")
+        self.assertEqual(data.get("vibe"), "streams")
         self.assertEqual(data.get("count"), 1)
         self.assertEqual(len(data.get("recommendations", [])), 1)
         rec = data["recommendations"][0]
-        self.assertIn("xi - Freedom Dive", rec["title"])
-        self.assertIn("FOUR DIMENSIONS (7.3★)", rec["diffs"])
-        self.mock_osu_service.search_beatmaps.assert_called_once_with(
-            mode="osu",
-            min_stars=6.5,
-            max_stars=8.0,
-            keyword="stream stamina"
-        )
+        self.assertEqual(rec["title"], "Modern Stream Map")
+        self.mock_osu_service.recommend_beatmaps_smart.assert_awaited_once()
 
 
 if __name__ == "__main__":

@@ -420,6 +420,52 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             logger.error(f"Error en /progress: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} error generando el gráfico de progreso.", ephemeral=True)
 
+    @app_commands.command(name="recommend", description="Recommends modern osu! beatmaps tailored to your skills and mods.")
+    @app_commands.describe(
+        style="Map style (auto, aim, streams, speed, tech, farm, chill, warmup)",
+        mods="Optional mods (e.g. HDDT, HR, NM)",
+        username="osu! username (defaults to your linked account)",
+        mode="Game mode (osu, taiko, fruits, mania)",
+    )
+    @app_commands.choices(style=[
+        app_commands.Choice(name="Auto (by skills)", value="auto"),
+        app_commands.Choice(name="Aim / Jumps", value="aim"),
+        app_commands.Choice(name="Streams / Stamina", value="streams"),
+        app_commands.Choice(name="Speed", value="speed"),
+        app_commands.Choice(name="Tech / Reading", value="tech"),
+        app_commands.Choice(name="Farm / PP", value="farm"),
+        app_commands.Choice(name="Chill", value="chill"),
+        app_commands.Choice(name="Warmup", value="warmup"),
+    ])
+    async def slash_recommend(
+        self,
+        interaction: discord.Interaction,
+        style: str = "auto",
+        mods: str = None,
+        username: str = None,
+        mode: str = "osu",
+    ):
+        await interaction.response.defer()
+        server_lang = await self._resolve_lang(interaction)
+        target_user = username
+        if not target_user:
+            target_user = await self.bot.osu_repo.get_linked_username(interaction.user.id, server="bancho")
+        clean_mods = self.bot.osu_service._clean_rosu_mods(mods) if mods else None
+        try:
+            rec_data = await self.bot.osu_service.recommend_beatmaps_smart(
+                username=target_user,
+                mode=mode,
+                vibe=style,
+                mods=clean_mods or None,
+                limit=4,
+                server="bancho",
+            )
+            embed = OsuPresenter.build_recommend_card(rec_data, lang=server_lang)
+            await interaction.followup.send(embed=embed)
+        except Exception as e:
+            logger.error(f"Error en /recommend: {e}")
+            await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} error generando recomendaciones.", ephemeral=True)
+
     @app_commands.command(name="firsts", description="Displays global #1 scores for a player.")
     @app_commands.describe(
         username="osu! username (or leave empty for your linked account)",

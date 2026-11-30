@@ -1582,6 +1582,76 @@ class OsuPresenter:
         )
         return embed
 
+    @staticmethod
+    def build_recommend_card(rec_data: dict, lang: str = "en") -> discord.Embed:
+        """Construye una tarjeta limpia con beatmaps recomendados adaptados a las skills del usuario."""
+        vibe = str(rec_data.get("vibe") or "farm").upper()
+        mode = str(rec_data.get("mode") or "osu").lower()
+        mods = rec_data.get("mods") or []
+        mods_disp = _format_mods(mods) if mods else "+NM"
+        sr_min, sr_max = rec_data.get("target_sr") or (0.0, 0.0)
+        prof = rec_data.get("profile_summary") or {}
+        recs = rec_data.get("recommendations") or []
+
+        mode_emoji = DaletAtoms.get_mode_emoji(mode)
+        mode_prefix = f"{mode_emoji} " if mode_emoji else ""
+        target_name = prof.get("username")
+        title_txt = (
+            f"✦ Recomendaciones ({vibe}) — {target_name}"
+            if (lang == "es" and target_name)
+            else (
+                f"✦ Recommendations ({vibe}) — {target_name}"
+                if target_name
+                else (f"✦ Mapas Recomendados ({vibe})" if lang == "es" else f"✦ Recommended Maps ({vibe})")
+            )
+        )
+
+        meta_parts = [f"{mode_prefix}**{_mode_title(mode)}**", f"**{mods_disp}**", f"`{sr_min:.2f}★–{sr_max:.2f}★`"]
+        if prof.get("weakest"):
+            lbl_focus = "Enfoque" if lang == "es" else "Focus"
+            meta_parts.append(f"{lbl_focus}: `{prof['weakest']}`")
+
+        lines = [" · ".join(meta_parts)]
+        if not recs:
+            empty_txt = "No encontré mapas nuevos en ese rango; prueba otro estilo o quita mods." if lang == "es" else "No fresh maps found in that range; try another style or mods."
+            lines.append(f"\n{DaletAtoms.GLYPH_POINTER} {empty_txt}")
+        else:
+            lines.append("")
+            for idx, r in enumerate(recs, 1):
+                title = str(r.get("title") or "Unknown")
+                artist = str(r.get("artist") or "")
+                ver = str(r.get("version") or "Normal")
+                if len(title) > 28:
+                    title = title[:26] + ".."
+                if len(ver) > 18:
+                    ver = ver[:16] + ".."
+                label = f"{artist} - {title} [{ver}]" if artist else f"{title} [{ver}]"
+                url = r.get("url") or "https://osu.ppy.sh"
+                sr = float(r.get("stars") or 0.0)
+                bpm = int(round(float(r.get("bpm") or 0.0)))
+                dur = DaletAtoms.format_duration(int(r.get("length") or 0))
+                year_str = f" · `{r['ranked_year']}`" if r.get("ranked_year") else ""
+
+                pp_bits = []
+                if r.get("pp_98"):
+                    pp_bits.append(f"98%: **{int(r['pp_98'])}pp**")
+                if r.get("pp_99"):
+                    pp_bits.append(f"99%: **{int(r['pp_99'])}pp**")
+                pp_str = " · ".join(pp_bits) if pp_bits else f"AR `{r.get('ar', 0)}` · CS `{r.get('cs', 0)}`"
+
+                lines.append(
+                    f"**#{idx}** [{label}]({url}) · `{sr:.2f}★`\n"
+                    f"└ `{bpm} BPM` · `{dur}`{year_str} · {pp_str}"
+                )
+
+        embed = discord.Embed(
+            title=title_txt,
+            description="\n".join(lines),
+            color=DaletAtoms.COLOR_PRIMARY,
+        )
+        DaletMolecules.add_standard_footer(embed, context_text="osu! API v2 + rosu-pp │ d.rec")
+        return embed
+
 
 async def setup(bot):
     pass
