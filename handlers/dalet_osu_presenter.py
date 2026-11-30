@@ -844,7 +844,7 @@ class OsuPresenter:
             f"{DaletAtoms.GLYPH_POINTER} **PP**: `{pp:,.2f}pp`",
             f"{DaletAtoms.GLYPH_POINTER} **{t('osu.global_rank', lang)}**: `{gr_str}`",
             f"{DaletAtoms.GLYPH_POINTER} **{t('osu.country_rank', lang, code=country_code or '??')}**: `{cr_str}`",
-            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.peak_rank', lang)}**: `{peak_str}`",
+            f"{DaletAtoms.GLYPH_POINTER} **Peak**: `{peak_str}`",
         ]
         mode_emoji = DaletAtoms.get_mode_emoji(mode)
         perf_glyph = mode_emoji or DaletAtoms.GLYPH_POINTER
@@ -876,7 +876,7 @@ class OsuPresenter:
         play_time_sec = stats.get("play_time", 0) or 0
         play_time_hours = play_time_sec // 3600
         play_time_days = play_time_sec / 86400.0
-        time_disp = f"{play_time_hours:,}h ({play_time_days:.1f}d)" if play_time_hours >= 24 else f"{play_time_hours:,}h"
+        time_disp = f"{play_time_hours:,}h ({play_time_days:.0f}d)" if play_time_hours >= 24 else f"{play_time_hours:,}h"
         total_hits = stats.get("total_hits", 0) or 0
         hits_per_play = (total_hits / play_count) if play_count > 0 and total_hits > 0 else 0.0
         pp_per_hour = (pp / (play_time_sec / 3600.0)) if play_time_sec >= 3600 and pp > 0 else 0.0
@@ -886,9 +886,10 @@ class OsuPresenter:
         medals_count = len(user_data.get("user_achievements") or [])
         followers = user_data.get("follower_count", 0) or 0
 
+        lbl_time = "Tiempo" if lang == "es" else "Time"
         left_act = [
             f"{DaletAtoms.GLYPH_POINTER} **{t('osu.plays', lang)}**: `{play_count:,}`",
-            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.play_time', lang)}**: `{time_disp}`",
+            f"{DaletAtoms.GLYPH_POINTER} **{lbl_time}**: `{time_disp}`",
         ]
         if hits_per_play > 0:
             left_act.append(f"{DaletAtoms.GLYPH_POINTER} **Hits/Play**: `{hits_per_play:.0f}`")
@@ -896,8 +897,8 @@ class OsuPresenter:
             left_act.append(f"{DaletAtoms.GLYPH_POINTER} **PP/h**: `{pp_per_hour:.1f}`")
 
         right_act = [
-            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.max_combo', lang)}**: `{max_combo:,}x`",
-            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.ranked_score', lang)}**: `{ranked_score:,}`",
+            f"{DaletAtoms.GLYPH_POINTER} **Combo**: `{max_combo:,}x`",
+            f"{DaletAtoms.GLYPH_POINTER} **Score**: `{ranked_score:,}`",
         ]
         if replays_watched > 0:
             right_act.append(f"{DaletAtoms.GLYPH_POINTER} **Replays**: `{replays_watched:,}`")
