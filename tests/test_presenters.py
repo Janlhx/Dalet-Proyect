@@ -396,7 +396,7 @@ class TestRosuPPAndMapCard(unittest.TestCase):
                 },
                 mode="osu", lang="es",
             )
-            profile_text = "\n".join(f.name + f.value for f in profile_emb.fields)
+            profile_text = (profile_emb.description or "") + "\n" + "\n".join(f.name + f.value for f in profile_emb.fields)
             self.assertIn("<:mode_osu:1002>", profile_text)
 
             firsts_emb = OsuPresenter.build_firsts_card(
