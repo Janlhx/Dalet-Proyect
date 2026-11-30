@@ -203,7 +203,10 @@ class OsuService:
         url = f"{self.base_url}/{endpoint}"
 
         async with httpx.AsyncClient() as client:
-            headers = {"Authorization": f"Bearer {token}"}
+            headers = {
+                "Authorization": f"Bearer {token}",
+                "x-api-version": "20220705",
+            }
             resp = await client.request(
                 method,
                 url,
@@ -218,7 +221,10 @@ class OsuService:
                     self.token = None
                     self.token_expiry = 0
                 await self._authenticate(force=True)
-                headers = {"Authorization": f"Bearer {self.token}"}
+                headers = {
+                    "Authorization": f"Bearer {self.token}",
+                    "x-api-version": "20220705",
+                }
                 resp = await client.request(
                     method,
                     url,
@@ -1051,17 +1057,18 @@ class OsuService:
     def _normalize_score_stats(stats: dict | None) -> dict:
         """Normaliza estadísticas Lazer (great/ok/meh/miss) y Stable (count_300/...) a esquema unificado."""
         s = dict(stats or {})
-        if "count_300" not in s and "great" in s:
+        is_lazer_stats = any(k in s for k in ("great", "ok", "meh", "miss", "perfect", "good", "large_tick_hit", "slider_tail_hit"))
+        if "count_300" not in s and ("great" in s or is_lazer_stats):
             s["count_300"] = int(s.get("great") or 0)
-        if "count_100" not in s and "ok" in s:
+        if "count_100" not in s and ("ok" in s or is_lazer_stats):
             s["count_100"] = int(s.get("ok") or 0)
-        if "count_50" not in s and "meh" in s:
+        if "count_50" not in s and ("meh" in s or is_lazer_stats):
             s["count_50"] = int(s.get("meh") or 0)
-        if "count_miss" not in s and "miss" in s:
+        if "count_miss" not in s and ("miss" in s or is_lazer_stats):
             s["count_miss"] = int(s.get("miss") or 0)
-        if "count_geki" not in s and "perfect" in s:
+        if "count_geki" not in s and ("perfect" in s or is_lazer_stats):
             s["count_geki"] = int(s.get("perfect") or 0)
-        if "count_katu" not in s and "good" in s:
+        if "count_katu" not in s and ("good" in s or is_lazer_stats):
             s["count_katu"] = int(s.get("good") or 0)
         return s
 

@@ -61,7 +61,8 @@ def _format_play_pp(play: dict, lang: str = "en", compact: bool = False, decimal
     pp_val = actual_raw if actual_raw is not None else play.get("pp")
     fc_raw = play.get("_pp_fc")
     is_sim = bool(play.get("_pp_is_simulated"))
-    misses = (play.get("statistics") or {}).get("count_miss", 0) or 0
+    raw_stats = play.get("statistics") or {}
+    misses = int(raw_stats.get("count_miss") if raw_stats.get("count_miss") is not None else (raw_stats.get("miss") or 0))
     is_fail = (play.get("passed") is False) or (str(play.get("rank", "")).upper() == "F")
 
     if pp_val is None and fc_raw is None:
@@ -381,10 +382,10 @@ class OsuPresenter:
         map_max_combo = beatmap.get("max_combo")
         combo_str = f"x{max_combo:,}/{map_max_combo:,}" if map_max_combo else f"x{max_combo:,}"
 
-        c300 = stats.get("count_300", 0)
-        c100 = stats.get("count_100", 0)
-        c50 = stats.get("count_50", 0)
-        miss = stats.get("count_miss", 0)
+        c300 = int(stats.get("count_300") if stats.get("count_300") is not None else (stats.get("great") or 0))
+        c100 = int(stats.get("count_100") if stats.get("count_100") is not None else (stats.get("ok") or 0))
+        c50 = int(stats.get("count_50") if stats.get("count_50") is not None else (stats.get("meh") or 0))
+        miss = int(stats.get("count_miss") if stats.get("count_miss") is not None else (stats.get("miss") or 0))
         hits_str = f"[{c300}/{c100}/{c50}/{miss}]"
 
         # Atributos del beatmap (con prioridad para rosu-pp / mods y speed_change aplicados)
@@ -870,7 +871,7 @@ class OsuPresenter:
             inline=True
         )
 
-        # Sección 3: Actividad & Scores (Playtime, Hits/Play, PP/h, Max Combo, Ranked/Total Score, Replays, Medallas)
+        # Sección 3: Actividad & Puntuación en 2 columnas limpias (izquierda / derecha)
         play_count = stats.get("play_count", 0) or 0
         play_time_sec = stats.get("play_time", 0) or 0
         play_time_hours = play_time_sec // 3600
@@ -885,30 +886,38 @@ class OsuPresenter:
         medals_count = len(user_data.get("user_achievements") or [])
         followers = user_data.get("follower_count", 0) or 0
 
-        act_lines = [
-            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.plays', lang)}**: `{play_count:,}` │ **{t('osu.play_time', lang)}**: `{time_disp}`",
-            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.max_combo', lang)}**: `{max_combo:,}x` │ **{t('osu.ranked_score', lang)}**: `{ranked_score:,}`",
+        left_act = [
+            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.plays', lang)}**: `{play_count:,}`",
+            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.play_time', lang)}**: `{time_disp}`",
         ]
-        extra_bits = []
         if hits_per_play > 0:
-            extra_bits.append(f"**Hits/Play**: `{hits_per_play:.0f}`")
+            left_act.append(f"{DaletAtoms.GLYPH_POINTER} **Hits/Play**: `{hits_per_play:.0f}`")
         if pp_per_hour > 0:
-            extra_bits.append(f"**PP/h**: `{pp_per_hour:.1f}`")
+            left_act.append(f"{DaletAtoms.GLYPH_POINTER} **PP/h**: `{pp_per_hour:.1f}`")
+
+        right_act = [
+            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.max_combo', lang)}**: `{max_combo:,}x`",
+            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.ranked_score', lang)}**: `{ranked_score:,}`",
+        ]
         if replays_watched > 0:
-            extra_bits.append(f"**Replays**: `{replays_watched:,}`")
+            right_act.append(f"{DaletAtoms.GLYPH_POINTER} **Replays**: `{replays_watched:,}`")
         if medals_count > 0:
             lbl_medals = "Medallas" if lang == "es" else "Medals"
-            extra_bits.append(f"**{lbl_medals}**: `{medals_count}`")
+            right_act.append(f"{DaletAtoms.GLYPH_POINTER} **{lbl_medals}**: `{medals_count}`")
         elif followers > 0:
             lbl_fol = "Seguidores" if lang == "es" else "Followers"
-            extra_bits.append(f"**{lbl_fol}**: `{followers:,}`")
-        if extra_bits:
-            act_lines.append(f"{DaletAtoms.GLYPH_POINTER} " + " │ ".join(extra_bits))
+            right_act.append(f"{DaletAtoms.GLYPH_POINTER} **{lbl_fol}**: `{followers:,}`")
 
         embed.add_field(
             name=f"{DaletAtoms.GLYPH_SPEED} {t('osu.activity', lang)}",
-            value="\n".join(act_lines),
-            inline=False
+            value="\n".join(left_act),
+            inline=True
+        )
+        lbl_scores_col = "Puntuación & Logros" if lang == "es" else "Scores & Milestones"
+        embed.add_field(
+            name=f"{DaletAtoms.GLYPH_STAR} {lbl_scores_col}",
+            value="\n".join(right_act),
+            inline=True
         )
 
         # Sección 4: Desglose de Récords
