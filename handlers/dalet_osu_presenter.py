@@ -841,37 +841,24 @@ class OsuPresenter:
         peak_str = f"#{peak_rank_val:,}" if peak_rank_val else gr_str
 
         perf_lines = [
-            f"{DaletAtoms.GLYPH_POINTER} **PP**: `{pp:,.2f}pp`",
-            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.global_rank', lang)}**: `{gr_str}`",
-            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.country_rank', lang, code=country_code or '??')}**: `{cr_str}`",
-            f"{DaletAtoms.GLYPH_POINTER} **Peak**: `{peak_str}`",
+            f"{DaletAtoms.GLYPH_POINTER} **PP**: `{pp:,.2f}pp` │ **Peak**: `{peak_str}`",
+            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.global_rank', lang)}**: `{gr_str}` │ **{t('osu.country_rank', lang, code=country_code or '??')}**: `{cr_str}`",
         ]
         mode_emoji = DaletAtoms.get_mode_emoji(mode)
         perf_glyph = mode_emoji or DaletAtoms.GLYPH_POINTER
         embed.add_field(
             name=f"{perf_glyph} {t('osu.performance', lang)}",
             value="\n".join(perf_lines),
-            inline=True
+            inline=False
         )
 
-        # Sección 2: Precisión & Nivel
+        # Sección 2: Precisión & Actividad (ancho completo inline=False para que los números queden de frente)
         accuracy = stats.get("hit_accuracy", 0.0) or 0.0
         level_data = stats.get("level", {}) or {}
         level = level_data.get("current", 0)
         progress = level_data.get("progress", 0)
         bar = DaletMolecules.create_progress_bar(progress, length=8)
 
-        embed.add_field(
-            name=f"{DaletAtoms.GLYPH_ACCURACY} {t('osu.accuracy_level', lang)}",
-            value=(
-                f"{DaletAtoms.GLYPH_POINTER} **{t('osu.accuracy', lang)}**: `{accuracy:.2f}%`\n"
-                f"{DaletAtoms.GLYPH_POINTER} **{t('osu.level', lang)}**: `{level}` ({progress}%)\n"
-                f"`{bar}`"
-            ),
-            inline=True
-        )
-
-        # Sección 3: Actividad & Puntuación en 2 columnas limpias (izquierda / derecha)
         play_count = stats.get("play_count", 0) or 0
         play_time_sec = stats.get("play_time", 0) or 0
         play_time_hours = play_time_sec // 3600
@@ -887,38 +874,45 @@ class OsuPresenter:
         followers = user_data.get("follower_count", 0) or 0
 
         lbl_time = "Tiempo" if lang == "es" else "Time"
-        left_act = [
-            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.plays', lang)}**: `{play_count:,}`",
-            f"{DaletAtoms.GLYPH_POINTER} **{lbl_time}**: `{time_disp}`",
+        act_lines = [
+            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.accuracy', lang)}**: `{accuracy:.2f}%` │ **{t('osu.level', lang)}**: `{level}` ({progress}%) `{bar}`",
+            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.plays', lang)}**: `{play_count:,}` │ **{lbl_time}**: `{time_disp}`",
         ]
+        eff_bits = []
         if hits_per_play > 0:
-            left_act.append(f"{DaletAtoms.GLYPH_POINTER} **Hits/Play**: `{hits_per_play:.0f}`")
+            eff_bits.append(f"**Hits/Play**: `{hits_per_play:.0f}`")
         if pp_per_hour > 0:
-            left_act.append(f"{DaletAtoms.GLYPH_POINTER} **PP/h**: `{pp_per_hour:.1f}`")
-
-        right_act = [
-            f"{DaletAtoms.GLYPH_POINTER} **Combo**: `{max_combo:,}x`",
-            f"{DaletAtoms.GLYPH_POINTER} **Score**: `{ranked_score:,}`",
-        ]
-        if replays_watched > 0:
-            right_act.append(f"{DaletAtoms.GLYPH_POINTER} **Replays**: `{replays_watched:,}`")
-        if medals_count > 0:
-            lbl_medals = "Medallas" if lang == "es" else "Medals"
-            right_act.append(f"{DaletAtoms.GLYPH_POINTER} **{lbl_medals}**: `{medals_count}`")
-        elif followers > 0:
-            lbl_fol = "Seguidores" if lang == "es" else "Followers"
-            right_act.append(f"{DaletAtoms.GLYPH_POINTER} **{lbl_fol}**: `{followers:,}`")
+            eff_bits.append(f"**PP/h**: `{pp_per_hour:.1f}`")
+        if eff_bits:
+            act_lines.append(f"{DaletAtoms.GLYPH_POINTER} " + " │ ".join(eff_bits))
 
         embed.add_field(
             name=f"{DaletAtoms.GLYPH_SPEED} {t('osu.activity', lang)}",
-            value="\n".join(left_act),
-            inline=True
+            value="\n".join(act_lines),
+            inline=False
         )
+
+        # Sección 3: Puntuación & Logros (ancho completo, números de frente)
+        score_lines = [
+            f"{DaletAtoms.GLYPH_POINTER} **Combo**: `{max_combo:,}x` │ **Score**: `{ranked_score:,}`",
+        ]
+        milestone_bits = []
+        if replays_watched > 0:
+            milestone_bits.append(f"**Replays**: `{replays_watched:,}`")
+        if medals_count > 0:
+            lbl_medals = "Medallas" if lang == "es" else "Medals"
+            milestone_bits.append(f"**{lbl_medals}**: `{medals_count}`")
+        elif followers > 0:
+            lbl_fol = "Seguidores" if lang == "es" else "Followers"
+            milestone_bits.append(f"**{lbl_fol}**: `{followers:,}`")
+        if milestone_bits:
+            score_lines.append(f"{DaletAtoms.GLYPH_POINTER} " + " │ ".join(milestone_bits))
+
         lbl_scores_col = "Puntuación & Logros" if lang == "es" else "Scores & Milestones"
         embed.add_field(
             name=f"{DaletAtoms.GLYPH_STAR} {lbl_scores_col}",
-            value="\n".join(right_act),
-            inline=True
+            value="\n".join(score_lines),
+            inline=False
         )
 
         # Sección 4: Desglose de Récords
