@@ -738,7 +738,7 @@ class OsuService:
                         if srs:
                             base_sr_target = srs[int(len(srs) * 0.65)]
 
-                        skills = OsuAnalyzer.calculate_skills(top_scores, user_data=user_obj, mode=m_clean)
+                        skills = OsuAnalyzer.calculate_skills(top_scores, mode=m_clean)
                         weakest = str(skills.get("weakest_skill") or "").lower()
                         dominant = str(skills.get("dominant_skill") or "").lower()
                         if resolved_vibe == "auto":
@@ -929,7 +929,8 @@ class OsuService:
 
     async def get_beatmap_attributes(self, beatmap_id: int, ruleset_id: int = 0, mods: list = None) -> dict:
         """Obtiene atributos de dificultad de la API v2 (Lazer/Bancho): aim_difficulty, speed_difficulty, etc."""
-        cache_key = f"{beatmap_id}_{ruleset_id}_{tuple(sorted(mods or []))}"
+        clean_mods_key = tuple(sorted(self._clean_rosu_mods(mods)))
+        cache_key = f"{beatmap_id}_{ruleset_id}_{clean_mods_key}"
         if cache_key in self._attr_cache:
             return self._attr_cache[cache_key]
 

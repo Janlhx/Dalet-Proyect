@@ -115,7 +115,9 @@ class OsuAnalyzer:
                 continue
 
             base_sr = float(bm.get('difficulty_rating', 0.0))
-            mods = p.get('mods', [])
+            raw_mods = p.get('mods', []) or []
+            mods = [m.upper() if isinstance(m, str) else str(m.get('acronym', '')).upper() for m in raw_mods if m]
+            mods = [m for m in mods if m and m != 'CL']
             mods_str = '+' + ''.join(mods) if mods else '+NM'
             acc = float(p.get('accuracy', 1.0))
             bpm = float(bm.get('bpm', 170.0) or 170.0)

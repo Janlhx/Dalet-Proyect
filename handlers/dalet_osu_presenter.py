@@ -840,22 +840,25 @@ class OsuPresenter:
         peak_rank_val = rank_highest.get("rank")
         peak_str = f"#{peak_rank_val:,}" if peak_rank_val else gr_str
 
+        perf_lines = [
+            f"{DaletAtoms.GLYPH_POINTER} **PP**: `{pp:,.2f}pp` │ **Peak**: `{peak_str}`",
+            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.global_rank', lang)}**: `{gr_str}` │ **{t('osu.country_rank', lang, code=country_code or '??')}**: `{cr_str}`",
+        ]
         mode_emoji = DaletAtoms.get_mode_emoji(mode)
-        mode_prefix = f"{mode_emoji} " if mode_emoji else ""
+        perf_glyph = mode_emoji or DaletAtoms.GLYPH_POINTER
+        embed.add_field(
+            name=f"{perf_glyph} {t('osu.performance', lang)}",
+            value="\n".join(perf_lines),
+            inline=False
+        )
+
+        # Sección 2: Actividad (2 datos por línea para evitar saltos de línea)
+        accuracy = stats.get("hit_accuracy", 0.0) or 0.0
         level_data = stats.get("level", {}) or {}
         level = level_data.get("current", 0)
         progress = level_data.get("progress", 0)
         bar = DaletMolecules.create_progress_bar(progress, length=8)
-        accuracy = stats.get("hit_accuracy", 0.0) or 0.0
 
-        # Hero Card en Markdown nativo de Discord (números grandes + subtítulo limpio)
-        cc_label = country_code.upper() if country_code else "GL"
-        embed.description = (
-            f"{mode_prefix}## `{pp:,.2f}pp`  ·  `{gr_str}`\n"
-            f"-# {cc_label} `{cr_str}`  ·  Peak `{peak_str}`  ·  Lvl `{level}` `{bar}` `{progress}%`"
-        )
-
-        # Sección 2: Actividad (máx 2 datos por línea para evitar saltos junto al thumbnail)
         play_count = stats.get("play_count", 0) or 0
         play_time_sec = stats.get("play_time", 0) or 0
         play_time_hours = play_time_sec // 3600
@@ -872,16 +875,13 @@ class OsuPresenter:
 
         lbl_time = "Tiempo" if lang == "es" else "Time"
         act_lines = [
-            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.accuracy', lang)}**: `{accuracy:.2f}%` │ **Combo**: `{max_combo:,}x`",
+            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.level', lang)}**: `{level}` `{bar}` `{progress}%`",
             f"{DaletAtoms.GLYPH_POINTER} **{t('osu.plays', lang)}**: `{play_count:,}` │ **{lbl_time}**: `{time_disp}`",
         ]
-        eff_bits = []
         if hits_per_play > 0:
-            eff_bits.append(f"**Hits/Play**: `{hits_per_play:.0f}`")
-        if pp_per_hour > 0:
-            eff_bits.append(f"**PP/h**: `{pp_per_hour:.1f}`")
-        if eff_bits:
-            act_lines.append(f"{DaletAtoms.GLYPH_POINTER} " + " │ ".join(eff_bits))
+            act_lines.append(f"{DaletAtoms.GLYPH_POINTER} **{t('osu.accuracy', lang)}**: `{accuracy:.2f}%` │ **Hits/Play**: `{hits_per_play:.0f}`")
+        else:
+            act_lines.append(f"{DaletAtoms.GLYPH_POINTER} **{t('osu.accuracy', lang)}**: `{accuracy:.2f}%`")
 
         embed.add_field(
             name=f"{DaletAtoms.GLYPH_SPEED} {t('osu.activity', lang)}",
@@ -891,9 +891,11 @@ class OsuPresenter:
 
         # Sección 3: Puntuación & Logros
         score_lines = [
-            f"{DaletAtoms.GLYPH_POINTER} **Score**: `{ranked_score:,}`",
+            f"{DaletAtoms.GLYPH_POINTER} **Combo**: `{max_combo:,}x` │ **Score**: `{ranked_score:,}`",
         ]
         milestone_bits = []
+        if pp_per_hour > 0:
+            milestone_bits.append(f"**PP/h**: `{pp_per_hour:.1f}`")
         if replays_watched > 0:
             milestone_bits.append(f"**Replays**: `{replays_watched:,}`")
         if medals_count > 0:

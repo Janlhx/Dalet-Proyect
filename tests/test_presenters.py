@@ -569,6 +569,23 @@ class TestRosuPPAndMapCard(unittest.TestCase):
         self.assertIn("Modern Aim Map", emb.description)
         self.assertIn("355pp", emb.description)
 
+    def test_skills_handles_lazer_dict_mods(self):
+        from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
+
+        plays = [
+            {
+                "pp": 410.0,
+                "accuracy": 0.985,
+                "mods": [{"acronym": "HD"}, {"acronym": "NC", "settings": {"speed_change": 1.2}}],
+                "statistics": {"great": 500, "ok": 8, "meh": 0, "miss": 1},
+                "beatmap": {"difficulty_rating": 6.2, "bpm": 180, "ar": 9.3, "accuracy": 9.0, "cs": 4.0, "hit_length": 130, "count_circles": 400, "count_sliders": 150, "count_spinners": 1},
+                "beatmapset": {"title": "Test", "artist": "Artist"},
+            }
+        ]
+        skills = OsuAnalyzer.calculate_skills(plays, mode="osu")
+        self.assertIn("overall_skill_points", skills)
+        self.assertGreater(skills["overall_skill_points"], 0.0)
+
 
 if __name__ == '__main__':
     unittest.main()
