@@ -815,10 +815,11 @@ class OsuPresenter:
         flag_prefix = f"{flag} " if flag else ""
 
         embed = discord.Embed(
+            description=f"{flag_prefix}**{username}** · {_mode_title(mode)}" if flag_prefix else None,
             color=color
         )
         embed.set_author(
-            name=f"{flag_prefix}" + t("osu.profile_author", lang, username=username, mode=_mode_title(mode)),
+            name=t("osu.profile_author", lang, username=username, mode=_mode_title(mode)),
             icon_url=user_data.get("avatar_url"),
             url=_profile_url(user_data, mode=mode, fallback_username=username)
         )
