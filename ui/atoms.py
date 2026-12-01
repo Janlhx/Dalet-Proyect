@@ -180,9 +180,9 @@ class DaletAtoms(metaclass=DaletAtomsMeta):
         g = (grade or "?").upper().strip()
         custom = cls.CUSTOM_EMOJIS.get(f"grade_{g.lower()}")
         if custom:
-            return f"{custom} `({suffix})`" if suffix else custom
+            return f"{custom} ({suffix})" if suffix else custom
         badge_txt = cls.GRADE_BADGES.get(g, g)
-        return f"`{badge_txt} ({suffix})`" if suffix else f"`{badge_txt}`"
+        return f"{badge_txt} ({suffix})" if suffix else f"`{badge_txt}`"
 
     @classmethod
     def get_mode_emoji(cls, mode: str) -> str:

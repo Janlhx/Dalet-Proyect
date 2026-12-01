@@ -89,12 +89,11 @@ def _format_play_pp(play: dict, lang: str = "en", compact: bool = False, decimal
     return pp_text
 
 def _get_country_flag(country_code: str, plain: bool = False) -> str:
-    """Formatea el código ISO de país (ej. 'CO', 'US') como etiqueta tipográfica sin emojis."""
-    if not country_code or len(country_code) != 2:
+    """Convierte el código ISO de país (ej. 'CO', 'US') en su bandera Unicode (🇨🇴, 🇺🇸)."""
+    code = (country_code or "").strip().upper()
+    if len(code) != 2 or not code.isalpha():
         return ""
-    if plain:
-        return f"[{country_code.upper()}]"
-    return f"`[{country_code.upper()}]`"
+    return "".join(chr(127397 + ord(ch)) for ch in code)
 
 def _mode_title(mode: str) -> str:
     modes = {
@@ -419,7 +418,8 @@ class OsuPresenter:
 
         rel_time = DaletAtoms.parse_timestamp_relative(play.get("created_at", ""))
         country_code = user_data.get("country", {}).get("code", "").upper() if user_data else ""
-        flag_md = f"`[{country_code}]` " if country_code else ""
+        flag_icon = _get_country_flag(country_code)
+        flag_md = f"{flag_icon} " if flag_icon else ""
 
         # Indicador de estado y porcentaje de progreso si falló el mapa
         passed = play.get("passed", True)
@@ -461,7 +461,7 @@ class OsuPresenter:
             try_word = "Intento" if (lang or "en").lower().startswith("es") else "Try"
             try_label = f"{try_word} #{int(recent_idx)}"
             author_text += f" · {try_label}"
-            try_segment = f" · `{try_label}`"
+            try_segment = f" · {try_label}"
 
         embed = discord.Embed(
             color=DaletAtoms.get_grade_color(rank)
@@ -472,13 +472,13 @@ class OsuPresenter:
             url=_profile_url(user_data, mode=mode, fallback_username=username) if user_data else None
         )
 
-        # Diseño limpio mobile-first en 3 niveles (Application Emojis con fallback seguro)
+        # Diseño limpio mobile-first sin exceso de cajitas grises
         mode_emoji = DaletAtoms.get_mode_emoji(mode)
         mode_prefix = f"{mode_emoji} " if mode_emoji else ""
-        line_map = f"{flag_md}{mode_prefix}**[{artist} - {title} [{version}]]({map_url})** `{mods}` · `{stars:.2f}★`"
+        line_map = f"{flag_md}{mode_prefix}**[{artist} - {title} [{version}]]({map_url})** **{mods}** · **{stars:.2f}★**"
         line_score = f"{rank_badge} · {pp_str} · **{acc}**{try_segment}"
-        line_hits = f"`{combo_str}` · `{hits_str}` · {score} · {rel_time}"
-        line_meta = f"`{length_str}` · `{bpm:.0f} BPM` · AR {ar} · OD {od} · CS {cs} · HP {hp}"
+        line_hits = f"{combo_str} · {hits_str} · {score} · {rel_time}"
+        line_meta = f"{length_str} · {bpm:.0f} BPM · AR {ar} · OD {od} · CS {cs} · HP {hp}"
         embed.description = f"{line_map}\n\n{line_score}\n{line_hits}\n\n{line_meta}"
 
         # Thumbnail con la portada del mapa
@@ -559,7 +559,7 @@ class OsuPresenter:
         mode_emoji = DaletAtoms.get_mode_emoji(actual_mode)
         mode_prefix = f"{mode_emoji} " if mode_emoji else ""
         desc_lines = [
-            f"{mode_prefix}**{lbl_raw_pp}**: `{pp_real:,.0f}pp` · **{lbl_weighted_pp}**: `{weighted_pp:,.0f}pp` · **Rank**: `{rank_str}`",
+            f"{mode_prefix}**{lbl_raw_pp}**: {pp_real:,.0f}pp · **{lbl_weighted_pp}**: {weighted_pp:,.0f}pp · **Rank**: {rank_str}",
             f"**{lbl_analyzed}**: {len(actual_scores)} · **{lbl_acc}**: {acc_global:.2f}%"
         ]
         embed.description = "\n".join(desc_lines)
@@ -1000,10 +1000,10 @@ class OsuPresenter:
             pp_disp = _format_play_pp(s, lang=lang, compact=True, decimals=0)
             if not pp_disp:
                 score_str = OsuPresenter._extract_score(s)
-                pp_disp = f"`{score_str}`"
+                pp_disp = f"{score_str}"
 
-            header = f"`#{i}` {badge} **[{title} [{ver}]]({map_link})**"
-            stats_line = f"└─ {pp_disp} │ `{acc}` │ `{combo_str}` │ **{mods_str}** │ `{sr:.2f}★`"
+            header = f"**#{i}** {badge} **[{title} [{ver}]]({map_link})**"
+            stats_line = f"└─ {pp_disp} │ {acc} │ {combo_str} │ **{mods_str}** │ {sr:.2f}★"
             play_lines.append(f"{header}\n{stats_line}")
 
         embed.description = "\n\n".join(play_lines)
@@ -1439,7 +1439,7 @@ class OsuPresenter:
         mode_emoji = DaletAtoms.get_mode_emoji(mode)
         mode_txt = f"{mode_emoji} {_mode_title(mode)}" if mode_emoji else _mode_title(mode)
         embed.description = (
-            f"**{mods_str}** · `{stars:.2f}★` · {status} · {mode_txt}\n"
+            f"**{mods_str}** · **{stars:.2f}★** · {status} · {mode_txt}\n"
             f"**{t('osu.map_mapper', lang)}**: {mapper}"
         )
 
@@ -1447,7 +1447,7 @@ class OsuPresenter:
         embed.add_field(
             name=f"{DaletAtoms.GLYPH_AIM} {t('osu.map_difficulty', lang)}",
             value=(
-                f"`{length_str}` · `{eff_bpm:.0f} BPM` · Max Combo **{combo_txt}**\n"
+                f"{length_str} · {eff_bpm:.0f} BPM · Max Combo **{combo_txt}**\n"
                 f"AR {ar} · OD {od} · HP {hp} · CS {cs}\n"
                 f"○ {n_circles} · ◐ {n_sliders} · ◎ {n_spinners}"
             ),
@@ -1527,7 +1527,7 @@ class OsuPresenter:
         mode_emoji = DaletAtoms.get_mode_emoji(mode)
         header_line = f"**[{artist} - {title} [{version}]]({map_url})**" if artist else f"**[{title} [{version}]]({map_url})**"
         meta_prefix = f"{mode_emoji} · " if mode_emoji else ""
-        meta_line = f"{meta_prefix}`{base_sr:.2f}★` · `{base_bpm:.0f} BPM` · `{length_str}`"
+        meta_line = f"{meta_prefix}{base_sr:.2f}★ · {base_bpm:.0f} BPM · {length_str}"
 
         if not scores:
             if mods_filter and total_unfiltered > 0:
@@ -1561,7 +1561,7 @@ class OsuPresenter:
                 time_part = f" · {rel_time}" if rel_time else ""
 
                 row1 = f"**#{idx}** {badge} · {pp_disp} · **{acc}** · **{mods_str}** · {sr:.2f}★"
-                row2 = f"└ {combo_str} ({miss_str}) · `[{c300}/{c100}/{c50}/{misses}]` · {score_str}{time_part}"
+                row2 = f"└ {combo_str} ({miss_str}) · [{c300}/{c100}/{c50}/{misses}] · {score_str}{time_part}"
                 lines.append(f"{row1}\n{row2}")
 
             embed.description = f"{header_line}\n{meta_line}\n\n" + "\n\n".join(lines)
@@ -1602,10 +1602,10 @@ class OsuPresenter:
             )
         )
 
-        meta_parts = [f"{mode_prefix}**{_mode_title(mode)}**", f"**{mods_disp}**", f"`{sr_min:.2f}★–{sr_max:.2f}★`"]
+        meta_parts = [f"{mode_prefix}**{_mode_title(mode)}**", f"**{mods_disp}**", f"{sr_min:.2f}★–{sr_max:.2f}★"]
         if prof.get("weakest"):
             lbl_focus = "Enfoque" if lang == "es" else "Focus"
-            meta_parts.append(f"{lbl_focus}: `{prof['weakest']}`")
+            meta_parts.append(f"{lbl_focus}: {prof['weakest']}")
 
         lines = [" · ".join(meta_parts)]
         if not recs:
@@ -1626,18 +1626,18 @@ class OsuPresenter:
                 sr = float(r.get("stars") or 0.0)
                 bpm = int(round(float(r.get("bpm") or 0.0)))
                 dur = DaletAtoms.format_duration(int(r.get("length") or 0))
-                year_str = f" · `{r['ranked_year']}`" if r.get("ranked_year") else ""
+                year_str = f" · {r['ranked_year']}" if r.get("ranked_year") else ""
 
                 pp_bits = []
                 if r.get("pp_98"):
                     pp_bits.append(f"98%: **{int(r['pp_98'])}pp**")
                 if r.get("pp_99"):
                     pp_bits.append(f"99%: **{int(r['pp_99'])}pp**")
-                pp_str = " · ".join(pp_bits) if pp_bits else f"AR `{r.get('ar', 0)}` · CS `{r.get('cs', 0)}`"
+                pp_str = " · ".join(pp_bits) if pp_bits else f"AR {r.get('ar', 0)} · CS {r.get('cs', 0)}"
 
                 lines.append(
-                    f"**#{idx}** [{label}]({url}) · `{sr:.2f}★`\n"
-                    f"└ `{bpm} BPM` · `{dur}`{year_str} · {pp_str}"
+                    f"**#{idx}** [{label}]({url}) · **{sr:.2f}★**\n"
+                    f"└ {bpm} BPM · {dur}{year_str} · {pp_str}"
                 )
 
         embed = discord.Embed(

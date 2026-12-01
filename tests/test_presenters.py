@@ -367,7 +367,7 @@ class TestRosuPPAndMapCard(unittest.TestCase):
         DaletAtoms.CUSTOM_EMOJIS.clear()
         try:
             # Fallback sin emojis cargados
-            self.assertEqual(DaletAtoms.get_grade_emoji("SH", "1x"), "`S (1x)`")
+            self.assertEqual(DaletAtoms.get_grade_emoji("SH", "1x"), "S (1x)")
             self.assertEqual(DaletAtoms.get_mode_emoji("osu"), "")
             self.assertEqual(DaletAtoms.get_dalet_reaction_emojis(), [])
 
@@ -381,7 +381,7 @@ class TestRosuPPAndMapCard(unittest.TestCase):
             loaded = DaletAtoms.load_application_emojis(fake_emojis)
             self.assertEqual(loaded, 4)
 
-            self.assertEqual(DaletAtoms.get_grade_emoji("SH", "1x"), "<:grade_sh:1001> `(1x)`")
+            self.assertEqual(DaletAtoms.get_grade_emoji("SH", "1x"), "<:grade_sh:1001> (1x)")
             self.assertEqual(DaletAtoms.get_grade_emoji("SH"), "<:grade_sh:1001>")
             self.assertEqual(DaletAtoms.get_grade_emoji("X"), "`SS`")
             self.assertEqual(DaletAtoms.get_mode_emoji("osu"), "<:mode_osu:1002>")

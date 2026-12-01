@@ -744,7 +744,7 @@ async def test_spec_004_plain_country_flag_spacious_cards_and_language_cascade()
         "statistics": {"pp": 10500.0, "global_rank": 800, "country_rank": 10, "hit_accuracy": 99.1},
     }
     prof = OsuPresenter.build_profile_card(user_data, mode="osu", lang="es")
-    assert prof.author.name.startswith("[CO] ")
+    assert prof.author.name.startswith("🇨🇴 ")
     assert "`[CO]`" not in prof.author.name
     assert "Akatsuki (Relax)" in prof.footer.text
 
