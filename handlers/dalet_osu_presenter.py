@@ -338,7 +338,7 @@ class OsuPresenter:
 
         sort_mode = (sort_by or "pp").lower().strip()
         if sort_mode in ("recent", "rb", "recent_best", "date"):
-            annotated.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
+            annotated.sort(key=lambda x: str(x.get("ended_at") or x.get("created_at") or ""), reverse=True)
         elif sort_mode in ("acc", "accuracy"):
             annotated.sort(
                 key=lambda x: (float(x.get("accuracy") or 0.0), float(x.get("pp") or 0.0)),
@@ -416,7 +416,7 @@ class OsuPresenter:
             length_sec = int(length_sec / clock_rate)
         length_str = DaletAtoms.format_duration(length_sec)
 
-        rel_time = DaletAtoms.parse_timestamp_relative(play.get("created_at", ""))
+        rel_time = DaletAtoms.parse_timestamp_relative(play.get("ended_at") or play.get("created_at") or "")
         country_code = user_data.get("country", {}).get("code", "").upper() if user_data else ""
         flag_icon = _get_country_flag(country_code)
         flag_md = f"{flag_icon} " if flag_icon else ""
@@ -592,7 +592,7 @@ class OsuPresenter:
 
             map_link = f"https://osu.ppy.sh/b/{bm_id}" if bm_id else "https://osu.ppy.sh"
             orig_rank = s.get("_top_rank", i)
-            rel_time = DaletAtoms.parse_timestamp_relative(s.get("created_at", ""))
+            rel_time = DaletAtoms.parse_timestamp_relative(s.get("ended_at") or s.get("created_at") or "")
             time_suffix = f" · {rel_time}" if rel_time else ""
 
             header = f"**#{orig_rank}** [{title} [{ver}]]({map_link}) **{mods_str}** · {sr:.2f}★"
@@ -1558,7 +1558,7 @@ class OsuPresenter:
                 miss_str = f"{misses}m" if misses > 0 else "FC"
                 score_str = OsuPresenter._extract_score(s)
 
-                rel_time = DaletAtoms.parse_timestamp_relative(s.get("created_at", ""))
+                rel_time = DaletAtoms.parse_timestamp_relative(s.get("ended_at") or s.get("created_at") or "")
                 time_part = f" · {rel_time}" if rel_time else ""
 
                 row1 = f"**#{idx}** {badge} · {pp_disp} · **{acc}** · **{mods_str}** · {sr:.2f}★"

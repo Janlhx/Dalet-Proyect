@@ -586,6 +586,34 @@ class TestRosuPPAndMapCard(unittest.TestCase):
         self.assertIn("overall_skill_points", skills)
         self.assertGreater(skills["overall_skill_points"], 0.0)
 
+    def test_recent_best_d_rb_sorts_by_ended_at_without_created_at(self):
+        """Regresión d.rb: con x-api-version 20220705 osu! devuelve ended_at en lugar de created_at."""
+        scores = [
+            {
+                "pp": 500.0, "accuracy": 0.99, "max_combo": 900, "rank": "S", "mods": [],
+                "ended_at": "2025-01-01T10:00:00Z",
+                "statistics": {"great": 400, "ok": 3, "meh": 0, "miss": 0},
+                "beatmap": {"id": 1, "version": "Old Top #1", "difficulty_rating": 6.5},
+                "beatmapset": {"title": "Old Map"},
+            },
+            {
+                "pp": 350.0, "accuracy": 0.975, "max_combo": 650, "rank": "A",
+                "mods": [{"acronym": "NC", "settings": {"speed_change": 1.2}}],
+                "ended_at": "2026-12-07T08:00:00Z",
+                "statistics": {"great": 350, "ok": 10, "meh": 1, "miss": 2},
+                "beatmap": {"id": 2, "version": "Newest Play", "difficulty_rating": 6.8},
+                "beatmapset": {"title": "Fresh Map"},
+            },
+        ]
+        sorted_rb = OsuPresenter.filter_and_sort_top_scores(scores, sort_by="recent")
+        self.assertEqual(sorted_rb[0]["beatmapset"]["title"], "Fresh Map")
+        self.assertEqual(sorted_rb[0]["_top_rank"], 2)
+
+        top_emb = OsuPresenter.build_top_card({"id": 1, "username": "Litxe", "statistics": {"pp": 7000}}, sorted_rb, mode="osu", lang="es", sort_by="recent")
+        all_txt = "\n".join(f.value for f in top_emb.fields)
+        self.assertIn("Fresh Map", all_txt)
+        self.assertIn("<t:", all_txt)
+
 
 if __name__ == '__main__':
     unittest.main()

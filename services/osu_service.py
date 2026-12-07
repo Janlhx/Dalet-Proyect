@@ -1524,7 +1524,7 @@ class OsuService:
                     dedup_key = (
                         int(s.get("classic_total_score") or s.get("total_score") or s.get("score") or 0),
                         mods_key,
-                        str(s.get("created_at") or ""),
+                        str(s.get("ended_at") or s.get("created_at") or ""),
                     )
                     if dedup_key not in seen_keys:
                         seen_keys.add(dedup_key)
