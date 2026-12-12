@@ -230,6 +230,54 @@ async def load_extensions(bot):
                 logger.error(f"[ERROR] Fallo cargando {module_name}: {e}")
 
 
+# --- Spec-022: espera ante 429 en el login ---
+def _login_429_wait(e: "discord.HTTPException", attempt: int) -> float:
+    """
+    Calcula cuánto esperar tras un 429 al iniciar sesión y deja trazas útiles en el log.
+
+    discord.py ya reintenta por sí mismo los 429 normales de Discord (JSON con retry_after).
+    Si un 429 llega hasta aquí en el login, casi siempre es un bloqueo de Cloudflare a la IP
+    (error 1015, respuesta HTML), típico en IPs compartidas como las de Render. En ese caso
+    reintentar cada pocos minutos solo mantiene la IP "ruidosa": esperamos mucho más.
+    """
+    import random
+
+    resp = getattr(e, "response", None)
+    headers = getattr(resp, "headers", None) or {}
+    body = str(getattr(e, "text", "") or "")
+    body_low = body.lower()
+
+    retry_after = 0.0
+    try:
+        retry_after = float(headers.get("Retry-After") or 0)
+    except (TypeError, ValueError):
+        retry_after = 0.0
+
+    is_cloudflare = (
+        "1015" in body
+        or "cloudflare" in body_low
+        or "<html" in body_low
+        or "X-RateLimit-Scope" not in headers
+    )
+
+    if is_cloudflare:
+        # 15 min, 30 min, 60 min (tope), con 0-20% de jitter extra
+        base = min(900 * (2 ** (attempt - 1)), 3600)
+        tipo = "Cloudflare/IP bloqueada"
+    else:
+        # 429 propio de Discord: respetar Retry-After; sin header, 60s por intento con tope de 5 min
+        base = retry_after if retry_after > 0 else min(60 * attempt, 300)
+        tipo = f"Discord (scope={headers.get('X-RateLimit-Scope')})"
+
+    wait = max(base, retry_after) * random.uniform(1.0, 1.2)
+    logger.error(
+        f"Rate Limit 429 en login [{tipo}]. Retry-After={headers.get('Retry-After')} "
+        f"CF-Ray={headers.get('CF-Ray')} Cuerpo={body[:200]!r}. "
+        f"Reintentando en {int(wait)}s (intento {attempt})..."
+    )
+    return wait
+
+
 # --- Punto de Entrada Principal ---
 async def main():
     # Validación fail-fast temprana antes de levantar servicios
@@ -357,6 +405,9 @@ async def main():
                 break  # Fin normal
 
         except discord.HTTPException as e:
+            # Spec-022: si el bot llegó a conectarse, este fallo no es consecutivo -> reiniciar contador
+            if 'bot' in locals() and getattr(bot, "user", None) is not None:
+                retry_count = 0
             try:
                 if 'bot' in locals() and not bot.is_closed():
                     await bot.close()
@@ -365,8 +416,7 @@ async def main():
 
             if e.status == 429:
                 retry_count += 1
-                wait = min(60 * retry_count, 300)
-                logger.error(f"Rate Limit 429. Reintentando en {wait}s (intento {retry_count})...")
+                wait = _login_429_wait(e, retry_count)
                 await asyncio.sleep(wait)
             else:
                 logger.error(f"Error de Discord HTTP: {e}")
@@ -374,6 +424,8 @@ async def main():
 
         except Exception as e:
             logger.error(f"Error inesperado: {e}", exc_info=True)
+            if 'bot' in locals() and getattr(bot, "user", None) is not None:
+                retry_count = 0
             await asyncio.sleep(10)
             retry_count += 1
             if retry_count > 5:
