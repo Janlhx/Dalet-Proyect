@@ -14,6 +14,7 @@ import sqlite3
 from database.turso_client import TursoClient
 from database.sqlite_manager import SQLiteManager, DB_PATH
 from services.dashboard_service import DashboardService
+import config
 
 # --- Configuración de Logging ---
 file_handler = logging.FileHandler("dalet.log", encoding='utf-8')
@@ -29,7 +30,7 @@ logger = logging.getLogger("dalet.main")
 # --- Carga de Configuración ---
 load_dotenv()
 
-DISCORD_TOKEN = os.getenv("DISCORD_TOKEN")
+DISCORD_TOKEN = config.get_discord_token()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 DASHBOARD_SECRET = (os.getenv("DASHBOARD_SECRET") or "").strip()
 
@@ -37,8 +38,10 @@ DASHBOARD_SECRET = (os.getenv("DASHBOARD_SECRET") or "").strip()
 def validate_environment() -> None:
     """Valida la presencia de credenciales críticas en el inicio (fail-fast)."""
     missing = []
-    if not os.getenv("DISCORD_TOKEN"):
-        missing.append("DISCORD_TOKEN")
+    if not config.get_discord_token():
+        missing.append(config.token_env_name())
+    if config.IS_DEV and not config.get_dev_guild_id():
+        logger.warning("[DEV] DEV_GUILD_ID no definido: los slash commands se sincronizarán globalmente (puede tardar).")
     if not os.getenv("GEMINI_API_KEY") and not os.getenv("OPENROUTER_API_KEY"):
         missing.append("GEMINI_API_KEY o OPENROUTER_API_KEY")
 
@@ -282,6 +285,10 @@ def _login_429_wait(e: "discord.HTTPException", attempt: int) -> float:
 async def main():
     # Validación fail-fast temprana antes de levantar servicios
     validate_environment()
+    logger.info(
+        f"Entorno: {config.DALET_ENV.upper()} | prefijos {list(config.COMMAND_PREFIXES)} | "
+        f"Turso {'activo' if config.turso_enabled() else 'desactivado (solo SQLite local)'}"
+    )
 
     # Abrir Flask primero (Render necesita ver el puerto)
     keep_alive()
@@ -310,7 +317,7 @@ async def main():
             intents.members = True
 
             bot = commands.Bot(
-                command_prefix=["D.", "d."],
+                command_prefix=list(config.COMMAND_PREFIXES),
                 intents=intents,
                 case_insensitive=True
             )

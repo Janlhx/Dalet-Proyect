@@ -28,6 +28,17 @@ class TursoClient:
         if time.time() < cls._retry_after:
             return None
 
+        # Spec-015: en DALET_ENV=dev no se toca la BD de producción (solo SQLite local)
+        import config
+        if not config.turso_enabled():
+            if not getattr(cls, "_dev_notice_logged", False):
+                logger.info("[DEV] Turso desactivado: usando solo SQLite local.")
+                cls._dev_notice_logged = True
+            cls._client = None
+            cls._db_available = False
+            cls._retry_after = time.time() + 3600
+            return None
+
         # Obtener variables de entorno (soporta varios nombres comunes)
         turso_url = (
             os.getenv("TURSO_URL") or 

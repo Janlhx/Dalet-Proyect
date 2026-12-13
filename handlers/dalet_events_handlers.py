@@ -60,7 +60,15 @@ class EventsHandler(commands.Cog):
         """Se ejecuta cuando el bot está listo y conectado."""
         if not self._synced:
             try:
-                synced = await self.bot.tree.sync()
+                import config
+                dev_guild_id = config.get_dev_guild_id() if config.IS_DEV else None
+                if dev_guild_id:
+                    # Spec-015: en dev, registrar comandos solo en el servidor de pruebas (instantáneo)
+                    guild = discord.Object(id=dev_guild_id)
+                    self.bot.tree.copy_global_to(guild=guild)
+                    synced = await self.bot.tree.sync(guild=guild)
+                else:
+                    synced = await self.bot.tree.sync()
                 self._synced = True
                 logger.info(f"Slash commands sincronizados ({len(synced)} comandos registrados).")
             except Exception as e:

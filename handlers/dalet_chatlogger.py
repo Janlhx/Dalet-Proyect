@@ -2,6 +2,7 @@ import discord
 from discord.ext import commands
 import logging
 import re
+import config
 
 logger = logging.getLogger("dalet.handlers.chatlogger")
 
@@ -22,7 +23,7 @@ class ChatLogger(commands.Cog, name="Memoria Global"):
             return
 
         # Ignorar comandos con prefijo del bot
-        if message.content.startswith(("d.", "D.")):
+        if message.content.startswith(config.ALL_BOT_PREFIXES):
             return
 
         content = message.content.strip()

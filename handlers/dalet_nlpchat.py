@@ -15,6 +15,7 @@ except ImportError:
 
 import discord
 from discord.ext import commands
+import config
 
 logger = logging.getLogger("dalet.handlers.nlp")
 
@@ -246,7 +247,7 @@ class DaletNLPChat(commands.Cog):
 
         # Ignorar comandos del bot y prefijos comunes de otros bots
         if message.content.startswith(
-            ("d.", "D.", "!", "/", ".", "?", "$", ">", "-", "+")
+            (*config.ALL_BOT_PREFIXES, "!", "/", ".", "?", "$", ">", "-", "+")
         ):
             return
 

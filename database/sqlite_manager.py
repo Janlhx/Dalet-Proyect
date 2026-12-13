@@ -4,7 +4,12 @@ import logging
 import asyncio
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE_DIR, "dalet_local.db")
+try:
+    import config as _config
+    _DB_FILE = _config.sqlite_filename()
+except Exception:
+    _DB_FILE = "dalet_local.db"
+DB_PATH = os.path.join(BASE_DIR, _DB_FILE)
 logger = logging.getLogger("dalet.database.sqlite")
 
 
