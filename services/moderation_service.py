@@ -318,7 +318,7 @@ class ModerationService:
                 else:
                     model_name = raw_model
 
-                gemini_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+                gemini_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
                 payload = {
                     "contents": [{
                         "parts": [
@@ -331,14 +331,14 @@ class ModerationService:
                     }
                 }
 
-                gem_resp = await http_client.post(gemini_url, json=payload, timeout=12.0)
+                gem_resp = await http_client.post(gemini_url, headers={"x-goog-api-key": api_key}, json=payload, timeout=12.0)
 
                 # Si el modelo en env devolvió 404, reintentar automáticamente con gemini-3.8-flash
                 if gem_resp.status_code == 404 and model_name != "gemini-3.8-flash":
                     logger.warning(f"Modelo '{model_name}' devolvió 404 en Google. Reintentando con 'gemini-3.8-flash'...")
                     model_name = "gemini-3.8-flash"
-                    gemini_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
-                    gem_resp = await http_client.post(gemini_url, json=payload, timeout=12.0)
+                    gemini_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+                    gem_resp = await http_client.post(gemini_url, headers={"x-goog-api-key": api_key}, json=payload, timeout=12.0)
 
                 result = ModerationResult(False, "safe", 1.0, "", "gemini_vision")
 

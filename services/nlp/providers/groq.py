@@ -21,12 +21,12 @@ class GroqMixin:
 
         primary_groq = raw_groq
         groq_models_to_try = [primary_groq]
+        # Catálogo vigente (GET https://api.groq.com/openai/v1/models, 2026-12-13).
+        # llama-3.3-70b-versatile y llama-3.1-8b-instant ya no existen en Groq.
         catalog_candidates = (
             "openai/gpt-oss-120b",
             "openai/gpt-oss-20b",
-            "meta-llama/llama-3.3-70b-instruct",
-            "qwen/qwen-3.6-27b",
-            "llama-3.1-8b-instant"
+            "qwen/qwen3.8-27b",
         )
         for alt_m in catalog_candidates:
             if alt_m not in groq_models_to_try:
