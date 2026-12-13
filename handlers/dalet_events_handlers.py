@@ -105,6 +105,10 @@ class EventsHandler(commands.Cog):
         elif isinstance(error, (commands.NotOwner, commands.MissingPermissions)):
             await ctx.send("no tienes permisos para hacer eso")
 
+        elif isinstance(error, commands.CheckFailure):
+            # Cooldowns (Spec-016) y canales bloqueados: el check ya avisó al usuario o es silencioso a propósito
+            return
+
         elif isinstance(error, commands.CommandInvokeError):
             original = getattr(error, "original", error)
             if isinstance(original, discord.HTTPException) and original.status == 429:

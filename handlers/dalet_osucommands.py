@@ -58,6 +58,23 @@ class OsuHandler(commands.Cog, name="osu!"):
         self.repo = bot.osu_repo
         self._snap_cooldowns: dict[int, float] = {}
 
+    async def cog_check(self, ctx) -> bool:
+        """Spec-016: cooldown por usuario compartido con los slash commands de osu!."""
+        from services.cooldowns import osu_cooldowns, PREFIX_COMMAND_BUCKETS
+        bucket = PREFIX_COMMAND_BUCKETS.get(ctx.command.name if ctx.command else "")
+        if not bucket:
+            return True
+        remaining = osu_cooldowns.hit(ctx.author.id, bucket)
+        if remaining <= 0:
+            return True
+        try:
+            from ui.locales import t
+            lang = await self._resolve_lang(ctx)
+            await ctx.send(t("osu.cooldown", lang, seconds=max(1, int(remaining + 0.99))), delete_after=8)
+        except Exception:
+            pass
+        return False
+
     # ------------------------------------------------------------------
     # Helpers internos
     # ------------------------------------------------------------------

@@ -4,6 +4,7 @@ import time
 import random
 import logging
 import asyncio
+import os
 from datetime import datetime, timezone
 from urllib.parse import quote
 from collections import OrderedDict
@@ -64,6 +65,53 @@ logger = logging.getLogger("dalet.services.osu")
 
 class OsuUserNotFoundError(ValueError):
     """Se lanza cuando el jugador solicitado no existe en el servidor de osu! indicado."""
+
+
+class OsuRateLimitedError(RuntimeError):
+    """Spec-016: la API de osu! siguió devolviendo 429 tras agotar los reintentos."""
+
+    def __init__(self, endpoint: str, retry_after: float | None = None):
+        super().__init__(f"osu! API rate limited on '{endpoint}' (retry_after={retry_after})")
+        self.endpoint = endpoint
+        self.retry_after = retry_after
+
+
+class _RateLimiter:
+    """
+    Spec-016: token bucket global para la API v2 de osu!.
+    La guía de osu! pide no pasar de ~60 peticiones/minuto sostenidas; dejamos ráfagas cortas
+    pero repartimos el resto en el tiempo en vez de golpear la API de golpe.
+    """
+
+    def __init__(self, per_minute: int = 60, burst: int = 20):
+        self.rate = max(1, per_minute) / 60.0
+        self.capacity = max(1, burst)
+        self.tokens = float(self.capacity)
+        self.updated = time.monotonic()
+        self._lock = asyncio.Lock()
+
+    async def acquire(self):
+        async with self._lock:
+            while True:
+                now = time.monotonic()
+                self.tokens = min(self.capacity, self.tokens + (now - self.updated) * self.rate)
+                self.updated = now
+                if self.tokens >= 1:
+                    self.tokens -= 1
+                    return
+                await asyncio.sleep((1 - self.tokens) / self.rate)
+
+
+def _retry_after_seconds(resp: "httpx.Response", attempt: int) -> float:
+    """Lee Retry-After (segundos) o usa backoff exponencial 1s, 2s, 4s (tope 30s)."""
+    raw = resp.headers.get("Retry-After") if resp is not None else None
+    try:
+        val = float(raw) if raw is not None else 0.0
+    except (TypeError, ValueError):
+        val = 0.0
+    if val <= 0:
+        val = float(2 ** (attempt - 1))
+    return min(val, 30.0)
 
 MOD_BITFLAGS = [
     (1, "NF"),
@@ -143,6 +191,32 @@ class OsuService:
         self._bm_cache: dict[int, dict] = {}
         self._osu_file_cache: TTLCache = TTLCache(maxsize=128, ttl=3600)
         self._channel_last_beatmap: TTLCache = TTLCache(maxsize=500, ttl=86400)
+        # Spec-016: un solo cliente HTTP reutilizado (keep-alive) + limitador global
+        self._http: httpx.AsyncClient | None = None
+        self._limiter = _RateLimiter(
+            per_minute=int(os.getenv("OSU_API_MAX_PER_MINUTE", "60") or 60),
+            burst=int(os.getenv("OSU_API_BURST", "20") or 20),
+        )
+        self.max_429_retries = 3
+
+    def _client(self) -> httpx.AsyncClient:
+        """Cliente compartido para osu.ppy.sh (se crea al primer uso dentro del event loop)."""
+        if self._http is None or self._http.is_closed:
+            self._http = httpx.AsyncClient(
+                timeout=20.0,
+                limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
+                headers={"User-Agent": "DaletBot (discord bot; osu! stats)"},
+            )
+        return self._http
+
+    async def close(self):
+        """Cierra el cliente HTTP compartido (llamar al apagar el bot)."""
+        if self._http is not None and not self._http.is_closed:
+            try:
+                await self._http.aclose()
+            except Exception:
+                pass
+        self._http = None
 
     def remember_channel_map(self, channel_id: int | None, beatmap_id: int | None, mode: str = "osu"):
         """Guarda en memoria el último beatmap mostrado en el canal para `d.m` / `/map` sin argumentos."""
@@ -166,21 +240,21 @@ class OsuService:
             if not force and self.token and time.time() <= self.token_expiry:
                 return
             try:
-                async with httpx.AsyncClient() as client:
-                    resp = await client.post(
-                        "https://osu.ppy.sh/oauth/token",
-                        json={
-                            "client_id": self.client_id,
-                            "client_secret": self.client_secret,
-                            "grant_type": "client_credentials",
-                            "scope": "public",
-                        },
-                        timeout=15.0,
-                    )
-                    resp.raise_for_status()
-                    data = resp.json()
-                    self.token = data["access_token"]
-                    self.token_expiry = time.time() + data["expires_in"] - 60
+                client = self._client()
+                resp = await client.post(
+                    "https://osu.ppy.sh/oauth/token",
+                    json={
+                        "client_id": self.client_id,
+                        "client_secret": self.client_secret,
+                        "grant_type": "client_credentials",
+                        "scope": "public",
+                    },
+                    timeout=15.0,
+                )
+                resp.raise_for_status()
+                data = resp.json()
+                self.token = data["access_token"]
+                self.token_expiry = time.time() + data["expires_in"] - 60
             except Exception:
                 self.token = None
                 self.token_expiry = 0
@@ -202,40 +276,42 @@ class OsuService:
     ) -> httpx.Response:
         token = await self._get_token()
         url = f"{self.base_url}/{endpoint}"
+        client = self._client()
 
-        async with httpx.AsyncClient() as client:
-            headers = {
-                "Authorization": f"Bearer {token}",
-                "x-api-version": "20220705",
-            }
-            resp = await client.request(
+        async def _send(tok: str) -> httpx.Response:
+            await self._limiter.acquire()
+            return await client.request(
                 method,
                 url,
-                headers=headers,
+                headers={"Authorization": f"Bearer {tok}", "x-api-version": "20220705"},
                 params=params,
                 json=json,
                 timeout=timeout,
             )
-            if resp.status_code == 401:
-                logger.warning("osu! API v2 devolvió 401 Unauthorized; invalidando token y re-autenticando.")
-                if self.token == token:
-                    self.token = None
-                    self.token_expiry = 0
-                await self._authenticate(force=True)
-                headers = {
-                    "Authorization": f"Bearer {self.token}",
-                    "x-api-version": "20220705",
-                }
-                resp = await client.request(
-                    method,
-                    url,
-                    headers=headers,
-                    params=params,
-                    json=json,
-                    timeout=timeout,
-                )
-            resp.raise_for_status()
-            return resp
+
+        resp = await _send(token)
+        if resp.status_code == 401:
+            logger.warning("osu! API v2 devolvió 401 Unauthorized; invalidando token y re-autenticando.")
+            if self.token == token:
+                self.token = None
+                self.token_expiry = 0
+            await self._authenticate(force=True)
+            resp = await _send(self.token)
+
+        # Spec-016: respetar Retry-After en 429 con un número acotado de reintentos
+        attempt = 0
+        while resp.status_code == 429:
+            attempt += 1
+            wait = _retry_after_seconds(resp, attempt)
+            if attempt > self.max_429_retries:
+                logger.error(f"osu! API 429 persistente en '{endpoint}' tras {self.max_429_retries} reintentos.")
+                raise OsuRateLimitedError(endpoint, retry_after=wait)
+            logger.warning(f"osu! API 429 en '{endpoint}'. Reintentando en {wait:.1f}s (intento {attempt}/{self.max_429_retries}).")
+            await asyncio.sleep(wait)
+            resp = await _send(self.token or token)
+
+        resp.raise_for_status()
+        return resp
 
     async def _get(self, endpoint: str, params: dict = None) -> dict | list:
         resp = await self._request("GET", endpoint, params=params, timeout=20.0)

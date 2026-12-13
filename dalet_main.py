@@ -407,6 +407,8 @@ async def main():
                 await bot.user_repo.flush_logs()
                 if hasattr(bot, "nlp_service") and bot.nlp_service:
                     await bot.nlp_service.close()
+                if hasattr(bot, "osu_service") and bot.osu_service:
+                    await bot.osu_service.close()
                 await SQLiteManager.close()
                 await asyncio.sleep(0.25)  # Permite al conector SSL de aiohttp/discord cerrarse limpiamente
                 break  # Fin normal
