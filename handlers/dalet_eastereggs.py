@@ -160,7 +160,7 @@ class EasterEggs(commands.Cog, name="Easter Eggs"):
         lang = await self._lang(ctx.author.id, ctx.guild.id)
         s = state.lower().strip()
         if s not in ("on", "off"):
-            await ctx.send(t("eggs.usage", lang))
+            await ctx.send(t("eggs.usage", lang, p=config.COMMAND_PREFIXES[0]))
             return
         await self.set_enabled(ctx.guild.id, s == "on")
         await ctx.send(t("eggs.on" if s == "on" else "eggs.off", lang))

@@ -143,3 +143,15 @@ def test_memory_service_respects_opt_out(monkeypatch, svc):
 
     run(go())
     assert len(calls) == 1
+
+
+def test_prefix_texts_use_current_prefix_and_optout_alias():
+    """Los textos de ayuda usan el prefijo real (dd. en dev) y d.optout / d.optin existen como atajos."""
+    from ui.locales import t
+    from handlers.dalet_privacy import PrivacyCog
+    for lang in ("en", "es"):
+        for key in ("privacy.forget_prefix_prompt", "privacy.usage", "privacy.server_usage", "eggs.usage"):
+            text = t(key, lang, p="dd.")
+            assert "`dd." in text and "`d." not in text, (lang, key)
+    aliases = PrivacyCog.prefix_privacy.aliases
+    assert "optout" in aliases and "optin" in aliases
