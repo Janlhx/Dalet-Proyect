@@ -7,8 +7,10 @@ No es una respuesta de chat, así que no pasa por el prompt de personalidad de
 """
 from services.nlp._base import *  # noqa: F401,F403
 
+# Groq retiró llama-3.1-8b-instant. qwen/qwen3.8-27b responde una letra limpia con max_tokens=3;
+# los gpt-oss gastan esos tokens razonando y devuelven texto vacío. Configurable con GROQ_JUDGE_MODEL.
 JUDGE_MODELS = {
-    "groq": ("https://api.groq.com/openai/v1/chat/completions", "llama-3.1-8b-instant"),
+    "groq": ("https://api.groq.com/openai/v1/chat/completions", "qwen/qwen3.8-27b"),
     "deepseek": ("https://api.deepseek.com/chat/completions", "deepseek-flash"),
 }
 

@@ -202,3 +202,11 @@ def test_judge_short_respects_budget(monkeypatch):
     svc.groq_api_key = "k"
     assert asyncio.run(svc.judge_short("x")) is None
     svc._http_client.post.assert_not_awaited()
+
+
+def test_judge_default_groq_model_is_current():
+    """llama-3.1-8b-instant fue retirado de Groq; el juez usa un modelo vigente por defecto."""
+    from services.nlp.judge import JUDGE_MODELS
+    _, model = JUDGE_MODELS["groq"]
+    assert model == "qwen/qwen3.8-27b"
+    assert "llama-3.1-8b-instant" not in model
