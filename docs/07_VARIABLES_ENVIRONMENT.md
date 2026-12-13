@@ -40,6 +40,7 @@
 | `GROQ_API_KEY` | No | Groq API key for ultra-fast low-latency inference (<200ms) | [Groq Console](https://console.groq.com) |
 | `GROQ_MODEL` | No | Primary model hosted on Groq LPU | `openai/gpt-oss-120b` |
 | `GROQ_MODEL_FALLBACK` | No | Fallback model on Groq | `openai/gpt-oss-20b` |
+| `MEMORY_GROQ_MODEL` | No | Groq model for memory distillation when DeepSeek fails (memory cascade: DeepSeek → Groq → Gemini only if `GEMINI_API_KEY`) | `openai/gpt-oss-120b` |
 | `OPENROUTER_API_KEY` | No | OpenRouter API key for free-tier and diverse open-source models | [OpenRouter](https://openrouter.ai) |
 | `OPENROUTER_MODEL` | No | Model slug on OpenRouter | `openrouter/free` |
 
