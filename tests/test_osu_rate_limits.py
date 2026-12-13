@@ -89,3 +89,15 @@ def test_heavy_commands_share_bucket_between_slash_and_prefix():
     assert PREFIX_COMMAND_BUCKETS["rec"] == SLASH_COMMAND_BUCKETS["recommend"] == "osu_heavy"
     assert PREFIX_COMMAND_BUCKETS["skills"] == SLASH_COMMAND_BUCKETS["skills"] == "osu_heavy"
     assert PREFIX_COMMAND_BUCKETS["orecent"] == SLASH_COMMAND_BUCKETS["recent"] == "osu_card"
+
+
+def test_cooldown_notice_only_once_per_window():
+    store = CooldownStore()
+    store.hit(1, "osu_card", now=0)
+    assert store.hit(1, "osu_card", now=1) > 0
+    assert store.should_notify(1, "osu_card")
+    assert not store.should_notify(1, "osu_card")
+    # nueva ventana -> se puede avisar otra vez
+    store.hit(1, "osu_card", now=100)
+    store.hit(1, "osu_card", now=101)
+    assert store.should_notify(1, "osu_card")

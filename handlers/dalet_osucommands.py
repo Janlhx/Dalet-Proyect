@@ -67,10 +67,15 @@ class OsuHandler(commands.Cog, name="osu!"):
         remaining = osu_cooldowns.hit(ctx.author.id, bucket)
         if remaining <= 0:
             return True
+        if not osu_cooldowns.should_notify(ctx.author.id, bucket):
+            return False  # ya se avisó en esta ventana: no hacer spam de avisos
         try:
             from ui.locales import t
             lang = await self._resolve_lang(ctx)
-            await ctx.send(t("osu.cooldown", lang, seconds=max(1, int(remaining + 0.99))), delete_after=8)
+            await ctx.reply(
+                t("osu.cooldown", lang, seconds=max(1, int(remaining + 0.99))),
+                mention_author=False, delete_after=8,
+            )
         except Exception:
             pass
         return False

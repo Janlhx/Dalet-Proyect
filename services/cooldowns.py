@@ -37,6 +37,7 @@ class CooldownStore:
 
     def __init__(self, max_entries: int = 20000):
         self._until: dict[tuple[int, str], float] = {}
+        self._notified: dict[tuple[int, str], float] = {}
         self._max_entries = max_entries
 
     def hit(self, user_id: int, bucket: str, now: float | None = None) -> float:
@@ -54,9 +55,20 @@ class CooldownStore:
             self._prune(now)
         return 0.0
 
+    def should_notify(self, user_id: int, bucket: str, now: float | None = None) -> bool:
+        """True solo la primera vez que el usuario choca con el cooldown en esta ventana (evita spam de avisos)."""
+        now = time.monotonic() if now is None else now
+        key = (int(user_id), bucket)
+        until = self._until.get(key, 0.0)
+        if self._notified.get(key) == until:
+            return False
+        self._notified[key] = until
+        return True
+
     def _prune(self, now: float):
         for k in [k for k, v in self._until.items() if v <= now]:
             self._until.pop(k, None)
+            self._notified.pop(k, None)
 
 
 # Instancia global compartida por ambos cogs
