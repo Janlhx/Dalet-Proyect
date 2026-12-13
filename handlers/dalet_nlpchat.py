@@ -234,6 +234,10 @@ class DaletNLPChat(commands.Cog):
         if message.author.bot or not message.guild:
             return
 
+        # Spec-017/019: fijar el contexto (servidor/usuario/canal) para presupuesto de IA y privacidad
+        from services.ai_budget import set_ai_scope
+        set_ai_scope(message.guild.id, message.author.id, message.channel.id)
+
         content_lower = message.content.lower().strip()
 
         # Respuesta prioritaria de estado de conexión

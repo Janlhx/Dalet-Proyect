@@ -1,5 +1,5 @@
 import discord
-from discord.ext import commands
+from discord.ext import commands, tasks
 import logging
 import re
 import config
@@ -15,6 +15,24 @@ class ChatLogger(commands.Cog, name="Memoria Global"):
     def __init__(self, bot):
         self.bot = bot
         self.repo = bot.user_repo
+        self.purge_old_messages.start()
+
+    def cog_unload(self):
+        self.purge_old_messages.cancel()
+
+    @tasks.loop(hours=1)
+    async def purge_old_messages(self):
+        """Spec-019: retención de mensajes locales (MESSAGES_RETENTION_HOURS, por defecto 720h = 30 días)."""
+        try:
+            from services.privacy_service import privacy
+            await privacy.ensure_schema()
+            await privacy.purge_expired_messages()
+        except Exception as e:
+            logger.warning(f"No se pudo purgar mensajes antiguos: {e}")
+
+    @purge_old_messages.before_loop
+    async def _before_purge(self):
+        await self.bot.wait_until_ready()
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
@@ -45,6 +63,14 @@ class ChatLogger(commands.Cog, name="Memoria Global"):
                 content = f"[Tarjeta: {raw_embed_str or 'Embed'}]"
             else:
                 return
+
+        # Spec-019: respetar opt-out del usuario y el interruptor de memoria del servidor
+        try:
+            from services.privacy_service import privacy
+            if not await privacy.can_store(message.author.id, message.guild.id):
+                return
+        except Exception:
+            pass
 
         try:
             await self.repo.log_message(

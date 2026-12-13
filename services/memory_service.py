@@ -356,6 +356,16 @@ class MemoryService:
 
         return "\n\n".join(final_parts) if final_parts else "Sin historial previo."
 
+    @staticmethod
+    async def _privacy_allows(user_id: int) -> bool:
+        """Spec-019: no construir memoria si el usuario hizo opt-out o el servidor la apagó."""
+        try:
+            from services.ai_budget import get_ai_scope
+            from services.privacy_service import privacy
+            return await privacy.can_store(user_id, get_ai_scope().server_id)
+        except Exception:
+            return True
+
     async def add_memory(
         self,
         user_id: int,
@@ -366,6 +376,8 @@ class MemoryService:
         dalet_thought: str | None = None,
     ):
         """Guarda un recuerdo atómico (L1) sobre el usuario en la BD."""
+        if not await self._privacy_allows(user_id):
+            return None
         return await self.repo.add_user_memory(
             user_id=user_id,
             user_name=user_name,
@@ -391,6 +403,9 @@ class MemoryService:
            y registra lecciones de auto-calibración en PersonaInsights si aplica.
         """
         if not user_message or not dalet_reply or not nlp_service:
+            return
+
+        if not await self._privacy_allows(user_id):
             return
 
         clean_msg = user_message.strip()
