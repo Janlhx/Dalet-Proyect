@@ -86,7 +86,7 @@ class PrivacyCog(commands.Cog, name="Privacy"):
         yes, no = t("privacy.yes", lang), t("privacy.no", lang)
         P = DaletAtoms.GLYPH_POINTER
         lines = [
-            f"{P} {t('privacy.row_messages', lang, hours=s['retention_hours'])}: **{s['messages']}**",
+            f"{P} {t('privacy.row_messages', lang, days=max(1, round(s['retention_hours'] / 24)))}: **{s['messages']}**",
             f"{P} {t('privacy.row_memories', lang)}: **{s['memories']}**",
             f"{P} {t('privacy.row_persona', lang)}: **{yes if s['has_persona'] else no}**",
             f"{P} {t('privacy.row_insights', lang)}: **{s['insights']}**",

@@ -165,7 +165,11 @@ class EventsHandler(commands.Cog):
                     ok = False
                 parts.append(f"{'✓' if ok else '✕'} {name}")
             lines.append("IA: " + " │ ".join(parts))
-        lines.append(f"BD: {'✓ Turso' if TursoClient.is_available() else '▫ SQLite local (Turso no disponible)'}")
+        import config
+        if not config.turso_enabled():
+            lines.append(f"BD: ✓ SQLite dev local ({config.sqlite_filename()}) · Turso de producción sin tocar")
+        else:
+            lines.append(f"BD: {'✓ Turso' if TursoClient.is_available() else '▫ SQLite local (Turso no disponible)'}")
         osu = getattr(self.bot, "osu_service", None)
         lines.append(f"osu!: {'✓ credenciales' if osu and osu.client_id else '✕ sin OSU_CLIENT_ID'}")
         return "\n".join(lines)

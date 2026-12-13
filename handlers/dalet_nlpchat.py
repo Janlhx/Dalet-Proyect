@@ -263,11 +263,13 @@ class DaletNLPChat(commands.Cog):
         memory_triggers = ("recuerda que", "remember that", "mi nombre es", "my name is")
         if any(trig in content_lower for trig in memory_triggers):
             try:
-                await self.bot.memory_service.add_memory(
+                saved = await self.bot.memory_service.add_memory(
                     message.author.id, str(message.author.display_name), message.content
                 )
                 try:
-                    await message.add_reaction("✅")
+                    # Solo confirmar si de verdad se guardó (BD disponible y sin opt-out)
+                    if saved is not None:
+                        await message.add_reaction("✅")
                 except discord.HTTPException as e:
                     if e.status == 429:
                         await self._handle_429(e, "reaction")

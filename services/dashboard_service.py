@@ -155,7 +155,10 @@ class DashboardService:
 
         db_stats = {
             "turso_online": turso_online,
-            "turso_status": "ONLINE (libSQL HTTP Pipeline)" if turso_online else "STANDBY (Fallback Activo)",
+            "turso_status": (
+                "DEV LOCAL (dalet_dev.db, Turso sin tocar)" if not __import__("config").turso_enabled()
+                else ("ONLINE (libSQL HTTP Pipeline)" if turso_online else "STANDBY (Fallback Activo)")
+            ),
             "sqlite_status": "OPERATIONAL (WAL Mode)",
             "cache_items": cache_size,
             "log_buffer_size": buffer_size,

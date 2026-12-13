@@ -5,7 +5,7 @@ DALET_ENV=dev arranca un bot de pruebas separado:
 - usa DISCORD_TOKEN_DEV en vez de DISCORD_TOKEN
 - prefijo `dd.` (para no chocar con el bot de producción)
 - sincroniza slash commands solo en DEV_GUILD_ID (instantáneo, sin sync global)
-- no escribe en Turso: usa solo SQLite local (dalet_dev.db) salvo DALET_DEV_USE_TURSO=1
+- no escribe en Turso: todo (incluida la memoria) va a SQLite local (dalet_dev.db) salvo DALET_DEV_USE_TURSO=1
 """
 import os
 
@@ -47,3 +47,8 @@ def turso_enabled() -> bool:
 
 def sqlite_filename() -> str:
     return "dalet_dev.db" if IS_DEV else "dalet_local.db"
+
+
+def dev_db_path() -> str:
+    """Ruta absoluta de la base local que sustituye a Turso en DALET_ENV=dev."""
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), sqlite_filename())
