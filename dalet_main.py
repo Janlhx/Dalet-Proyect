@@ -414,6 +414,13 @@ async def main():
 
                 # Flush final del buffer de logs antes de cerrar y liberar recursos
                 await bot.user_repo.flush_logs()
+                # Spec-017: guardar el uso de IA pendiente para que el cupo del día sobreviva al reinicio
+                try:
+                    from services.ai_budget import ai_budget
+                    from services.ai_budget_store import AiBudgetStore
+                    await AiBudgetStore().flush(ai_budget)
+                except Exception as e:
+                    logger.warning(f"No se pudo guardar el presupuesto de IA al apagar: {e}")
                 if hasattr(bot, "nlp_service") and bot.nlp_service:
                     await bot.nlp_service.close()
                 if hasattr(bot, "osu_service") and bot.osu_service:

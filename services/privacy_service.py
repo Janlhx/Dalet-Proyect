@@ -149,6 +149,13 @@ class PrivacyService(BaseRepository):
                 await SQLiteManager.execute(f"DELETE FROM {table} WHERE UserID = ?", uid)
             except Exception:
                 pass
+        # Spec-017: contadores diarios de IA del usuario (la tabla se crea si aún no existe)
+        try:
+            from services.ai_budget_store import AiBudgetStore
+            if await AiBudgetStore().ensure_schema():
+                await self.execute("DELETE FROM AiUsageDaily WHERE Kind = 'user' AND EntityID = ?", uid)
+        except Exception:
+            pass
         if unlink_osu:
             await self.execute("DELETE FROM OsuServerLinks WHERE UserID = ?", uid)
             await self.execute("DELETE FROM OsuAccounts WHERE UserID = ?", uid)

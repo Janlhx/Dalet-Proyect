@@ -179,6 +179,7 @@ async function fetchTelemetry() {
     renderKpis(data);
     renderTokensPerHour(data.tokens_per_hour || []);
     renderServers((data.ai || {}).top_servers_today || []);
+    renderUsers((data.ai || {}).top_users_today || []);
     renderFeed((data.ai || {}).recent_interactions || []);
     renderProviders(data.ai || {});
     renderInteractions((data.ai || {}).recent_interactions || []);
@@ -310,12 +311,21 @@ function renderTokensPerHour(values) {
 }
 
 function renderServers(rows) {
-    const body = $('servers-body');
+    renderBudgetTable('servers-body', rows, 'server_id', 'No AI replies in any server yet today.');
+}
+
+/* Spec-017: same table for users (their budget is global across servers). */
+function renderUsers(rows) {
+    renderBudgetTable('users-body', rows, 'user_id', 'No AI replies to any user yet today.');
+}
+
+function renderBudgetTable(bodyId, rows, idKey, emptyText) {
+    const body = $(bodyId);
     if (!rows.length) {
-        body.innerHTML = '<tr class="empty-row"><td colspan="5">No AI replies in any server yet today.</td></tr>';
+        body.innerHTML = `<tr class="empty-row"><td colspan="5">${esc(emptyText)}</td></tr>`;
         return;
     }
-    // Sorted by how close each server is to its limit, so problems float to the top
+    // Sorted by how close each row is to its limit, so problems float to the top
     const sorted = rows.map((r) => ({ ...r, pct: r.limit ? (r.tokens / r.limit) * 100 : null }))
         .sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1) || b.tokens - a.tokens);
     body.innerHTML = sorted.map((r) => {
@@ -327,7 +337,7 @@ function renderServers(rows) {
             ? '<span class="muted small">unlimited</span>'
             : `<div class="meter"><div class="meter-track"><div class="meter-fill ${cls}" style="width:${Math.min(100, r.pct).toFixed(1)}%"></div></div><span class="meter-label">${Math.round(r.pct)}%</span></div>`;
         return `<tr>
-            <td>${esc(r.name || r.server_id)}</td>
+            <td>${esc(r.name || r[idKey])}</td>
             <td class="num">${fmt(r.requests)}</td>
             <td class="num">${compact(r.tokens)}</td>
             <td>${meter}</td>
