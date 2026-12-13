@@ -285,6 +285,9 @@ def _login_429_wait(e: "discord.HTTPException", attempt: int) -> float:
 async def main():
     # Validación fail-fast temprana antes de levantar servicios
     validate_environment()
+    # Spec-018: alertas de errores a Discord (si ALERT_WEBHOOK_URL está definido)
+    from services.alerts import install_alerts
+    install_alerts(config.DALET_ENV.upper())
     logger.info(
         f"Entorno: {config.DALET_ENV.upper()} | prefijos {list(config.COMMAND_PREFIXES)} | "
         f"Turso {'activo' if config.turso_enabled() else 'desactivado (solo SQLite local)'}"

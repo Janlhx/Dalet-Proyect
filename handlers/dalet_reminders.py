@@ -233,6 +233,13 @@ class DaletReminders(commands.Cog, name="Recordatorios"):
         except Exception as e:
             logger.error(f"Error en el ciclo de recordatorios: {e}", exc_info=True)
 
+    @check_reminders.error
+    async def _check_reminders_error(self, error):
+        """Spec-018: que una excepción no apague los recordatorios en silencio."""
+        logger.error(f"Fallo en la tarea check_reminders: {error}", exc_info=error)
+        if not self.check_reminders.is_running():
+            self.check_reminders.restart()
+
     async def _trigger_reminder(self, r: dict):
         """Envía el mensaje de recordatorio al canal correspondiente."""
         try:
