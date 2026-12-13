@@ -50,6 +50,8 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         """Spec-016: cooldown por usuario en comandos de osu! (compartido con los comandos d.)."""
+        from services.ai_budget import set_ai_scope
+        set_ai_scope(interaction.guild_id, interaction.user.id, interaction.channel_id)  # Spec-017
         from services.cooldowns import osu_cooldowns, SLASH_COMMAND_BUCKETS
         cmd = interaction.command
         bucket = SLASH_COMMAND_BUCKETS.get(cmd.name if cmd else "")

@@ -786,6 +786,12 @@ class NLPService:
     ):
         """Guarda el delta en SQLite y actualiza el archivo JSON en background."""
         try:
+            # Spec-017: atribuir el consumo al servidor/usuario del contexto actual
+            from services.ai_budget import ai_budget
+            ai_budget.record(int(prompt_tokens or 0) + int(completion_tokens or 0))
+        except Exception as e:
+            logger.debug(f"No se pudo registrar presupuesto de IA: {e}")
+        try:
             self._save_telemetry_file()
             await SQLiteManager.update_ai_telemetry_delta(
                 provider, requests, prompt_tokens, completion_tokens, cost_usd
@@ -1426,6 +1432,16 @@ class NLPService:
         self, trigger: str, context: str, username: str,
         bot_name: str = "Dalet", image_urls: list = None, is_reactive: bool = False, **kwargs
     ):
+        # Spec-017: presupuesto diario por servidor/usuario y límite de respuestas por canal
+        from services.ai_budget import ai_budget, over_budget_message
+        is_chat_turn = bool(kwargs.get("channel_id")) and not kwargs.get("system_prompt_override")
+        budget_block = ai_budget.check(count_channel_reply=is_chat_turn)
+        if budget_block:
+            logger.info(f"Presupuesto de IA agotado ({budget_block}); respuesta omitida.")
+            if kwargs.get("is_proactive") or budget_block == "channel":
+                return None
+            return over_budget_message(kwargs.get("language", "en"), bot_name)
+
         trigger, context = self.sanitize_prompt_input(trigger, context)
 
         search_keywords = ("busca", "googlea", "noticias", "noticia", "precio", "resultado", "quién es", "quien es", "clima", "actualmente", "hoy en día", "partido", "http://", "https://")

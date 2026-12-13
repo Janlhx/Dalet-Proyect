@@ -510,6 +510,8 @@ class DaletNLPChat(commands.Cog):
 
             # Obtener contexto de conversación del canal (solo inyectar memorias personales en mención directa)
             server_id = message.guild.id if message.guild else None
+            from services.ai_budget import set_ai_scope
+            set_ai_scope(server_id, message.author.id, message.channel.id)  # Spec-017
             context = await self.bot.memory_service.get_relevant_context(
                 message.channel.id,
                 message.author.id,

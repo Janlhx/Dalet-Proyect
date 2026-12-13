@@ -369,6 +369,12 @@ async def main():
                 except Exception:
                     return True
 
+            # Spec-017: atribuir el consumo de IA de cada comando a su servidor/usuario
+            @bot.before_invoke
+            async def _set_ai_scope(ctx):
+                from services.ai_budget import set_ai_scope
+                set_ai_scope(ctx.guild.id if ctx.guild else None, ctx.author.id, ctx.channel.id)
+
             # --- Manejo de Cierre Elegante ---
             stop_event = asyncio.Event()
 
