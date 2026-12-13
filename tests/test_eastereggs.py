@@ -11,7 +11,9 @@ def test_default_data_file_has_the_two_first_eggs():
     assert "Iba a decir algo pero mejor hago silencio" in cmds["silencio"]
 
 
-def test_prefixed_and_keyword_matching():
+def test_prefixed_and_keyword_matching(monkeypatch):
+    # Fijar los prefijos de prod: el resultado no debe depender del .env local (DALET_ENV=dev usa dd.)
+    monkeypatch.setattr(eggs.config, "COMMAND_PREFIXES", ("d.", "D."))
     assert eggs.match_prefixed("d.ol") == ["JAI JELOU"]
     assert eggs.match_prefixed("D.OL extra words") == ["JAI JELOU"]
     assert eggs.match_prefixed("d.recent") is None
