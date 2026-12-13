@@ -88,3 +88,24 @@ OPENROUTER_API_KEY=sk-or-your_openrouter_key
 PORT=8080
 DASHBOARD_SECRET=your_random_secret
 ```
+
+---
+
+### Scale-readiness settings (Spec-015..019)
+
+| Variable | Required | Description | Default |
+| :--- | :--- | :--- | :--- |
+| `DALET_ENV` | No | `prod` or `dev`. Use `dev` only in your local `.env`. Dev uses `DISCORD_TOKEN_DEV`, the `dd.` prefix, syncs slash commands only to `DEV_GUILD_ID`, and stores data in `dalet_dev.db` without touching Turso | `prod` |
+| `DISCORD_TOKEN_DEV` | Dev only | Token of the separate "Dalet Dev" application | — |
+| `DEV_GUILD_ID` | Dev only | Test server ID for instant slash command sync | — |
+| `DALET_DEV_USE_TURSO` | No | `1` lets the dev bot use the production Turso DB (not recommended) | off |
+| `OSU_API_MAX_PER_MINUTE` / `OSU_API_BURST` | No | Global limiter for osu! API v2 requests | `60` / `20` |
+| `AI_DAILY_TOKENS_PER_SERVER` | No | Daily AI token budget per server (`0` = unlimited) | `300000` |
+| `AI_DAILY_TOKENS_PER_USER` | No | Daily AI token budget per user (`0` = unlimited) | `40000` |
+| `AI_REPLIES_PER_CHANNEL_PER_MINUTE` | No | Max chat replies per channel per minute | `8` |
+| `AI_UNLIMITED_SERVERS` | No | Comma-separated server IDs exempt from AI budgets | — |
+| `ALERT_WEBHOOK_URL` | No | Discord webhook of a private channel that receives error alerts and the startup health summary | — |
+| `MESSAGES_RETENTION_HOURS` | No | How long the local message log is kept (`0` = never purge) | `720` |
+| `OWNER_ID` | No | Your Discord ID, fallback recipient for `/feedback` | — |
+
+Run tests with `pip install -r requirements-dev.txt` and `pytest tests/ -v`.
