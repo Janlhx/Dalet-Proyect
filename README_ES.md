@@ -26,7 +26,7 @@
 
 Dalet no es una asistente ni un centro de soporte. Es una más del chat, con voz propia, y ese es el corazón del proyecto. Todo lo demás se construye alrededor:
 
-- **Personalidad propia, no una asistente genérica**: Humor seco, opiniones firmes y un núcleo de carácter estable, con un tono que se adapta a cada persona (Spec-024). Con la gente que conoce es menos fría. Para hablarle basta con mencionar `@Dalet` o responderle; no hacen falta comandos.
+- **Personalidad propia, no una asistente genérica**: Humor seco, opiniones firmes y un núcleo de carácter estable, con un tono que se adapta a cada persona (Spec-024). Con la gente que conoce es menos fría. Para hablarle basta con mencionar `@Dalet` o responderle; no hacen falta comandos. Su nombre también sirve cuando se lo dicen a ella ("dalet, qué opinas", "¿verdad dalet?"), pero no cuando solo hablan de ella (Spec-026). Los admins pueden limitarla a `@` y respuestas con `/reactive mode:mention`.
 - **Se acuerda de la gente (Pirámide Semántica L0–L3)**: Memoria jerárquica con buffer de canal en RAM (**L0**), recuerdos episódicos (**L1**), escenarios activos con decaimiento de 14 días (**L2**) y un perfil duradero por usuario (**L3**), más auto-calibración con `PersonaInsights`, enrutada por **TypeSafe Jev (System 1)** en sub-50ms.
 - **Modo proactivo (`/proactive`)**: Apagado por defecto. Si un admin lo activa en un canal, puede meterse sola en la conversación, reaccionar con emojis o quedarse callada (`[PASS]`), con límites por canal para no hacer spam.
 - **osu!, tomado demasiado en serio**: Desglose de habilidades en 5 dimensiones (`/skills`) en Aim, Speed, Accuracy, Stamina y Reading con re-ponderación de mods y su propio veredicto, además de `/recent`, `/top`, `/map`, `/compare` y más en Bancho, Akatsuki y Gatari.
@@ -148,8 +148,8 @@ Dalet es compatible tanto con comandos de barra diagonal (`/`) de Discord como c
 | `/resumir [mensajes] [estilo]` | Slash / `d.summary` | Genera un resumen inteligente del chat (hasta 500 mensajes) en modo Serio o Dalet |
 | `/lore <tema>` | Slash / `d.lore` | Investiga los archivos del servidor y genera crónicas mordaces |
 | `/proactive` | Slash (Admin) | Activa o desactiva intervenciones espontáneas y reacciones de Dalet en el canal |
-| `/reactive` | Slash (Admin) | Activa o desactiva las respuestas de Dalet cuando la mencionan |
-| `/channelstatus` | Slash / `d.cs` | Muestra el estado actual del canal (bloqueo, modo reactivo y proactivo) |
+| `/reactive` | Slash / `d.reactive` (Admin) | Cuándo responde Dalet: `all` (por defecto: @Dalet, respuestas a sus mensajes o su nombre cuando le hablan a ella), `mention` (solo @Dalet o respuestas) u `off` (Spec-026) |
+| `/channelstatus` | Slash / `d.cs` | Muestra el estado actual del canal (bloqueo, modo de respuesta y proactivo) |
 
 ### Perfil y Utilidades del Servidor
 | Comando | Tipo | Descripción |

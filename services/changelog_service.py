@@ -19,6 +19,7 @@ class ChangelogService:
     REPO_URL = "https://github.com/Janlhx/Dalet-Proyect"
 
     _FALLBACK_COMMITS = [
+        ("spec-026b", "feat(chat): she answers when you talk TO her, not when people talk ABOUT her (whole-word name at the start or end, recent context, a tiny AI judge only for doubtful cases), @everyone no longer triggers her, and /reactive gains a mention-only mode (Spec-026)", "✦"),
         ("spec-026", "refactor(focus): her own voice when joining a server, lighter moderation (no ban, no paid image scan), reminders and /say removed, and command usage telemetry on the dashboard (Spec-026)", "✦"),
         ("spec-025", "feat(dashboard): redesign the web dashboard with real provider health, 24h service history, per-server AI budgets and a conversation feed (Spec-025)", "✦"),
         ("spec-024", "feat(persona): adaptive tone dial per user, server-scoped style lessons, fresh chat context, and anti-repeat replies (Spec-024)", "✦"),

@@ -29,7 +29,7 @@ SLASH_CATEGORIES_ES = {
             ("/resumir",          "Resumen rápido de lo hablado en el canal"),
             ("/lore",             "Busca momentos o temas pasados del chat"),
             ("/proactive",        "`Admin` Activa respuestas espontáneas en el canal"),
-            ("/reactive",         "`Admin` Activa o pausa respuestas al mencionarla"),
+            ("/reactive",         "`Admin` Cuándo responde: `all`, `mention` (solo @ o respuestas) u `off` (`d.reactive`)"),
         ]
     },
     "osu!": {
@@ -112,7 +112,7 @@ SLASH_CATEGORIES_EN = {
             ("/resumir",          "Quick summary of recent channel chat"),
             ("/lore",             "Search past topics and server moments"),
             ("/proactive",        "`Admin` Toggle spontaneous replies in this channel"),
-            ("/reactive",         "`Admin` Toggle replies when mentioned"),
+            ("/reactive",         "`Admin` When she answers: `all`, `mention` (only @ or replies) or `off` (`d.reactive`)"),
         ]
     },
     "osu!": {

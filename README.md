@@ -26,7 +26,7 @@
 
 Dalet is not an assistant or a help desk. She is a member of the chat with her own voice, and that is the core of the project. Everything else is built around it:
 
-- **Her own personality, not a generic assistant**: Dry humor, firm opinions and a stable character core, with a tone that adapts to each person (Spec-024). She gets less cold with people she knows. Talk to her by mentioning `@Dalet` or replying to her; no commands needed.
+- **Her own personality, not a generic assistant**: Dry humor, firm opinions and a stable character core, with a tone that adapts to each person (Spec-024). She gets less cold with people she knows. Talk to her by mentioning `@Dalet` or replying to her; no commands needed. Her name also works when it is clearly said to her ("dalet, what do you think", "right, dalet?"), but not when people only talk about her (Spec-026). Admins can limit her to `@` and replies with `/reactive mode:mention`.
 - **She remembers people (L0–L3 Semantic Pyramid)**: Hierarchical memory combining an in-RAM channel buffer (**L0**), episodic memories (**L1**), active scenarios with 14-day decay (**L2**) and a durable profile per user (**L3**), plus `PersonaInsights` self-calibration, gated by **TypeSafe Jev (System 1)** in sub-50ms.
 - **Proactive mode (`/proactive`)**: Off by default. When an admin enables it in a channel, she can join conversations on her own, react with emojis, or stay silent (`[PASS]`), with per-channel limits so she does not spam.
 - **osu!, taken way too seriously**: 5-dimension skill breakdown (`/skills`) across Aim, Speed, Accuracy, Stamina and Reading with mod re-weighting and her own verdict, plus `/recent`, `/top`, `/map`, `/compare` and more on Bancho, Akatsuki and Gatari.
@@ -180,8 +180,8 @@ Dalet supports both native Discord Slash Commands (`/`) and the traditional `d.`
 | `/resumir [messages] [style]` | Slash / `d.summary` | Generates a smart AI digest of recent chat (up to 500 msgs) in Serious or Dalet mode |
 | `/lore <topic>` | Slash / `d.lore` | Researches server history and chat archives with cynical commentary |
 | `/proactive` | Slash (Admin) | Enables or disables spontaneous AI interventions & emoji reactions in the channel |
-| `/reactive` | Slash (Admin) | Enables or disables AI replies when Dalet is mentioned |
-| `/channelstatus` | Slash / `d.cs` | Shows the current channel lock, reactive, and proactive AI state |
+| `/reactive` | Slash / `d.reactive` (Admin) | When Dalet answers: `all` (default: @Dalet, replies to her, or her name used to address her), `mention` (only @Dalet or replies to her) or `off` (Spec-026) |
+| `/channelstatus` | Slash / `d.cs` | Shows the current channel lock, reply mode, and proactive AI state |
 
 ### Profile & Server Utilities
 | Command | Type | Description |

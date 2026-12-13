@@ -34,6 +34,38 @@ There was also no way to know which commands are used: `AnalyticsRepository.log_
    - Privacy: if `privacy.can_store()` is false (user opted out or server memory off), the row is written with `UserID = 0` and `UserName = NULL`.
    - Dashboard: `/api/telemetry` gains `commands` (`days`, `total`, `failed`, `top[]` with `name`, `uses`, `users`, `failed`), read straight from the local SQLite file of the current environment. The Overview page shows a "Top commands, last 7 days" table.
 6. **Docs sync.** `/help` (EN + ES) now starts with the chat category and moves moderation to "Extras"; changelog entry; README and README_ES lead with her personality, list moderation as an extra, and drop reminders, `/say` and the `Ban Members` permission; privacy policy and terms no longer mention reminders.
+7. **When Dalet answers.** See the section below.
+
+## 7. When Dalet answers
+
+### Problem
+`DaletNLPChat.on_message` treated a message as "for Dalet" when `bot.user.mentioned_in(message)` was true or when `"dalet"` (or the server custom name) appeared anywhere in the lowercased text. That had four bugs:
+- She answered when people talked **about** her ("dalet is broken again"), spending budget and interrupting.
+- Substrings matched: "daleth" triggered her, and a short or common custom name triggered her constantly.
+- `discord.Member.mentioned_in()` returns `True` for `@everyone` / `@here`, so every announcement triggered her.
+- There was no way for a server to say "only when you @ her".
+
+### Design: a cascade
+Cheap deterministic rules first, a cheap AI judge only for what is left. When in doubt she stays silent: a missed reply costs nothing (the person can @ her), a wrong reply is disruptive and costs money. The pure logic lives in `services/persona/addressing.py` (`decide()` returns `yes | no | ambiguous`).
+
+1. **Always yes:** a real user mention of the bot (`message.mentions` contains her, or `<@id>` / `<@!id>` in the text; not `@everyone`, not role mentions), or a reply to one of her messages (`message.reference.resolved`, or the bot's message cache; no extra API call).
+2. **`@everyone` / `@here` without a real mention:** no.
+3. **Position:** the text is tokenized (mentions, custom emoji, URLs, punctuation and emoji removed; case and accents folded). The name must be a **whole word**: `dalet` always, plus the server custom name or nickname when it has at least 3 letters (multi-word names match as a sequence). If the name is among the first 2 or the last 2 words, it works as a vocative: yes.
+4. **Context:** if Dalet replied to this same user in this same channel in the last 120 s, the name anywhere is enough: yes.
+5. **Otherwise, name present:** ambiguous. `NLPService.judge_short()` (`services/nlp/judge.py`) asks the cheapest healthy provider (Groq `llama-3.1-8b-instant`, then DeepSeek) a one-letter question ("A: to her, B: about her"), `temperature 0`, `max_tokens 3`, 3 s timeout. It checks `ai_budget.check()` first and its tokens are recorded through `_record_telemetry_delta`, so it counts against the server and user budget. Error, timeout, budget exhausted or any answer other than a bare `A`: no. The verdict is cached per message id.
+6. **No name:** no. Proactive mode is separate and unchanged; a message that only talks about her can still get a proactive reply in a proactive channel.
+
+**Known trade-off:** "dalet is broken again" is a yes by rule 3 (name in the first two words). The judge is not consulted for position matches, on purpose: it keeps the common case free and fast.
+
+### Mention-only mode
+`/reactive` now takes `mode`: `all` (default, the cascade), `mention` (only rules 1 and 2: `@Dalet` or replies to her) or `off` (as before). Prefix twin: `d.reactive all|mention|off|status` (`on` stays as an alias of `all`). Admin only. `/channelstatus` and `d.cs` show the mode.
+
+Storage: new nullable column `Servers.ReplyMode`, added with a guarded `ALTER TABLE ... ADD COLUMN` after `PRAGMA table_info` (same pattern as `Servers.Language`); nothing is dropped. `IsReactive` keeps working: `off` writes `IsReactive = 0`, a `NULL` mode reads as `all`. The value is cached in RAM with the other server settings (`UserRepository._get_cached`, 5 min, invalidated on write). The `Servers` table lives only in Turso; the local SQLite file has no server settings, so there is no SQLite path to migrate.
+
+### Acceptance criteria
+- `tests/test_addressing.py`: "dalet, qué opinas", "oye dalet que haces", "¿verdad dalet?", "jaja dalet" are yes; "le pregunté a dalet ayer y no sabía" is ambiguous; "dalet está rota otra vez" is yes (documented trade-off); "daleth" is no; an `@everyone` announcement is no; a reply to her message is yes; custom names match only as whole words and are ignored under 3 letters; `mention` mode ignores the name; a failing, slow or empty judge returns no; the judge is not called when the budget is exhausted.
+- Full `pytest tests/` passes.
+- On the dev bot: `dd.reactive mention` then "dalet, hola" gets no answer and "@Dalet hola" does; `dd.reactive all` then "le pregunté a dalet ayer" usually gets no answer and "dalet, hola" does; an `@everyone` message gets no answer.
 
 ## Must not change
 - Anti-flood thresholds, regex patterns and channel exemptions.
