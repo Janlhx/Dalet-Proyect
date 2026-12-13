@@ -41,6 +41,7 @@
 | `GROQ_MODEL` | No | Primary model hosted on Groq LPU | `openai/gpt-oss-120b` |
 | `GROQ_MODEL_FALLBACK` | No | Fallback model on Groq | `openai/gpt-oss-20b` |
 | `GROQ_JUDGE_MODEL` | No | Small Groq model for the one-letter addressing judge (Spec-026). Must answer within `max_tokens=3`, so avoid reasoning models like `gpt-oss` | `qwen/qwen3.8-27b` |
+| `MEMORY_GROQ_MODEL` | No | Groq model for memory distillation when DeepSeek fails (memory cascade: DeepSeek → Groq → Gemini only if `GEMINI_API_KEY`) | `openai/gpt-oss-120b` |
 | `OPENROUTER_API_KEY` | No | OpenRouter API key for free-tier and diverse open-source models | [OpenRouter](https://openrouter.ai) |
 | `OPENROUTER_MODEL` | No | Model slug on OpenRouter | `openrouter/free` |
 

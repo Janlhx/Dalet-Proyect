@@ -25,6 +25,10 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     handlers=[stream_handler, file_handler]
 )
+# httpx registra cada URL de petición en INFO; subirlo a WARNING evita que se filtren
+# parámetros sensibles en los logs (defensa en profundidad: las claves ya van en headers).
+for _noisy in ("httpx", "httpcore"):
+    logging.getLogger(_noisy).setLevel(logging.WARNING)
 logger = logging.getLogger("dalet.main")
 
 # --- Carga de Configuración ---

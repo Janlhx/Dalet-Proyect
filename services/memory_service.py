@@ -4,6 +4,7 @@ import re
 import json
 import time
 import asyncio
+import inspect
 from collections import deque
 from datetime import datetime, timezone
 
@@ -153,6 +154,81 @@ def _filter_fresh_history(records: list, window_sec: float, stale_keep: int) -> 
     if fresh:
         return fresh, False
     return list(records[:stale_keep]), bool(records)
+
+
+# Modelo de Groq para la destilación de memoria (catálogo vigente: GET /openai/v1/models).
+DEFAULT_MEMORY_GROQ_MODEL = "openai/gpt-oss-120b"
+_MEMORY_ALERT_INTERVAL_S = 3600.0
+_last_memory_alert_ts = 0.0
+
+
+def _provider_key(nlp_service, attr: str, env_name: str) -> str:
+    """Clave del proveedor: del NLPService si existe (str), o del entorno si no hay servicio."""
+    if nlp_service is not None:
+        val = getattr(nlp_service, attr, None)
+        return val.strip() if isinstance(val, str) else ""
+    return (os.getenv(env_name) or "").strip()
+
+
+def _memory_providers(nlp_service) -> list[tuple[str, str]]:
+    """Orden de la cascada de memoria: DeepSeek -> Groq -> Gemini (opcional)."""
+    order = (
+        ("deepseek", "deepseek_api_key", "DEEPSEEK_API_KEY"),
+        ("groq", "groq_api_key", "GROQ_API_KEY"),
+        ("gemini", "gemini_api_key", "GEMINI_API_KEY"),
+    )
+    out = []
+    for name, attr, env_name in order:
+        key = _provider_key(nlp_service, attr, env_name)
+        if key:
+            out.append((name, key))
+    return out
+
+
+def _record_memory_usage(nlp_service, provider: str, p_tokens: int, c_tokens: int, cost: float, latency_ms: int) -> None:
+    """Registra tokens igual que los proveedores del chat (telemetría + presupuesto de IA)."""
+    telemetry = getattr(nlp_service, "telemetry", None)
+    if isinstance(telemetry, dict) and isinstance(telemetry.get(provider), dict):
+        bucket = telemetry[provider]
+        try:
+            bucket["requests"] += 1
+            bucket["prompt_tokens"] += p_tokens
+            bucket["completion_tokens"] += c_tokens
+            lat = bucket.get("latencies_ms")
+            if isinstance(lat, list):
+                lat.append(latency_ms)
+                if len(lat) > 50:
+                    lat.pop(0)
+        except Exception:
+            pass
+    recorder = getattr(nlp_service, "_record_telemetry_delta", None)
+    if recorder is not None and inspect.iscoroutinefunction(recorder):
+        try:
+            asyncio.get_running_loop().create_task(recorder(provider, 1, p_tokens, c_tokens, cost))
+        except RuntimeError:
+            pass
+
+
+def _alert_memory_failure(failed: list[str]) -> None:
+    """Todos los proveedores fallaron: log + alerta al webhook (máx 1 por hora)."""
+    global _last_memory_alert_ts
+    providers = ", ".join(failed) or "ninguno"
+    logger.warning(f"[MEMORY] Destilación fallida: todos los proveedores fallaron ({providers}).")
+    now = time.time()
+    if now - _last_memory_alert_ts < _MEMORY_ALERT_INTERVAL_S:
+        return
+    _last_memory_alert_ts = now
+    try:
+        from services.alerts import notify
+        notify(
+            "Memoria de Dalet sin proveedor",
+            f"La destilación de memoria L1-L3 / PersonaInsights falló en todos los proveedores ({providers}). "
+            "No se están guardando recuerdos nuevos. Revisa claves, saldo y modelos.",
+            color=0xED4245,
+        )
+    except Exception:
+        pass
+
 
 
 class MemoryService:
@@ -507,11 +583,9 @@ class MemoryService:
 
         self._user_memory_cooldown[user_id] = now
 
-        # Ejecutar análisis cognitivo con cascada Multi-LLM (Gemini -> Groq)
+        # Ejecutar análisis cognitivo con cascada Multi-LLM (DeepSeek -> Groq -> Gemini opcional)
         try:
-            has_gemini = bool((getattr(nlp_service, "gemini_api_key", None) or os.getenv("GEMINI_API_KEY") or "").strip())
-            has_groq = bool((getattr(nlp_service, "groq_api_key", None) or os.getenv("GROQ_API_KEY") or "").strip())
-            if not has_gemini and not has_groq:
+            if not _memory_providers(nlp_service):
                 return
 
             # Obtener L3 y L2 actuales para que evolucionen incrementalmente
@@ -607,59 +681,114 @@ class MemoryService:
 
     async def _call_memory_llm(self, http_client, prompt: str, nlp_service=None) -> dict | None:
         """
-        Ejecuta la destilación cognitiva con cascada resiliente de modelos/proveedores:
-        1) GEMINI_MODEL configurado -> gemini-2.5-flash
-        2) Fallback a Groq (llama-3.3-70b-versatile) si está disponible.
+        Ejecuta la destilación cognitiva con cascada resiliente de proveedores:
+        1) DeepSeek (mismo cliente/modelo que el chat: DEEPSEEK_MODEL, por defecto deepseek-flash).
+        2) Groq con un modelo vigente (MEMORY_GROQ_MODEL, por defecto openai/gpt-oss-120b).
+        3) Gemini solo si hay GEMINI_API_KEY (opcional; la clave va en header, nunca en la URL).
+        Si todos los proveedores configurados fallan, avisa por el webhook de alertas (máx 1/hora).
         """
-        api_key = (getattr(nlp_service, "gemini_api_key", None) or os.getenv("GEMINI_API_KEY") or "").strip()
+        providers = _memory_providers(nlp_service)
+        if not providers:
+            return None
+
+        failures: list[str] = []
+        for name, api_key in providers:
+            try:
+                if name == "deepseek":
+                    result = await self._memory_via_openai_compatible(
+                        http_client, prompt, nlp_service, provider="deepseek",
+                        url="https://api.deepseek.com/chat/completions", api_key=api_key,
+                        model=(os.getenv("DEEPSEEK_MODEL") or "deepseek-flash").strip(),
+                        timeout=15.0,
+                    )
+                elif name == "groq":
+                    result = await self._memory_via_openai_compatible(
+                        http_client, prompt, nlp_service, provider="groq",
+                        url="https://api.groq.com/openai/v1/chat/completions", api_key=api_key,
+                        model=(os.getenv("MEMORY_GROQ_MODEL") or DEFAULT_MEMORY_GROQ_MODEL).strip(),
+                        timeout=15.0,
+                    )
+                else:
+                    result = await self._memory_via_gemini(http_client, prompt, nlp_service, api_key)
+            except Exception as e:
+                logger.warning(f"[MEMORY] Error llamando a {name}: {type(e).__name__}: {e}")
+                result = None
+
+            if isinstance(result, dict):
+                return result
+            failures.append(name)
+
+        _alert_memory_failure(failures)
+        return None
+
+    async def _memory_via_openai_compatible(
+        self, http_client, prompt: str, nlp_service, *, provider: str, url: str,
+        api_key: str, model: str, timeout: float,
+    ) -> dict | None:
+        t0 = time.time()
+        resp = await http_client.post(
+            url,
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            json={
+                "model": model,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.2,
+                "response_format": {"type": "json_object"},
+            },
+            timeout=timeout,
+        )
+        if resp.status_code != 200:
+            logger.warning(f"[MEMORY] {provider} ({model}) respondió status {resp.status_code}; intentando fallback...")
+            return None
+        data = resp.json()
+        raw_text = (data["choices"][0]["message"].get("content") or "").strip()
+        parsed = self._parse_json_response(raw_text)
+        if parsed is None:
+            return None
+        usage = data.get("usage") or {}
+        p_tokens = int(usage.get("prompt_tokens") or len(prompt) // 4)
+        c_tokens = int(usage.get("completion_tokens") or len(raw_text) // 4)
+        cost = round((p_tokens * 0.00000014) + (c_tokens * 0.00000028), 6) if provider == "deepseek" else 0.0
+        _record_memory_usage(nlp_service, provider, p_tokens, c_tokens, cost, int((time.time() - t0) * 1000))
+        logger.info(f"[MEMORY] Destilación OK vía {provider} ({model})")
+        return parsed
+
+    async def _memory_via_gemini(self, http_client, prompt: str, nlp_service, api_key: str) -> dict | None:
         raw_model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
         gemini_models = []
         for candidate in (raw_model, "gemini-2.5-flash"):
             if candidate and candidate not in gemini_models:
                 gemini_models.append(candidate)
 
-        if api_key:
-            payload = {
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {
-                    "temperature": 0.2,
-                    "response_mime_type": "application/json",
-                },
-            }
-            for model_name in gemini_models:
-                gemini_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
-                try:
-                    resp = await http_client.post(gemini_url, json=payload, timeout=10.0)
-                    if resp.status_code == 200:
-                        data = resp.json()
-                        raw_text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
-                        return self._parse_json_response(raw_text)
-                    logger.warning(f"[MEMORY] Gemini ({model_name}) respondió status {resp.status_code}; intentando fallback...")
-                except Exception as e:
-                    logger.warning(f"[MEMORY] Fallo llamando a Gemini ({model_name}): {e}")
-
-        groq_key = (getattr(nlp_service, "groq_api_key", None) or os.getenv("GROQ_API_KEY") or "").strip()
-        if groq_key:
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.2, "response_mime_type": "application/json"},
+        }
+        for model_name in gemini_models:
+            t0 = time.time()
             try:
-                groq_resp = await http_client.post(
-                    "https://api.groq.com/openai/v1/chat/completions",
-                    headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
-                    json={
-                        "model": "llama-3.3-70b-versatile",
-                        "messages": [{"role": "user", "content": prompt}],
-                        "temperature": 0.2,
-                        "response_format": {"type": "json_object"},
-                    },
+                resp = await http_client.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent",
+                    headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                    json=payload,
                     timeout=10.0,
                 )
-                if groq_resp.status_code == 200:
-                    groq_data = groq_resp.json()
-                    raw_text = groq_data["choices"][0]["message"]["content"].strip()
-                    return self._parse_json_response(raw_text)
-                logger.warning(f"[MEMORY] Groq fallback respondió status {groq_resp.status_code}")
+                if resp.status_code != 200:
+                    logger.warning(f"[MEMORY] gemini ({model_name}) respondió status {resp.status_code}; intentando fallback...")
+                    continue
+                data = resp.json()
+                raw_text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                parsed = self._parse_json_response(raw_text)
+                if parsed is None:
+                    continue
+                usage = data.get("usageMetadata") or {}
+                p_tokens = int(usage.get("promptTokenCount") or len(prompt) // 4)
+                c_tokens = int(usage.get("candidatesTokenCount") or len(raw_text) // 4)
+                _record_memory_usage(nlp_service, "gemini", p_tokens, c_tokens, 0.0, int((time.time() - t0) * 1000))
+                logger.info(f"[MEMORY] Destilación OK vía gemini ({model_name})")
+                return parsed
             except Exception as e:
-                logger.warning(f"[MEMORY] Error en Groq fallback: {e}")
-
+                logger.warning(f"[MEMORY] Fallo llamando a gemini ({model_name}): {type(e).__name__}")
         return None
 
     @staticmethod

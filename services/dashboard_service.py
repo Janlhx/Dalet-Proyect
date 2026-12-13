@@ -169,7 +169,7 @@ class DashboardService:
                 },
                 "groq": {
                     "model": (os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b").strip(),
-                    "fallback_model": (os.getenv("GROQ_MODEL_FALLBACK") or "llama-3.1-8b-instant").strip(),
+                    "fallback_model": (os.getenv("GROQ_MODEL_FALLBACK") or "openai/gpt-oss-20b").strip(),
                     "healthy": None,
                     "cooldown_remaining": 0,
                     "requests": groq_data.get("requests", 0),
