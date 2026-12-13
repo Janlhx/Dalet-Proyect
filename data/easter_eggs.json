@@ -1,0 +1,17 @@
+{
+  "_help": "Spec-023. 'commands': se usan con el prefijo (d.ol / dd.ol en dev). 'keywords': se disparan si el mensaje entero es exactamente esa frase (sin importar mayúsculas). Cada entrada elige una respuesta al azar de 'responses'. Reinicia el bot tras editar.",
+  "commands": {
+    "ol": {
+      "aliases": ["jelou"],
+      "responses": ["JAI JELOU"]
+    },
+    "silencio": {
+      "aliases": ["shh"],
+      "responses": ["Iba a decir algo pero mejor hago silencio"]
+    }
+  },
+  "keywords": {
+    "jai jelou": ["JAI JELOU"],
+    "dalet di algo": ["Iba a decir algo pero mejor hago silencio"]
+  }
+}

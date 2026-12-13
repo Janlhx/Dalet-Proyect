@@ -182,6 +182,13 @@ class EventsHandler(commands.Cog):
     async def on_command_error(self, ctx, error):
         """Manejo global de errores de comandos."""
         if isinstance(error, commands.CommandNotFound):
+            # Spec-023: los comandos secretos (d.ol, ...) los responde el cog de easter eggs
+            try:
+                from handlers.dalet_eastereggs import match_prefixed
+                if match_prefixed(ctx.message.content):
+                    return
+            except Exception:
+                pass
             # No responder a prefijos de otros bots
             if ctx.message.content.startswith(("!", "/", ".")):
                 return

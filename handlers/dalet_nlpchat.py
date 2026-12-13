@@ -277,6 +277,14 @@ class DaletNLPChat(commands.Cog):
 
         content_lower = message.content.lower().strip()
 
+        # Spec-023: las frases secretas las responde el cog de easter eggs; no contestar dos veces
+        try:
+            from handlers.dalet_eastereggs import match_keyword
+            if match_keyword(message.content):
+                return
+        except Exception:
+            pass
+
         # Respuesta prioritaria de estado de conexión
         if content_lower in ("dalet on", "dalet, on", "dale on"):
             logger.info(f"Trigger 'dalet on' en #{message.channel.name}")
