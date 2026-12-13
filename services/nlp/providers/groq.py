@@ -98,6 +98,7 @@ class GroqMixin:
                     "model": model_name,
                     "user": username,
                     "trigger": trigger[:50] + ("..." if len(trigger) > 50 else ""),
+                    **self._feed_extras(reply_text),
                     "latency_ms": latency_ms,
                     "prompt_tokens": p_tokens,
                     "completion_tokens": c_tokens,

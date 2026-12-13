@@ -14,6 +14,7 @@ Goal of the week: put best practices in place before Dalet grows to more servers
 | [Spec-021](Spec-021-docs-and-tests-sync.md) | Docs, env example and test sync | Sat 19 | all |
 | [Spec-022](Spec-022-login-rate-limit.md) | Login rate-limit recovery (429 at startup) | Hotfix, Sat 12 | — |
 | [Spec-023](Spec-023-easter-eggs.md) | Easter egg commands and keywords | Extra, Sat 12 | 015 |
+| [Spec-025](Spec-025-dashboard-redesign.md) | Dashboard redesign: real health data, service history, server budgets | Extra, Sun 13 | 017, 020 |
 
 ## How we work each spec
 1. Branch per spec: `spec-0NN-short-name`.
