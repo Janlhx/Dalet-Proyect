@@ -15,6 +15,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+import config
 from services.privacy_service import privacy
 from ui.atoms import DaletAtoms
 from ui.locales import t
@@ -146,13 +147,19 @@ class PrivacyCog(commands.Cog, name="Privacy"):
         )
 
     # ---------------- prefijo (paridad) ----------------
-    @commands.command(name="privacy", aliases=["privacidad", "forget"])
+    @commands.command(name="privacy", aliases=["privacidad", "forget", "optout", "optin"])
     async def prefix_privacy(self, ctx, action: str = "me", *, arg: str = ""):
         lang = await self._lang(ctx.author.id, ctx.guild.id if ctx.guild else None)
-        if ctx.invoked_with and ctx.invoked_with.lower() == "forget":
+        invoked = (ctx.invoked_with or "").lower()
+        if invoked == "forget":
             # `d.forget` / `d.forget confirm [unlink]`
             arg = f"{action if action != 'me' else ''} {arg}".strip()
             action = "forget"
+        elif invoked in ("optout", "optin"):
+            # atajos `d.optout` / `d.optin` (igual que `d.privacy optout`)
+            action = invoked
+        # Prefijo real del entorno (d. en prod, dd. en dev) para los textos de ayuda
+        p = config.COMMAND_PREFIXES[0]
         action = (action or "me").lower()
         arg = (arg or "").lower().strip()
 
@@ -168,7 +175,7 @@ class PrivacyCog(commands.Cog, name="Privacy"):
                 await self.do_forget(ctx.author.id, unlink="unlink" in arg)
                 await ctx.send(t("privacy.forget_done", lang))
             else:
-                await ctx.send(t("privacy.forget_prefix_prompt", lang))
+                await ctx.send(t("privacy.forget_prefix_prompt", lang, p=p))
         elif action == "optout":
             await privacy.set_opt_out(ctx.author.id, True)
             await ctx.send(t("privacy.optout_done", lang))
@@ -181,12 +188,12 @@ class PrivacyCog(commands.Cog, name="Privacy"):
                 return
             enabled = arg in ("on", "true", "si", "sí", "1", "yes")
             if arg not in ("on", "off", "true", "false", "si", "sí", "no", "1", "0", "yes"):
-                await ctx.send(t("privacy.server_usage", lang))
+                await ctx.send(t("privacy.server_usage", lang, p=p))
                 return
             await privacy.set_server_memory(ctx.guild.id, enabled)
             await ctx.send(t("privacy.server_on" if enabled else "privacy.server_off", lang))
         else:
-            await ctx.send(t("privacy.usage", lang))
+            await ctx.send(t("privacy.usage", lang, p=p))
 
 
 async def setup(bot):
