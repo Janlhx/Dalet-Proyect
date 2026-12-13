@@ -16,6 +16,7 @@ except ImportError:
 import discord
 from discord.ext import commands
 import config
+from services.persona.tone import RecentReplies, is_too_similar, pick_non_repeating
 
 logger = logging.getLogger("dalet.handlers.nlp")
 
@@ -26,6 +27,7 @@ MIN_MESSAGES_BETWEEN_REPLIES = 6
 MAX_MESSAGES_WINDOW = 20
 REACTIVE_SESSION_MAX = 12
 REACTIVE_SESSION_COOLDOWN = 2
+REPEAT_NOTICE_KEYS = ("chat.repeat_1", "chat.repeat_2", "chat.repeat_3")  # Spec-024: avisos localizados, sin repetir
 
 
 class DaletNLPChat(commands.Cog):
@@ -48,6 +50,9 @@ class DaletNLPChat(commands.Cog):
         self.proactive_channels: TTLCache = TTLCache(maxsize=2000, ttl=7200)
         self.reaction_cooldowns: TTLCache = TTLCache(maxsize=2000, ttl=3600)
         self._cooldown_notified: TTLCache = TTLCache(maxsize=5000, ttl=3600)  # avisos de cooldown ya enviados
+        # Spec-024: últimas respuestas de Dalet por canal (anti-repetición) y último aviso de "no me repitas"
+        self.recent_replies = RecentReplies(per_channel=8)
+        self._last_repeat_notice: TTLCache = TTLCache(maxsize=2000, ttl=3600)
 
     async def cog_load(self):
         try:
@@ -373,15 +378,7 @@ class DaletNLPChat(commands.Cog):
                 last_msg, last_time = self.recent_user_messages.get(message.author.id, ("", 0.0))
                 clean_probe = content_lower.strip()
                 if last_msg and clean_probe == last_msg and (now - last_time) < 10.0:
-                    try:
-                        canned = random.choice([
-                            "ya te leí, no hace falta que me repitas lo mismo.",
-                            "no soy sorda, con una vez que lo digas es suficiente.",
-                            "¿crees que por repetirlo te voy a contestar más rápido? paciencia.",
-                        ])
-                        await message.channel.send(canned)
-                    except Exception:
-                        pass
+                    await self._send_repeat_notice(message)
                     return
 
                 self.recent_user_messages[message.author.id] = (clean_probe, now)
@@ -427,6 +424,31 @@ class DaletNLPChat(commands.Cog):
                 )
         except Exception as e:
             logger.error(f"Error procesando on_message en DaletNLPChat: {e}")
+
+    async def _send_repeat_notice(self, message: discord.Message):
+        """Spec-024: aviso corto cuando alguien manda el mismo mensaje dos veces seguidas.
+
+        Antes eran 3 frases fijas en español elegidas al azar (1 de cada 3 veces salía la misma).
+        Ahora vienen de ui/locales.py en el idioma del server y nunca se repite la última del canal.
+        """
+        from ui.locales import t
+        try:
+            lang = await self.bot.admin_repo.resolve_language(
+                message.author.id, message.guild.id if message.guild else None, default="en"
+            )
+        except Exception:
+            lang = "en"
+        options = [t(k, lang) for k in REPEAT_NOTICE_KEYS]
+        last = self._last_repeat_notice.get(message.channel.id)
+        line = pick_non_repeating(options, last)
+        self._last_repeat_notice[message.channel.id] = line
+        try:
+            await message.channel.send(line)
+        except discord.HTTPException as e:
+            if e.status == 429:
+                await self._handle_429(e, "repeat_notice")
+        except Exception:
+            pass
 
     async def generate_response(
         self,
@@ -602,6 +624,38 @@ class DaletNLPChat(commands.Cog):
             # Cooldown de reacciones con emoji (180s por canal) para no saturar con emojis seguidos
             can_react = time.time() >= self.reaction_cooldowns.get(message.channel.id, 0.0)
 
+            # Spec-024: dial de tono. Solo cuando le hablan directamente (en modo proactivo habla al canal, no a alguien).
+            familiarity, tone_calibration = None, ""
+            if is_direct_mention and hasattr(self.bot, "memory_service") and self.bot.memory_service:
+                try:
+                    familiarity, tone_calibration = await self.bot.memory_service.get_tone_profile(
+                        message.author.id, server_id
+                    )
+                except Exception as e:
+                    logger.debug(f"[TONE] Sin perfil de tono para {message.author.display_name}: {e}")
+
+            async def _ask_llm(avoid_lines=None, timeout=20.0):
+                return await asyncio.wait_for(
+                    self.bot.nlp_service.generate_reply(
+                        clean_content,
+                        context,
+                        message.author.display_name,
+                        bot_name=bot_name,
+                        image_urls=image_urls,
+                        user_id=message.author.id,
+                        channel_id=message.channel.id,
+                        active_room_users=active_users,
+                        is_reactive=is_reactive,
+                        language=server_lang,
+                        allow_reactions=can_react,
+                        is_proactive=is_proactive_turn,
+                        familiarity=familiarity,
+                        tone_calibration=tone_calibration,
+                        avoid_lines=avoid_lines,
+                    ),
+                    timeout=timeout,
+                )
+
             # Generar respuesta con protección de timeout estricto (máx 25s)
             # En modo proactivo evitamos mostrar "Dalet está escribiendo..." antes de saber
             # si el modelo eligió [PASS] o solo reaccionar con un emoji.
@@ -609,41 +663,9 @@ class DaletNLPChat(commands.Cog):
                 try:
                     if is_direct_mention:
                         async with message.channel.typing():
-                            raw_reply = await asyncio.wait_for(
-                                self.bot.nlp_service.generate_reply(
-                                    clean_content,
-                                    context,
-                                    message.author.display_name,
-                                    bot_name=bot_name,
-                                    image_urls=image_urls,
-                                    user_id=message.author.id,
-                                    channel_id=message.channel.id,
-                                    active_room_users=active_users,
-                                    is_reactive=is_reactive,
-                                    language=server_lang,
-                                    allow_reactions=can_react,
-                                    is_proactive=False,
-                                ),
-                                timeout=25.0
-                            )
+                            raw_reply = await _ask_llm(timeout=25.0)
                     else:
-                        raw_reply = await asyncio.wait_for(
-                            self.bot.nlp_service.generate_reply(
-                                clean_content,
-                                context,
-                                message.author.display_name,
-                                bot_name=bot_name,
-                                image_urls=image_urls,
-                                user_id=message.author.id,
-                                channel_id=message.channel.id,
-                                active_room_users=active_users,
-                                is_reactive=is_reactive,
-                                language=server_lang,
-                                allow_reactions=can_react,
-                                is_proactive=is_proactive_turn,
-                            ),
-                            timeout=20.0
-                        )
+                        raw_reply = await _ask_llm()
                 except asyncio.TimeoutError:
                     logger.warning(f"Timeout generando respuesta para {message.author.display_name}")
                     raw_reply = None
@@ -652,29 +674,29 @@ class DaletNLPChat(commands.Cog):
                         await self._handle_429(e, "typing")
                         return
                     try:
-                        raw_reply = await asyncio.wait_for(
-                            self.bot.nlp_service.generate_reply(
-                                clean_content,
-                                context,
-                                message.author.display_name,
-                                bot_name=bot_name,
-                                image_urls=image_urls,
-                                user_id=message.author.id,
-                                channel_id=message.channel.id,
-                                active_room_users=active_users,
-                                is_reactive=is_reactive,
-                                language=server_lang,
-                                allow_reactions=can_react,
-                                is_proactive=is_proactive_turn,
-                            ),
-                            timeout=20.0
-                        )
+                        raw_reply = await _ask_llm()
                     except Exception as e:
                         logger.error(f"Error llamando nlp_service (sin typing): {e}")
                         raw_reply = None
                 except Exception as e:
                     logger.error(f"Error llamando nlp_service: {e}")
                     raw_reply = None
+
+                # Spec-024: anti-repetición. Si la respuesta es casi igual a algo que Dalet dijo hace poco
+                # en este canal, en modo proactivo se descarta (mejor callar) y en mención se pide otra UNA vez.
+                recent = list(self.recent_replies.get(message.channel.id))
+                if raw_reply and recent and is_too_similar(raw_reply, recent):
+                    if not is_direct_mention:
+                        logger.info("[ANTI-REPEAT] Respuesta proactiva repetida descartada.")
+                        raw_reply = None
+                    else:
+                        logger.info("[ANTI-REPEAT] Respuesta repetida; regenerando una vez.")
+                        try:
+                            retry = await _ask_llm(avoid_lines=recent, timeout=20.0)
+                            if retry:
+                                raw_reply = retry
+                        except Exception as e:
+                            logger.debug(f"[ANTI-REPEAT] Reintento falló, se envía la original: {e}")
 
             from services.nlp_service import NLPService
             reply, reaction_emoji = NLPService.extract_reaction(raw_reply or "")
@@ -710,6 +732,8 @@ class DaletNLPChat(commands.Cog):
                     self.consecutive_429s = 0
                     self.bot.global_consecutive_429s = 0
 
+                    self.recent_replies.add(message.channel.id, reply.strip())  # Spec-024
+
                     # Guardar respuesta en SQLite/Buffer para tener el contexto cronológico perfecto
                     await self.bot.user_repo.log_message(
                         self.bot.user.id,
@@ -740,6 +764,7 @@ class DaletNLPChat(commands.Cog):
                                 user_message=clean_content,
                                 dalet_reply=reply.strip(),
                                 nlp_service=self.bot.nlp_service,
+                                server_id=server_id,
                             )
                         )
 
