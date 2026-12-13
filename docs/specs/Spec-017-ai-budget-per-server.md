@@ -27,3 +27,4 @@ Paid tiers / premium servers.
 - Usage counters live in memory (`services/ai_budget.py`), not in an `AiUsageDaily` table, so they reset when the bot restarts as well as at 00:00 UTC. Persisting them is a follow-up if restarts become a loophole.
 - The dashboard gets the data through `/api/telemetry` (`ai.top_servers_today`); the HTML table in `ui/templates/dashboard.html` is still to do.
 - Default per-channel limit is 8 replies/minute.
+- Persistence (2026-12-13): counters are persisted to Turso table `AiUsageDaily` (Day, Kind, EntityID, Tokens, Requests) every 60 s with an additive UPSERT; today's totals are loaded at startup before the first flush; 30 days of history kept. Limits: 250k tokens/user/day (global), 2M/server/day. This replaces the in-memory-only note above. The dashboard now renders `top_servers_today` and `top_users_today` tables; `PrivacyService.forget_user()` deletes the user's `AiUsageDaily` rows.

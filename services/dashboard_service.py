@@ -202,6 +202,12 @@ class DashboardService:
                 row["name"] = names.get(int(row["server_id"]), row["server_id"])
             ai_stats = dict(ai_stats or {})
             ai_stats["top_servers_today"] = top
+            top_users = ai_budget.top_users(10)
+            for row in top_users:
+                u = bot.get_user(int(row["user_id"])) if bot else None
+                row["name"] = (u.display_name if u else None) or row["user_id"]
+            ai_stats["top_users_today"] = top_users
+            ai_stats["budget_day"] = ai_budget.day
         except Exception:
             pass
 

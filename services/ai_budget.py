@@ -5,7 +5,10 @@ Spec-017: presupuesto diario de IA por servidor y por usuario + límite de respu
   invocar un comando (before_invoke / interaction_check) o al procesar un mensaje de chat.
   asyncio.create_task copia el contexto, así que la telemetría registrada en background
   se atribuye al servidor correcto.
-- Los contadores viven en memoria y se reinician a las 00:00 UTC (o al reiniciar el bot).
+- Los contadores viven en memoria (las comprobaciones no tocan la BD) y se reinician a las 00:00 UTC.
+  Para que sobrevivan reinicios y deploys, cada uso queda también como "pendiente" y
+  services/ai_budget_store.py lo guarda en la tabla AiUsageDaily cada minuto; al arrancar se
+  cargan los totales del día.
 - Variables de entorno (0 = sin límite):
     AI_DAILY_TOKENS_PER_SERVER (default 2000000)
     AI_DAILY_TOKENS_PER_USER   (default 250000, total del usuario sumando todos los servidores)
@@ -63,6 +66,9 @@ class AiBudget:
         # Global por usuario (suma todos los servidores): controla el costo por persona
         self.user_tokens: dict[int, int] = defaultdict(int)
         self.server_requests: dict[int, int] = defaultdict(int)
+        self.user_requests: dict[int, int] = defaultdict(int)
+        # Uso aún no guardado en la BD: (día, "server"|"user", id) -> [tokens, peticiones]
+        self._pending: dict[tuple[str, str, int], list[int]] = {}
         self._channel_hits: dict[int, deque] = defaultdict(deque)
 
     @staticmethod
@@ -76,6 +82,12 @@ class AiBudget:
             self.server_tokens.clear()
             self.user_tokens.clear()
             self.server_requests.clear()
+            self.user_requests.clear()
+
+    @property
+    def day(self) -> str:
+        self._roll_day()
+        return self._day
 
     def check(self, scope: AiScope | None = None, count_channel_reply: bool = False, now: float | None = None) -> str | None:
         """
@@ -107,8 +119,50 @@ class AiBudget:
         if scope.server_id:
             self.server_tokens[scope.server_id] += tokens
             self.server_requests[scope.server_id] += 1
+            self._add_pending(self._day, "server", scope.server_id, tokens, 1)
         if scope.user_id:
             self.user_tokens[scope.user_id] += tokens
+            self.user_requests[scope.user_id] += 1
+            self._add_pending(self._day, "user", scope.user_id, tokens, 1)
+
+    # -- persistencia (la usa services/ai_budget_store.py) -------------------
+    def _add_pending(self, day: str, kind: str, entity_id: int, tokens: int, requests: int) -> None:
+        row = self._pending.setdefault((day, kind, int(entity_id)), [0, 0])
+        row[0] += tokens
+        row[1] += requests
+
+    def drain_pending(self) -> list[tuple[str, str, int, int, int]]:
+        """Devuelve y vacía el uso pendiente de guardar: (día, tipo, id, tokens, peticiones)."""
+        rows = [(d, k, i, t, r) for (d, k, i), (t, r) in self._pending.items()]
+        self._pending = {}
+        return rows
+
+    def restore_pending(self, rows) -> None:
+        """Si guardar falló, vuelve a dejar esas filas como pendientes para el siguiente intento."""
+        for day, kind, entity_id, tokens, requests in rows:
+            self._add_pending(day, kind, entity_id, tokens, requests)
+
+    def load(self, day: str, rows) -> None:
+        """Suma a memoria los totales guardados del día (se llama una vez al arrancar)."""
+        self._roll_day()
+        if day != self._day:
+            return
+        for kind, entity_id, tokens, requests in rows:
+            entity_id, tokens, requests = int(entity_id), int(tokens or 0), int(requests or 0)
+            if kind == "server":
+                self.server_tokens[entity_id] += tokens
+                self.server_requests[entity_id] += requests
+            elif kind == "user":
+                self.user_tokens[entity_id] += tokens
+                self.user_requests[entity_id] += requests
+
+    def top_users(self, limit: int = 10) -> list[dict]:
+        self._roll_day()
+        rows = sorted(self.user_tokens.items(), key=lambda kv: kv[1], reverse=True)[:limit]
+        return [
+            {"user_id": str(uid), "tokens": tok, "requests": self.user_requests.get(uid, 0), "limit": self.user_limit}
+            for uid, tok in rows
+        ]
 
     def today_totals(self) -> dict:
         """Spec-025: totales de hoy (UTC) de todos los servidores, para el Dashboard."""
