@@ -15,6 +15,8 @@ Goal of the week: put best practices in place before Dalet grows to more servers
 | [Spec-022](Spec-022-login-rate-limit.md) | Login rate-limit recovery (429 at startup) | Hotfix, Sat 12 | — |
 | [Spec-023](Spec-023-easter-eggs.md) | Easter egg commands and keywords | Extra, Sat 12 | 015 |
 | [Spec-024](Spec-024-adaptive-tone.md) | Adaptive tone with a stable core | Extra, Sun 13 | 019, 020 |
+| [Spec-025](Spec-025-dashboard-redesign.md) | Dashboard redesign: real health data, service history, server budgets | Extra, Sun 13 | 017, 020 |
+
 
 ## How we work each spec
 1. Branch per spec: `spec-0NN-short-name`.

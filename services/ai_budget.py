@@ -107,6 +107,15 @@ class AiBudget:
         if scope.user_id:
             self.user_tokens[scope.user_id] += tokens
 
+    def today_totals(self) -> dict:
+        """Spec-025: totales de hoy (UTC) de todos los servidores, para el Dashboard."""
+        self._roll_day()
+        return {
+            "tokens": sum(self.server_tokens.values()),
+            "requests": sum(self.server_requests.values()),
+            "servers": len(self.server_tokens),
+        }
+
     def top_servers(self, limit: int = 10) -> list[dict]:
         self._roll_day()
         rows = sorted(self.server_tokens.items(), key=lambda kv: kv[1], reverse=True)[:limit]

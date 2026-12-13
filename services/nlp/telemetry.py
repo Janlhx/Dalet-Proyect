@@ -92,6 +92,17 @@ class TelemetryMixin:
         except Exception as e:
             logger.error(f"Error registrando delta de telemetría para {provider}: {e}")
 
+    def _feed_extras(self, reply_text) -> dict:
+        """Spec-025: servidor y extracto de la respuesta para el feed del Dashboard."""
+        try:
+            from services.ai_budget import get_ai_scope
+            sid = get_ai_scope().server_id
+        except Exception:
+            sid = None
+        preview = " ".join((reply_text or "").split())
+        return {"server_id": str(sid) if sid else None,
+                "reply": preview[:140] + ("..." if len(preview) > 140 else "")}
+
     def get_telemetry(self) -> dict:
         """Devuelve un snapshot de telemetría de IA listo para el Dashboard con costo y ratios."""
         if not self._db_synced:

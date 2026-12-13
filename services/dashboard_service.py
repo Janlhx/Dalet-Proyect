@@ -5,8 +5,10 @@ import logging
 import math
 import asyncio
 import sqlite3
+import config
 from database.turso_client import TursoClient
 from database.sqlite_manager import SQLiteManager
+from services.health_history import health_history
 
 logger = logging.getLogger("dalet.services.dashboard")
 
@@ -21,11 +23,69 @@ class DashboardService:
     _bot_ref = None
     _start_time = time.time()
     _html_cache: str | None = None
+    _sampler_task = None
+
+    # Proveedores de IA en el orden de prioridad del ruteo.
+    PROVIDERS = (
+        ("deepseek", "DeepSeek"),
+        ("groq", "Groq"),
+        ("gemini", "Gemini"),
+        ("openrouter", "OpenRouter"),
+    )
 
     @classmethod
     def register_bot(cls, bot):
-        """Registra la instancia activa de Discord Bot."""
+        """Registra la instancia activa de Discord Bot y arranca el muestreo de salud (Spec-025)."""
         cls._bot_ref = bot
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return  # sin event loop (tests): no hay muestreo en segundo plano
+        if cls._sampler_task is None or cls._sampler_task.done():
+            cls._sampler_task = loop.create_task(cls._sampler_loop())
+
+    @classmethod
+    async def _sampler_loop(cls, interval: int = 60):
+        """Cada `interval` segundos anota el estado de cada servicio en health_history."""
+        while True:
+            try:
+                cls.sample_health()
+            except Exception as e:
+                logger.debug(f"Muestreo de salud falló: {e}")
+            await asyncio.sleep(interval)
+
+    @staticmethod
+    def provider_state(p: dict) -> str | None:
+        """
+        Traduce los campos del proveedor a un estado simple:
+        up = disponible, degraded = en cooldown tras un error/429, off = sin API key, None = sin datos.
+        """
+        healthy = p.get("healthy")
+        if healthy is None:
+            return None
+        if healthy:
+            return "up"
+        return "degraded" if (p.get("cooldown_remaining") or 0) > 0 else "off"
+
+    @classmethod
+    def sample_health(cls, now: float | None = None) -> None:
+        """Toma una muestra del estado actual. Solo muestrea si el bot está registrado."""
+        bot = cls._bot_ref
+        if not bot:
+            return
+        health_history.record("discord", "up" if bot.is_ready() else "down", now)
+        health_history.record("turso", "up" if TursoClient.is_available() else "degraded", now)
+        nlp = getattr(bot, "nlp_service", None)
+        if nlp:
+            ai = nlp.get_telemetry()
+            total = 0
+            for key, _ in cls.PROVIDERS:
+                p = ai.get(key, {})
+                state = cls.provider_state(p)
+                if state:
+                    health_history.record(key, state, now)
+                total += int(p.get("total_tokens") or 0)
+            health_history.record_tokens(total, now)
 
     @classmethod
     def get_full_telemetry(cls) -> dict:
@@ -86,48 +146,48 @@ class DashboardService:
                 "prompt_ratio": round(total_prompt / max(1, total_compl), 1),
                 "deepseek": {
                     "model": (os.getenv("DEEPSEEK_MODEL") or "deepseek-flash").strip(),
-                    "healthy": True,
+                    "healthy": None,
                     "cooldown_remaining": 0,
                     "requests": ds_data.get("requests", 0),
                     "prompt_tokens": ds_p,
                     "completion_tokens": ds_c,
                     "total_tokens": ds_p + ds_c,
-                    "avg_latency_ms": 0,
+                    "avg_latency_ms": None,
                     "cost_usd": ds_cost,
                     "errors": ds_data.get("errors", 0)
                 },
                 "gemini": {
                     "model": os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip(),
-                    "healthy": True,
+                    "healthy": None,
                     "cooldown_remaining": 0,
                     "requests": gem_data.get("requests", 0),
                     "prompt_tokens": gem_data.get("prompt_tokens", 0),
                     "completion_tokens": gem_data.get("completion_tokens", 0),
                     "total_tokens": gem_data.get("prompt_tokens", 0) + gem_data.get("completion_tokens", 0),
-                    "avg_latency_ms": 0,
+                    "avg_latency_ms": None,
                     "errors": gem_data.get("errors", 0)
                 },
                 "groq": {
                     "model": (os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b").strip(),
                     "fallback_model": (os.getenv("GROQ_MODEL_FALLBACK") or "llama-3.1-8b-instant").strip(),
-                    "healthy": True,
+                    "healthy": None,
                     "cooldown_remaining": 0,
                     "requests": groq_data.get("requests", 0),
                     "prompt_tokens": groq_data.get("prompt_tokens", 0),
                     "completion_tokens": groq_data.get("completion_tokens", 0),
                     "total_tokens": groq_data.get("prompt_tokens", 0) + groq_data.get("completion_tokens", 0),
-                    "avg_latency_ms": 0,
+                    "avg_latency_ms": None,
                     "errors": groq_data.get("errors", 0)
                 },
                 "openrouter": {
                     "model": (os.getenv("OPENROUTER_MODEL") or "openrouter/free").strip(),
-                    "healthy": True,
+                    "healthy": None,
                     "cooldown_remaining": 0,
                     "requests": op_data.get("requests", 0),
                     "prompt_tokens": op_data.get("prompt_tokens", 0),
                     "completion_tokens": op_data.get("completion_tokens", 0),
                     "total_tokens": op_data.get("prompt_tokens", 0) + op_data.get("completion_tokens", 0),
-                    "avg_latency_ms": 0,
+                    "avg_latency_ms": None,
                     "errors": op_data.get("errors", 0)
                 },
                 "recent_interactions": []
@@ -144,6 +204,24 @@ class DashboardService:
             ai_stats["top_servers_today"] = top
         except Exception:
             pass
+
+        # Spec-025: datos de hoy, nombres de servidor en el feed y si los datos son en vivo
+        ai_stats = dict(ai_stats or {})
+        ai_stats["live"] = bool(bot and getattr(bot, "nlp_service", None))
+        try:
+            from services.ai_budget import ai_budget
+            ai_stats["today"] = ai_budget.today_totals()
+        except Exception:
+            ai_stats["today"] = None
+        names = {str(g.id): g.name for g in (bot.guilds if bot else [])}
+        feed = []
+        for item in ai_stats.get("recent_interactions") or []:
+            item = dict(item)
+            sid = item.get("server_id")
+            item["server"] = names.get(str(sid)) if sid else None
+            item.pop("server_id", None)
+            feed.append(item)
+        ai_stats["recent_interactions"] = feed
 
         # 3. Database & Memory Telemetry
         turso_online = TursoClient.is_available()
@@ -165,11 +243,51 @@ class DashboardService:
             "log_buffer_max": 20
         }
 
+        # Spec-025: estado actual + historial de 24 h de cada servicio, en el orden en que se muestran
+        bot_user = getattr(bot, "user", None) if bot else None
+        discord_stats["name"] = getattr(bot_user, "display_name", None) or "Dalet"
+        try:
+            discord_stats["avatar_url"] = str(bot_user.display_avatar.url) if bot_user else None
+        except Exception:
+            discord_stats["avatar_url"] = None
+
+        status = [
+            {
+                "key": "discord",
+                "name": "Discord gateway",
+                "state": ("up" if discord_stats["online"] else "down") if bot else None,
+                "detail": f"{latency_ms} ms" if discord_stats["online"] else "offline",
+            },
+            {
+                "key": "turso",
+                "name": "Turso",
+                "state": None if not bot else ("up" if turso_online else ("off" if not config.turso_enabled() else "degraded")),
+                "detail": "local SQLite (dev)" if not config.turso_enabled() else ("online" if turso_online else "fallback to SQLite"),
+            },
+        ]
+        for key, label in cls.PROVIDERS:
+            p = ai_stats.get(key) or {}
+            state = cls.provider_state(p)
+            if state == "degraded":
+                detail = f"cooling down {int(p.get('cooldown_remaining') or 0)}s"
+            elif state == "off":
+                detail = "no API key"
+            elif p.get("avg_latency_ms"):
+                detail = f"{p['avg_latency_ms']} ms avg"
+            else:
+                detail = "ready" if state == "up" else "no data"
+            status.append({"key": key, "name": label, "state": state, "detail": detail})
+        for row in status:
+            row["history"] = health_history.strip(row["key"], now)
+
         return {
             "timestamp": int(now),
+            "env": "dev" if config.IS_DEV else "prod",
             "discord": discord_stats,
             "ai": ai_stats,
-            "db": db_stats
+            "db": db_stats,
+            "status": status,
+            "tokens_per_hour": health_history.tokens_per_hour(now),
         }
 
     @staticmethod
@@ -191,9 +309,18 @@ class DashboardService:
         """Retorna el contenido HTML del Dashboard desde su plantilla estática ui/templates/dashboard.html."""
         # En modo local/desarrollo siempre recarga el HTML si fue modificado
         template_path = os.path.join(BASE_DIR, "ui", "templates", "dashboard.html")
+        static_dir = os.path.join(BASE_DIR, "ui", "static")
         try:
             with open(template_path, "r", encoding="utf-8") as f:
-                return f.read()
+                html = f.read()
+            # Spec-025: CSS y JS viven en ui/static/ para que los diffs sean legibles, pero se
+            # incrustan aquí para servir una sola respuesta (sin rutas estáticas nuevas en Flask).
+            with open(os.path.join(static_dir, "dashboard.css"), "r", encoding="utf-8") as f:
+                html = html.replace("/*__DASHBOARD_CSS__*/", f.read())
+            with open(os.path.join(static_dir, "dashboard.js"), "r", encoding="utf-8") as f:
+                html = html.replace("/*__DASHBOARD_JS__*/", f.read())
+            cls._html_cache = html
+            return html
         except Exception as e:
             logger.error(f"Error cargando plantilla de Dashboard en {template_path}: {e}")
             if cls._html_cache:
