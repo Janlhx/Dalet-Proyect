@@ -90,18 +90,6 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             f"{DaletAtoms.GLYPH_POINTER} response time: **{latency}ms**. don't rush me.", ephemeral=True
         )
 
-    @app_commands.command(name="say", description="Repeats your message with mentions safely disabled.")
-    @app_commands.describe(message="Text for Dalet to repeat")
-    async def slash_say(self, interaction: discord.Interaction, message: str):
-        clean_msg = message.strip()
-        if not clean_msg:
-            return await interaction.response.send_message(
-                f"{DaletAtoms.GLYPH_CROSS} Empty message.", ephemeral=True
-            )
-        await interaction.response.send_message(
-            clean_msg, allowed_mentions=discord.AllowedMentions.none()
-        )
-
     @app_commands.command(name="stats", description="Displays your server social activity statistics.")
     @app_commands.describe(user="User to inspect (defaults to yourself)")
     async def slash_stats(self, interaction: discord.Interaction, user: discord.Member = None):

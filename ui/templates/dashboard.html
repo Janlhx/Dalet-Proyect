@@ -108,6 +108,20 @@
                     <div id="feed-bubbles" class="feed"></div>
                 </div>
             </div>
+
+            <!-- Spec-026: qué comandos se usan de verdad -->
+            <div class="card">
+                <div class="card-head">
+                    <h2>Top commands, last 7 days</h2>
+                    <span class="muted small" id="commands-summary"></span>
+                </div>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Command</th><th class="num">Uses</th><th class="num">People</th><th class="num">Failed</th><th class="w-budget">Share</th></tr></thead>
+                        <tbody id="commands-body"></tbody>
+                    </table>
+                </div>
+            </div>
         </section>
 
         <!-- ============ AI USAGE ============ -->
@@ -197,7 +211,7 @@
                 <dl class="facts">
                     <dt class="mono">/health, /ping</dt><dd>public, used by Render to check the bot is alive</dd>
                     <dt class="mono">/terms, /privacy</dt><dd>public, linked from the Discord app page</dd>
-                    <dt class="mono">/api/telemetry</dt><dd>everything on Overview, AI usage and System</dd>
+                    <dt class="mono">/api/telemetry</dt><dd>everything on Overview (including top commands), AI usage and System</dd>
                     <dt class="mono">/api/feedbacks</dt><dd>messages sent with /feedback</dd>
                     <dt class="mono">/api/database/*</dt><dd>memories, moderation actions and table sizes</dd>
                 </dl>

@@ -123,14 +123,6 @@ class CommandsHandler(commands.Cog, name="Comandos Generales"):
         else:
             await ctx.send(t("feedback.error", lang))
 
-    @commands.command()
-    async def say(self, ctx: commands.Context, *, mensaje: str):
-        """Hace que Dalet repita el mensaje indicado (con menciones desactivadas por seguridad)."""
-        clean_msg = mensaje.strip()
-        if not clean_msg:
-            return
-        await ctx.send(clean_msg, allowed_mentions=discord.AllowedMentions.none())
-
     @commands.command(name="lore")
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def lore(self, ctx: commands.Context, *, busqueda: str):

@@ -23,32 +23,46 @@ _SEVERITY_COLORS = {
     "illegal": DaletAtoms.COLOR_ERROR,
     "flood": DaletAtoms.COLOR_PURPLE,
 }
-_ACTION_LABELS   = {"notify": "Notificar", "timeout": "Timeout", "ban": "Ban"}
+_ACTION_LABELS   = {"notify": "Notificar", "timeout": "Timeout"}
 _EXEMPT_MODULE_NAMES = {
     "all": f"{DaletAtoms.EMOJI_DALET} Todo el canal",
     "flood": f"{DaletAtoms.GLYPH_SUB} Anti-Flood",
-    "images": f"{DaletAtoms.GLYPH_SUB} Imágenes (IA Visión)",
     "links": f"{DaletAtoms.GLYPH_SUB} Enlaces Adultos",
     "scams": f"{DaletAtoms.GLYPH_SUB} Phishing & Scams",
 }
 
 
+def _effective_action(config: dict, severity: str, is_cross_channel_spam: bool) -> str:
+    """
+    Decide la acción final (Spec-026: el ban se retiró).
+
+    Configuraciones antiguas con action="ban" o auto_ban_on_illegal=True
+    se tratan como timeout; nunca se devuelve "ban".
+    """
+    stored = config.get("action") or "notify"
+    if stored == "ban":
+        stored = "timeout"
+    if severity == "flood":
+        return "timeout"
+    if severity == "illegal" and config.get("auto_ban_on_illegal", False):
+        return "timeout"
+    if is_cross_channel_spam and stored == "notify":
+        return "timeout"
+    return stored if stored in ("notify", "timeout") else "notify"
+
+
 class ModerationCog(commands.Cog, name="Moderación"):
-    """Auto-moderación de contenido NSFW e ilegal. Opt-in por servidor."""
+    """
+    Auto-moderación ligera: anti-flood con timeout y filtros regex de enlaces/scams.
+    Opt-in por servidor. Congelada desde Spec-026: solo bug fixes, sin funciones nuevas.
+    """
 
     def __init__(self, bot: commands.Bot):
         self.bot = bot
         self._mod_service: ModerationService | None = None
 
     async def cog_load(self):
-        nlp = getattr(self.bot, "nlp_service", None)
-        admin_repo = getattr(self.bot, "admin_repo", None)
-        self._mod_service = ModerationService(nlp, admin_repo=admin_repo)
-        if admin_repo:
-            try:
-                await self._mod_service.prewarm_blacklist()
-            except Exception as e:
-                logger.warning(f"Error precalentando lista negra de imágenes: {e}")
+        self._mod_service = ModerationService()
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
@@ -94,25 +108,14 @@ class ModerationCog(commands.Cog, name="Moderación"):
                 await self._handle_violation(message, flood_result, config, is_cross_channel_spam=False)
                 return
 
-        # 2. Escaneo de contenido (regex en texto y Gemini Vision en imágenes)
-        # En canales marcados en Discord como NSFW (18+), omitimos escaneo visual para ahorrar costos de API
-        is_nsfw_channel = getattr(message.channel, "is_nsfw", lambda: False)()
-        scan_images = config.get("scan_images", True) and not is_nsfw_channel and "images" not in exempt_mods
+        # 2. Filtros regex de texto (CSAM siempre activo; enlaces adultos y scams opcionales)
         filter_links = config.get("filter_links", True) and "links" not in exempt_mods
         filter_scams = config.get("filter_scams", True) and "scams" not in exempt_mods
 
-        # Si todos los módulos activos están exentos en este canal, omitir escaneo
-        if not scan_images and not filter_links and not filter_scams:
-            return
-
-        image_urls = ModerationService.extract_image_urls(message) if scan_images else []
-
         result = await self._mod_service.scan_message(
             content=message.content or "",
-            image_urls=image_urls,
             filter_links=filter_links,
             filter_scams=filter_scams,
-            scan_images=scan_images,
         )
 
         if not result.flagged:
@@ -144,15 +147,7 @@ class ModerationCog(commands.Cog, name="Moderación"):
         except discord.NotFound:
             pass
 
-        action = "notify"
-        if result.severity == "illegal" and config.get("auto_ban_on_illegal", False):
-            action = "ban"
-        elif result.severity == "flood":
-            action = "timeout"
-        elif is_cross_channel_spam and config.get("action") == "notify":
-            action = "timeout"
-        elif config.get("action") in ("timeout", "ban"):
-            action = config["action"]
+        action = _effective_action(config, result.severity, is_cross_channel_spam)
 
         action_taken = await self._apply_action(author, guild, action, config["timeout_minutes"], result.severity)
 
@@ -182,22 +177,6 @@ class ModerationCog(commands.Cog, name="Moderación"):
             member = guild.get_member(member.id)
             if not member:
                 return "user_not_in_guild"
-
-        if action == "ban":
-            if not guild.me or not (guild.me.guild_permissions.ban_members or guild.me.guild_permissions.administrator):
-                return "ban_fallido (Dalet no tiene el permiso 'Banear miembros')"
-            if member == guild.owner:
-                return "ban_fallido (es owner)"
-            if getattr(member, "guild_permissions", None) and member.guild_permissions.administrator:
-                return "ban_fallido (es administrador)"
-            if guild.me and member.top_role >= guild.me.top_role:
-                return f"ban_fallido (rol '{member.top_role.name}' >= '{guild.me.top_role.name}')"
-            try:
-                await guild.ban(member, reason=f"Auto-mod: {severity}", delete_message_days=1)
-                return "banned"
-            except discord.Forbidden as e:
-                logger.warning(f"Sin permisos para banear a {member} en {guild}: {e} (código {e.code})")
-                return f"ban_fallido (código {e.code}: {e.text})"
 
         if action == "timeout":
             if not guild.me or not (guild.me.guild_permissions.moderate_members or guild.me.guild_permissions.administrator):
@@ -281,16 +260,14 @@ class ModerationCog(commands.Cog, name="Moderación"):
         log_channel="Canal donde se enviarán las alertas (opcional, default: canal actual).",
         action="Acción por defecto al detectar contenido adulto (NSFW).",
         timeout_minutes="Duración del timeout en modo 'timeout' (1-10080 min, default: 10).",
-        auto_ban_on_illegal="Banear automáticamente al detectar contenido ilegal (default: False).",
     )
     @app_commands.checks.has_permissions(administrator=True)
     async def mod_setup(
         self,
         interaction: discord.Interaction,
         log_channel: discord.TextChannel | None = None,
-        action: Literal["notify", "timeout", "ban"] = "notify",
+        action: Literal["notify", "timeout"] = "notify",
         timeout_minutes: int = 10,
-        auto_ban_on_illegal: bool = False,
     ):
         await interaction.response.defer(ephemeral=True)
         target_channel = log_channel or interaction.channel
@@ -300,7 +277,7 @@ class ModerationCog(commands.Cog, name="Moderación"):
             enabled=True,
             log_channel_id=target_channel.id,
             action=action,
-            auto_ban_on_illegal=auto_ban_on_illegal,
+            auto_ban_on_illegal=False,
             timeout_minutes=max(1, min(timeout_minutes, 10080)),
         )
 
@@ -311,7 +288,6 @@ class ModerationCog(commands.Cog, name="Moderación"):
         embed.add_field(name="Canal de alertas", value=target_channel.mention, inline=True)
         embed.add_field(name="Acción NSFW", value=_ACTION_LABELS[action], inline=True)
         embed.add_field(name="Timeout", value=f"{timeout_minutes} min", inline=True)
-        embed.add_field(name="Auto-ban ilegal", value="Sí" if auto_ban_on_illegal else "No", inline=True)
         DaletMolecules.add_standard_footer(embed, context_text="Admin • Usa /mod toggle para módulos específicos")
         await interaction.followup.send(embed=embed, ephemeral=True)
 
@@ -327,10 +303,10 @@ class ModerationCog(commands.Cog, name="Moderación"):
         )
         await interaction.followup.send(f"{DaletAtoms.GLYPH_CHECK} Canal de alertas de moderación actualizado a {log_channel.mention}.", ephemeral=True)
 
-    @mod_group.command(name="action", description="Cambia la acción para contenido NSFW (notify, timeout o ban).")
+    @mod_group.command(name="action", description="Cambia la acción para contenido NSFW (notify o timeout).")
     @app_commands.describe(action="Acción a aplicar al detectar contenido adulto.")
     @app_commands.checks.has_permissions(administrator=True)
-    async def mod_action(self, interaction: discord.Interaction, action: Literal["notify", "timeout", "ban"]):
+    async def mod_action(self, interaction: discord.Interaction, action: Literal["notify", "timeout"]):
         await interaction.response.defer(ephemeral=True)
         await self.bot.admin_repo.update_moderation_config(
             server_id=interaction.guild_id,
@@ -352,28 +328,26 @@ class ModerationCog(commands.Cog, name="Moderación"):
 
     @mod_group.command(name="toggle", description="Activa o desactiva módulos de moderación individualmente.")
     @app_commands.describe(
-        module="Módulo a alternar: images (IA visión), flood (anti-spam), links (sitios adultos), scams (phishing/nitro).",
+        module="Módulo a alternar: flood (anti-spam), links (sitios adultos), scams (phishing/nitro).",
         enabled="Opcional: forzar True para activar o False para desactivar.",
     )
     @app_commands.checks.has_permissions(administrator=True)
     async def mod_toggle(
         self,
         interaction: discord.Interaction,
-        module: Literal["images", "flood", "links", "scams"],
+        module: Literal["flood", "links", "scams"],
         enabled: bool | None = None,
     ):
         await interaction.response.defer(ephemeral=True)
         cfg = await self.bot.admin_repo.get_moderation_config(interaction.guild_id)
         if not cfg:
             cfg = {
-                "scan_images": True,
                 "anti_flood": True,
                 "filter_links": True,
                 "filter_scams": True,
             }
 
         mod_map = {
-            "images": ("scan_images", "Escaneo de imágenes (IA)"),
             "flood": ("anti_flood", "Anti-Flood / Spam"),
             "links": ("filter_links", "Filtro de Enlaces Adultos"),
             "scams": ("filter_scams", "Anti-Phishing & Scams"),
@@ -399,7 +373,7 @@ class ModerationCog(commands.Cog, name="Moderación"):
     @app_commands.describe(
         action="add (excluir módulo o canal), remove (re-incluir / vigilar), list (ver exenciones)",
         channel="Canal o hilo a ignorar o re-incluir (opcional si es list, default: canal actual)",
-        module="Módulo a eximir: all (todo el canal), flood (anti-spam), images (visión IA), links (adultos), scams (phishing)",
+        module="Módulo a eximir: all (todo el canal), flood (anti-spam), links (adultos), scams (phishing)",
     )
     @app_commands.checks.has_permissions(administrator=True)
     async def mod_ignore(
@@ -407,7 +381,7 @@ class ModerationCog(commands.Cog, name="Moderación"):
         interaction: discord.Interaction,
         action: Literal["add", "remove", "list"],
         channel: discord.abc.GuildChannel | discord.Thread | None = None,
-        module: Literal["all", "flood", "images", "links", "scams"] = "all",
+        module: Literal["all", "flood", "links", "scams"] = "all",
     ):
         await interaction.response.defer(ephemeral=True)
         server_id = interaction.guild_id
@@ -422,7 +396,7 @@ class ModerationCog(commands.Cog, name="Moderación"):
             for cid, mods in ignored_map.items():
                 ch = interaction.guild.get_channel(cid) or interaction.guild.get_thread(cid)
                 ch_str = ch.mention if ch else f"`#{cid}`"
-                badges = ", ".join(_EXEMPT_MODULE_NAMES.get(m, m) for m in sorted(mods))
+                badges = ", ".join(_EXEMPT_MODULE_NAMES.get(m, m) for m in sorted(mods) if m in _EXEMPT_MODULE_NAMES)
                 lines.append(f"{DaletAtoms.GLYPH_SUB} {ch_str}: {badges}")
 
             embed = discord.Embed(
@@ -440,7 +414,7 @@ class ModerationCog(commands.Cog, name="Moderación"):
         if action == "add":
             updated_map = await self.bot.admin_repo.add_ignored_channel_module(server_id, target_ch.id, module)
             current_mods = updated_map.get(target_ch.id, {module})
-            mod_badges = ", ".join(_EXEMPT_MODULE_NAMES.get(m, m) for m in sorted(current_mods))
+            mod_badges = ", ".join(_EXEMPT_MODULE_NAMES.get(m, m) for m in sorted(current_mods) if m in _EXEMPT_MODULE_NAMES)
             module_desc = _EXEMPT_MODULE_NAMES.get(module, module)
             embed = discord.Embed(
                 title=f"{DaletAtoms.GLYPH_CHECK} Exención Añadida en Canal",
@@ -460,7 +434,7 @@ class ModerationCog(commands.Cog, name="Moderación"):
             module_desc = _EXEMPT_MODULE_NAMES.get(module, module)
 
             if remaining_mods:
-                rem_badges = ", ".join(_EXEMPT_MODULE_NAMES.get(m, m) for m in sorted(remaining_mods))
+                rem_badges = ", ".join(_EXEMPT_MODULE_NAMES.get(m, m) for m in sorted(remaining_mods) if m in _EXEMPT_MODULE_NAMES)
                 desc = (
                     f"Se ha removido la exención de **{module_desc}** en {target_ch.mention}.\n\n"
                     f"**Exenciones restantes en este canal:** {rem_badges}"
@@ -508,9 +482,9 @@ class ModerationCog(commands.Cog, name="Moderación"):
         log_ch = interaction.guild.get_channel(config.get("log_channel_id") or 0)
         embed.add_field(name="Estado General", value=f"{DaletAtoms.GLYPH_CHECK} Activa", inline=True)
         embed.add_field(name="Canal de Alertas", value=log_ch.mention if log_ch else f"{DaletAtoms.GLYPH_UP} Sin canal", inline=True)
-        embed.add_field(name="Acción Adulto (NSFW)", value=_ACTION_LABELS.get(config["action"], config["action"]), inline=True)
+        shown_action = "timeout" if config["action"] == "ban" else config["action"]
+        embed.add_field(name="Acción Adulto (NSFW)", value=_ACTION_LABELS.get(shown_action, shown_action), inline=True)
         embed.add_field(name="Duración Timeout", value=f"{config['timeout_minutes']} min", inline=True)
-        embed.add_field(name="Auto-ban en Ilegal", value="Sí" if config["auto_ban_on_illegal"] else "No (Alertar)", inline=True)
 
         # Canales exentos
         ignored_map = config.get("ignored_channels_map", {})
@@ -519,7 +493,7 @@ class ModerationCog(commands.Cog, name="Moderación"):
             for cid, mods in ignored_map.items():
                 ch = interaction.guild.get_channel(cid)
                 ch_str = ch.mention if ch else f"`#{cid}`"
-                badges = ", ".join(_EXEMPT_MODULE_NAMES.get(m, m) for m in sorted(mods))
+                badges = ", ".join(_EXEMPT_MODULE_NAMES.get(m, m) for m in sorted(mods) if m in _EXEMPT_MODULE_NAMES)
                 lines.append(f"{DaletAtoms.GLYPH_SUB} {ch_str} ({badges})")
             exempt_str = "\n".join(lines)
         else:
@@ -528,7 +502,6 @@ class ModerationCog(commands.Cog, name="Moderación"):
 
         # Módulos granulares
         modules_lines = [
-            f"{DaletAtoms.GLYPH_CHECK if config.get('scan_images', True) else DaletAtoms.GLYPH_CROSS} **Imágenes (IA Visión):** {'Activo' if config.get('scan_images', True) else 'Desactivado'}",
             f"{DaletAtoms.GLYPH_CHECK if config.get('anti_flood', True) else DaletAtoms.GLYPH_CROSS} **Anti-Flood / Ráfagas:** {'Activo' if config.get('anti_flood', True) else 'Desactivado'}",
             f"{DaletAtoms.GLYPH_CHECK if config.get('filter_links', True) else DaletAtoms.GLYPH_CROSS} **Filtro Enlaces Adultos:** {'Activo' if config.get('filter_links', True) else 'Desactivado'}",
             f"{DaletAtoms.GLYPH_CHECK if config.get('filter_scams', True) else DaletAtoms.GLYPH_CROSS} **Anti-Phishing & Scams:** {'Activo' if config.get('filter_scams', True) else 'Desactivado'}",

@@ -288,6 +288,52 @@ class DashboardService:
             "db": db_stats,
             "status": status,
             "tokens_per_hour": health_history.tokens_per_hour(now),
+            "commands": cls.get_command_usage(days=7, limit=10),
+        }
+
+    @classmethod
+    def get_command_usage(cls, days: int = 7, limit: int = 10) -> dict:
+        """
+        Spec-026: comandos más usados en los últimos `days` días (tabla local CommandUsage).
+
+        CommandUsage vive solo en SQLite local (no en Turso), así que se consulta directo
+        el archivo de este entorno (dalet_local.db en prod, dalet_dev.db en dev).
+        """
+        from database.sqlite_manager import DB_PATH
+        empty = {"days": days, "total": 0, "failed": 0, "top": []}
+        if not os.path.exists(DB_PATH):
+            return empty
+        since = f"-{int(days)} days"
+        try:
+            conn = sqlite3.connect(DB_PATH, timeout=3.0)
+            try:
+                conn.row_factory = sqlite3.Row
+                cur = conn.cursor()
+                cur.execute(
+                    "SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN Success = 0 THEN 1 ELSE 0 END), 0) AS failed "
+                    "FROM CommandUsage WHERE ExecutedAt >= datetime('now', ?)",
+                    (since,),
+                )
+                head = cur.fetchone()
+                cur.execute(
+                    "SELECT CommandName AS name, COUNT(*) AS uses, "
+                    "SUM(CASE WHEN Success = 0 THEN 1 ELSE 0 END) AS failed, "
+                    "COUNT(DISTINCT CASE WHEN UserID != 0 THEN UserID END) AS users "
+                    "FROM CommandUsage WHERE ExecutedAt >= datetime('now', ?) "
+                    "GROUP BY CommandName ORDER BY uses DESC LIMIT ?",
+                    (since, int(limit)),
+                )
+                top = [dict(r) for r in cur.fetchall()]
+            finally:
+                conn.close()
+        except Exception as e:
+            logger.debug(f"No se pudo leer CommandUsage: {e}")
+            return empty
+        return {
+            "days": days,
+            "total": int(head["total"] or 0) if head else 0,
+            "failed": int(head["failed"] or 0) if head else 0,
+            "top": top,
         }
 
     @staticmethod
@@ -386,7 +432,6 @@ class DashboardService:
         "ModerationConfig",
         "ModActions",
         "Feedbacks",
-        "Reminders",
         "PersonaInsights",
         "OsuAccounts",
         "OsuServerLinks",
@@ -405,7 +450,6 @@ class DashboardService:
             ("ModerationConfig", "Configuraciones de moderación activa por servidor", "moderation_config"),
             ("ModActions", "Auditoría de infracciones y acciones automáticas", "mod_actions"),
             ("Feedbacks", "Buzón de sugerencias y comentarios de la comunidad", "feedbacks"),
-            ("Reminders", "Recordatorios programados por los usuarios", "reminders"),
             ("PersonaInsights", "Reglas de auto-calibración de personalidad aprendidas por Dalet", "insights"),
         ]
 
