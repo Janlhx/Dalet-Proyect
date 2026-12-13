@@ -124,11 +124,15 @@ class NLPService(
         bot_name: str = "Dalet", image_urls: list = None, is_reactive: bool = False, **kwargs
     ):
         # Spec-017: presupuesto diario por servidor/usuario y límite de respuestas por canal
-        from services.ai_budget import ai_budget, over_budget_message
+        from services.ai_budget import ai_budget, get_ai_scope, over_budget_message
         is_chat_turn = bool(kwargs.get("channel_id")) and not kwargs.get("system_prompt_override")
         budget_block = ai_budget.check(count_channel_reply=is_chat_turn)
         if budget_block:
-            logger.info(f"Presupuesto de IA agotado ({budget_block}); respuesta omitida.")
+            scope = get_ai_scope()
+            logger.warning(
+                f"Presupuesto de IA agotado ({budget_block}) en servidor {scope.server_id}, "
+                f"usuario {scope.user_id}, canal {scope.channel_id}; respuesta omitida."
+            )
             if kwargs.get("is_proactive") or budget_block == "channel":
                 return None
             return over_budget_message(kwargs.get("language", "en"), bot_name)

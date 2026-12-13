@@ -7,10 +7,12 @@ Spec-017: presupuesto diario de IA por servidor y por usuario + límite de respu
   se atribuye al servidor correcto.
 - Los contadores viven en memoria y se reinician a las 00:00 UTC (o al reiniciar el bot).
 - Variables de entorno (0 = sin límite):
-    AI_DAILY_TOKENS_PER_SERVER (default 300000)
-    AI_DAILY_TOKENS_PER_USER   (default 40000)
+    AI_DAILY_TOKENS_PER_SERVER (default 2000000)
+    AI_DAILY_TOKENS_PER_USER   (default 250000, total del usuario sumando todos los servidores)
     AI_REPLIES_PER_CHANNEL_PER_MINUTE (default 8)
     AI_UNLIMITED_SERVERS       (IDs separados por coma, sin límites)
+- Cada respuesta del chat cuesta varios miles de tokens (persona + memoria + historial + análisis de
+  memoria en segundo plano), así que los límites se miden pensando en ~5-8k tokens por mensaje.
 """
 import os
 import time
@@ -51,13 +53,14 @@ def _env_int(name: str, default: int) -> int:
 
 class AiBudget:
     def __init__(self):
-        self.server_limit = _env_int("AI_DAILY_TOKENS_PER_SERVER", 300_000)
-        self.user_limit = _env_int("AI_DAILY_TOKENS_PER_USER", 40_000)
+        self.server_limit = _env_int("AI_DAILY_TOKENS_PER_SERVER", 2_000_000)
+        self.user_limit = _env_int("AI_DAILY_TOKENS_PER_USER", 250_000)
         self.channel_rpm = _env_int("AI_REPLIES_PER_CHANNEL_PER_MINUTE", 8)
         raw = os.getenv("AI_UNLIMITED_SERVERS") or ""
         self.unlimited_servers = {int(x) for x in raw.replace(" ", "").split(",") if x.isdigit()}
         self._day = self._today()
         self.server_tokens: dict[int, int] = defaultdict(int)
+        # Global por usuario (suma todos los servidores): controla el costo por persona
         self.user_tokens: dict[int, int] = defaultdict(int)
         self.server_requests: dict[int, int] = defaultdict(int)
         self._channel_hits: dict[int, deque] = defaultdict(deque)

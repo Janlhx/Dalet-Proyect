@@ -30,8 +30,19 @@ def test_server_limit(monkeypatch):
 def test_user_limit(monkeypatch):
     b = _budget(monkeypatch)
     b.record(600, AiScope(server_id=1, user_id=10))
+    assert b.check(AiScope(server_id=1, user_id=10)) == "user"
+    assert b.check(AiScope(server_id=1, user_id=11)) is None
+    # el límite de usuario es global: cuenta lo gastado en todos los servidores
     assert b.check(AiScope(server_id=2, user_id=10)) == "user"
-    assert b.check(AiScope(server_id=2, user_id=11)) is None
+
+
+def test_default_limits_fit_real_usage(monkeypatch):
+    for k in ("AI_DAILY_TOKENS_PER_SERVER", "AI_DAILY_TOKENS_PER_USER"):
+        monkeypatch.delenv(k, raising=False)
+    b = AiBudget()
+    # ~6k tokens por respuesta: un usuario debe poder tener una conversación larga (>= 40 respuestas)
+    assert b.user_limit >= 40 * 6000
+    assert b.server_limit >= 5 * b.user_limit
 
 
 def test_channel_rate(monkeypatch):
