@@ -220,8 +220,8 @@ Eso tenía cuatro problemas:
 - **`services/persona/addressing.py` (nuevo).** Lógica pura, sin Discord ni red. `decide()` devuelve `"yes"`, `"no"` o `"ambiguous"` siguiendo una cascada:
   1. Mención real a Dalet o respuesta a un mensaje suyo: sí.
   2. `@everyone` / `@here` sin mención real: no.
-  3. El nombre como **palabra completa** (sin mayúsculas ni tildes; "dalet" siempre y el nombre personalizado si tiene 3 letras o más) en las 2 primeras o las 2 últimas palabras: sí.
-  4. Si Dalet le respondió a esa persona en ese canal hace menos de 120 s, el nombre en cualquier parte basta: sí.
+  3. El nombre como **palabra completa** (sin mayúsculas ni tildes; "dalet" siempre y el nombre personalizado si tiene 3 letras o más) en las 2 primeras o las 2 últimas palabras: sí. *(Ajustado en la 7b.)*
+  4. Si Dalet le respondió a esa persona en ese canal hace menos de 120 s, el nombre en cualquier parte basta: sí. *(Quitado en la 7b: ahora es una pista para el juez.)*
   5. El nombre en medio de la frase: duda. Para eso, y solo para eso, se pregunta a un juez de IA.
   6. Sin nombre: no (la proactividad va por separado y no cambió).
 - **`services/nlp/judge.py` (nuevo).** `NLPService.judge_short()` manda una pregunta de una letra ("A: le hablan a ella, B: hablan de ella") al proveedor más barato que esté sano (Groq `qwen/qwen3.8-27b`, configurable con `GROQ_JUDGE_MODEL`; si no DeepSeek), con `max_tokens=3`, `temperature=0` y 3 s de timeout. Antes de llamar mira `ai_budget.check()` y lo que gasta se suma al presupuesto del servidor y del usuario. Si falla, tarda, no hay presupuesto o la respuesta no es una "A" limpia: no responde. El veredicto se guarda por id de mensaje para no preguntar dos veces.
@@ -262,15 +262,62 @@ return AMBIGUOUS
 
 **Contrapartida aceptada.** "dalet está rota otra vez" tiene el nombre al principio, así que la regla dice que sí y Dalet contesta, aunque hablen de ella. No se le pregunta al juez en esos casos a propósito: el caso común (nombre al principio o al final) se queda gratis y rápido. Si en un servidor eso molesta, el admin pone `/reactive mode:mention`.
 
+## 7b. Ajuste tras la prueba en producción
+
+### Qué falló
+El mismo día del deploy, Litxe escribió tres mensajes que hablaban **de** Dalet, no **a** Dalet, y ella respondió a los tres sin pasar por el juez (en los logs no hay ninguna llamada a Groq):
+
+| Mensaje | Regla que dijo "sí" |
+|---|---|
+| "ayer le hice algunas cosas a dalet" | el nombre es la última palabra |
+| "estuve haciendo unas cosas con dalet ayer" | el nombre está entre las 2 últimas palabras |
+| "chau hola sabias qaue a dalet ayer si" | Dalet le había respondido hace menos de 120 s, así que el nombre en cualquier parte bastaba |
+
+### Por qué
+- **En español el nombre al final no es vocativo por sí solo.** Cuando hablas de alguien es muy normal cerrar la frase con su nombre: "le hice algo **a dalet**", "estuve **con dalet**". En inglés pasa lo mismo ("I said that **to dalet**"). La regla de "las 2 últimas palabras" confundía eso con "¿no, dalet?".
+- **La regla de contexto era demasiado generosa.** Que estuvieran hablando hace un minuto no significa que cada mensaje siguiente sea para ella; la persona puede ponerse a contarle a otro lo que hizo con Dalet.
+
+### Qué cambió
+- **Vocativo = al principio, o al final con coma o pregunta.** Sí automático solo si el nombre es la primera palabra, la segunda tras una palabra corta como "oye" o "jaja", o la última con una coma justo antes (", dalet") o un `?` justo después ("¿verdad dalet?").
+- **Una palabra gramatical antes del nombre lo manda al juez.** Si justo antes del nombre va `a`, `con`, `de`, `para`, `le`, `que`, `y`, `to`, `with`, `the`... (`GRAMMAR_BEFORE_NAME` en `services/persona/addressing.py`), casi siempre hablan **sobre** ella. Ojo: esto **no** es una lista de frases. Es una lista cerrada de unas 30 palabras gramaticales de dos idiomas que no va a crecer, porque las preposiciones y los artículos de un idioma no cambian.
+- **El contexto pasa a ser una pista para el juez.** Si Dalet le respondió a esa persona hace menos de 120 s, el juez recibe una línea más: "Context: Dalet was just talking with this user." (`recently_talking=True`). Ya no es un sí automático.
+- Todo lo demás donde aparece el nombre (en medio, al final sin coma, tras una preposición) es **duda** y va al juez. Si el juez falla, tarda o no hay presupuesto: no responde, igual que antes.
+
+```python
+# services/persona/addressing.py
+def _is_vocative(cleaned, spans, tokens, start, end):
+    if start == 0:
+        return True                        # "dalet, mira esto"
+    if tokens[start - 1] in GRAMMAR_BEFORE_NAME:
+        return False                       # "le pregunté a dalet" -> juez
+    if start == 1:
+        return True                        # "oye dalet ..."
+    if end == len(tokens):                 # al final: solo con coma o "?"
+        before = cleaned[spans[start - 1][1]:spans[start][0]]
+        after = cleaned[spans[end - 1][1]:]
+        return "," in before or "?" in after
+    return False
+```
+
+Con esto los tres mensajes de Litxe quedan en "duda" y los decide el juez. "dalet, qué opinas", "oye dalet que haces", "¿verdad dalet?" y "ok, dalet" siguen siendo un sí inmediato y gratis.
+
+### El concepto
+**Prueba con gente real pronto.** Las reglas de la primera versión se veían bien con los ejemplos que inventamos, pero bastaron tres mensajes de una persona real para encontrar el hueco. Los ejemplos inventados se parecen a lo que esperas; los reales, a lo que la gente de verdad escribe.
+
+**Ajusta las reglas con ejemplos reales y conviértelos en tests.** Los tres mensajes ahora están en `tests/test_addressing.py`. Si alguien cambia la regla en el futuro y vuelve a dejarlos pasar como "sí", el test falla.
+
+**Mejor mandar la duda al juez que adivinar.** Una regla determinista solo debería decir "sí" cuando está muy segura. Cuando no lo está, cuesta unos 100 tokens preguntarle a un modelo pequeño, y eso es mucho más barato que una respuesta completa que además interrumpe a la gente.
+
 ---
 
 ## Qué falta y cómo probarlo
 
-1. Corre los tests: `python -m pytest tests/ -q` (246 pasan en esta rama).
+1. Corre los tests: `python -m pytest tests/ -q` (278 pasan tras el ajuste 7b).
 2. Prueba en el bot dev (`DALET_ENV=dev`, prefijo `dd.`):
    - Invítala a un servidor de prueba y mira el mensaje nuevo; toca "Cambiar a Español".
    - `/mod action` debería ofrecer solo `notify` y `timeout`.
    - Usa unos comandos y abre el dashboard: deberían aparecer en "Top commands, last 7 days".
    - Escribe "dalet, hola" (responde), "le pregunté a dalet ayer y no sabía" (normalmente no responde) y un `@everyone` (no responde).
+   - Prueba los tres mensajes de Litxe ("ayer le hice algunas cosas a dalet", etc.): en los logs debe aparecer `[ADDRESSING] Juez: ...` y normalmente no responde.
    - `dd.reactive mention`: ahora "dalet, hola" no responde y "@Dalet hola" sí. `dd.reactive status` y `dd.cs` muestran el modo. Vuelve con `dd.reactive all`.
 3. Abre el PR desde `spec-026-focus-cleanup` hacia `main`.

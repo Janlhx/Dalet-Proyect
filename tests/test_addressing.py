@@ -14,16 +14,37 @@ from services.persona.addressing import AMBIGUOUS, NO, YES, decide
     "dalet, qué opinas",
     "oye dalet que haces",
     "¿verdad dalet?",
+    "right dalet?",
+    "ok, dalet",
     "jaja dalet",
     "DÁLET ayúdame con este mapa",
-    "que piensas de este mapa <:pog:123456> dalet",
+    "que piensas de este mapa, <:pog:123456> dalet",
+    "y tú qué opinas, dalet!",
+    "entonces qué opinas dalet?",
 ])
-def test_name_at_the_edges_is_yes(text):
+def test_vocative_name_is_yes(text):
     assert decide(text) == YES
 
 
-def test_name_in_the_middle_is_ambiguous():
-    assert decide("le pregunté a dalet ayer y no sabía") == AMBIGUOUS
+@pytest.mark.parametrize("text", [
+    # Los tres mensajes reales de la prueba en producción (13 dic): hablaban SOBRE ella
+    "ayer le hice algunas cosas a dalet",
+    "estuve haciendo unas cosas con dalet ayer",
+    "chau hola sabias qaue a dalet ayer si",
+    # Nombre tras una palabra gramatical o en medio: duda -> juez
+    "le pregunté a dalet",
+    "hablé con dalet ayer",
+    "the bot dalet",
+    "i was talking to dalet",
+    "a dalet le gusta el café",
+    "¿le preguntaste a dalet?",
+    "le pregunté a dalet ayer y no sabía",
+    # Al final sin coma ni pregunta: ya no es automático
+    "que piensas de este mapa <:pog:123456> dalet",
+    "hola hola dalet hola hola",
+])
+def test_non_vocative_name_goes_to_judge(text):
+    assert decide(text) == AMBIGUOUS
 
 
 def test_known_tradeoff_talking_about_her_at_the_start_is_yes():
@@ -48,11 +69,15 @@ def test_real_mention_and_reply_are_yes():
     assert decide("@everyone hola", bot_mentioned=True, mention_everyone=True) == YES
 
 
-def test_recent_conversation_makes_name_anywhere_yes():
-    text = "le pregunté a dalet ayer y no sabía"
-    assert decide(text, recent_conversation=True) == YES
-    # Pero sin el nombre, el contexto no basta
-    assert decide("y entonces qué hago", recent_conversation=True) == NO
+def test_recent_conversation_is_no_longer_an_auto_yes():
+    # La regla de contexto se quitó: ahora es solo una pista para el juez.
+    with pytest.raises(TypeError):
+        decide("le pregunté a dalet ayer", recent_conversation=True)
+
+
+def test_judge_prompt_mentions_recent_conversation_only_when_true():
+    assert "just talking with this user" in addressing.judge_prompt("x", "Dalet", recently_talking=True)
+    assert "just talking" not in addressing.judge_prompt("x", "Dalet")
 
 
 def test_custom_name_whole_word():
@@ -173,14 +198,25 @@ def test_cog_ambiguous_asks_judge_once_per_message():
     assert cog.bot.nlp_service.judge_short.await_count == 1
 
 
-def test_cog_recent_reply_skips_judge():
+def test_cog_recent_reply_still_asks_judge_with_context_flag():
     import time
     cog = _cog()
     cog.bot.nlp_service = SimpleNamespace(judge_short=AsyncMock(return_value="B"))
     cog._last_reply_to[(10, 20)] = time.time()
-    msg = _msg("le pregunté a dalet ayer y no sabía")
+    msg = _msg("chau hola sabias qaue a dalet ayer si", mid=88)
+    # Antes: sí automático por el contexto. Ahora: el juez decide (y aquí dice "sobre ella").
+    assert asyncio.run(cog._is_addressed(msg, "Dalet", "all", False)) is False
+    assert cog.bot.nlp_service.judge_short.await_count == 1
+    prompt = cog.bot.nlp_service.judge_short.await_args.args[0]
+    assert "just talking with this user" in prompt
+
+
+def test_cog_no_recent_reply_sends_no_context_flag():
+    cog = _cog()
+    cog.bot.nlp_service = SimpleNamespace(judge_short=AsyncMock(return_value="A"))
+    msg = _msg("estuve haciendo unas cosas con dalet ayer", mid=89)
     assert asyncio.run(cog._is_addressed(msg, "Dalet", "all", False)) is True
-    assert cog.bot.nlp_service.judge_short.await_count == 0
+    assert "just talking" not in cog.bot.nlp_service.judge_short.await_args.args[0]
 
 
 def test_cog_mention_mode_ignores_name():
