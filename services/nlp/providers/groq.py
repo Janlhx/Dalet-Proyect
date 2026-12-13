@@ -1,0 +1,118 @@
+"""Proveedor Groq (Spec-020: extraído de nlp_service.py sin cambios de lógica)."""
+from services.nlp._base import *  # noqa: F401,F403
+
+
+class GroqMixin:
+    async def _generate_groq_reply(
+        self, trigger: str, context: str, username: str,
+        bot_name: str, image_description: str = "", is_fallback: bool = False,
+        is_reactive: bool = False, **kwargs
+    ):
+        if not self.groq_api_key:
+            return None
+
+        active_room_users = kwargs.get("active_room_users", "")
+
+        # Modelos activos en Groq según catálogo oficial
+        raw_groq = (os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b").strip()
+        # Si tiene el nombre deprecado antiguo, auto-reemplazar a gpt-oss-120b
+        if "llama-3.3-70b-versatile" in raw_groq:
+            raw_groq = "openai/gpt-oss-120b"
+
+        primary_groq = raw_groq
+        groq_models_to_try = [primary_groq]
+        catalog_candidates = (
+            "openai/gpt-oss-120b",
+            "openai/gpt-oss-20b",
+            "meta-llama/llama-3.3-70b-instruct",
+            "qwen/qwen-3.6-27b",
+            "llama-3.1-8b-instant"
+        )
+        for alt_m in catalog_candidates:
+            if alt_m not in groq_models_to_try:
+                groq_models_to_try.append(alt_m)
+
+        url = "https://api.groq.com/openai/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {self.groq_api_key}",
+            "Content-Type": "application/json"
+        }
+
+        lang = kwargs.get("language", "en")
+        groq_system = self._get_system_prompt(bot_name, lang, active_room_users, kwargs.get("system_prompt_override"))
+
+        user_msg = self._format_user_prompt_with_context(trigger, context, username, image_description, **kwargs)
+        max_tokens = kwargs.get("max_tokens") or kwargs.get("max_tokens_override") or 1500
+
+        for model_name in groq_models_to_try:
+            t0 = time.time()
+            data = {
+                "model": model_name,
+                "messages": [
+                    {"role": "system", "content": groq_system},
+                    {"role": "user", "content": user_msg}
+                ],
+                "temperature": 0.65,
+                "max_tokens": max_tokens
+            }
+
+            try:
+                logger.info(f"Llamando Groq: {model_name} (fallback={is_fallback})")
+                response = await self._http_client.post(url, headers=headers, json=data, timeout=6.0)
+
+                if response.status_code == 429:
+                    logger.warning(f"Groq 429 Rate Limit en {model_name}. Circuit Breaker abierto por 60s.")
+                    self._groq_cooldown_until = time.time() + 60
+                    self.telemetry["groq"]["errors"] += 1
+                    return None
+
+                if response.status_code == 404:
+                    logger.warning(f"Groq modelo {model_name} no disponible (404). Probando alternativa...")
+                    continue
+
+                if response.status_code != 200:
+                    logger.error(f"Groq error HTTP {response.status_code} ({model_name}): {response.text}")
+                    continue
+
+                result = response.json()
+                raw_text = result['choices'][0]['message']['content'] or ""
+                preserve_rx = bool(kwargs.get("allow_reactions") or kwargs.get("is_proactive"))
+                reply_text = self._clean_reply_text(raw_text, bot_name, preserve_reaction=preserve_rx)
+                latency_ms = int((time.time() - t0) * 1000)
+
+                usage = result.get("usage", {})
+                p_tokens = usage.get("prompt_tokens") or (len(user_msg) // 4)
+                c_tokens = usage.get("completion_tokens") or (len(reply_text) // 4)
+
+                self.telemetry["groq"]["requests"] += 1
+                self.telemetry["groq"]["prompt_tokens"] += p_tokens
+                self.telemetry["groq"]["completion_tokens"] += c_tokens
+                self.telemetry["groq"]["latencies_ms"].append(latency_ms)
+                if len(self.telemetry["groq"]["latencies_ms"]) > 50:
+                    self.telemetry["groq"]["latencies_ms"].pop(0)
+
+                asyncio.create_task(self._record_telemetry_delta("groq", 1, p_tokens, c_tokens, 0.0))
+
+                self.telemetry["recent_interactions"].append({
+                    "provider": "Groq",
+                    "model": model_name,
+                    "user": username,
+                    "trigger": trigger[:50] + ("..." if len(trigger) > 50 else ""),
+                    "latency_ms": latency_ms,
+                    "prompt_tokens": p_tokens,
+                    "completion_tokens": c_tokens,
+                    "timestamp": time.strftime("%H:%M:%S")
+                })
+                if len(self.telemetry["recent_interactions"]) > 30:
+                    self.telemetry["recent_interactions"].pop(0)
+
+                return reply_text
+
+            except asyncio.TimeoutError:
+                logger.warning(f"Timeout (6s) en Groq {model_name}. Intentando siguiente...")
+                continue
+            except Exception as e:
+                logger.warning(f"Groq excepción con {model_name}: {e}. Probando siguiente...")
+
+        self.telemetry["groq"]["errors"] += 1
+        return None
