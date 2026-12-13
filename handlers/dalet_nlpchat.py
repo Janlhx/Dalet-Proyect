@@ -463,7 +463,6 @@ class DaletNLPChat(commands.Cog):
             bot_mentioned=bot_mentioned,
             reply_to_bot=self._is_reply_to_bot(message),
             mention_everyone=bool(getattr(message, "mention_everyone", False)),
-            recent_conversation=recent,
             mode=reply_mode,
         )
         if verdict != addressing.AMBIGUOUS:
@@ -473,9 +472,14 @@ class DaletNLPChat(commands.Cog):
         if cached is not None:
             return cached
         nlp = getattr(self.bot, "nlp_service", None)
-        result = await addressing.judge_addressing(nlp, message.content, custom_name or "Dalet")
+        result = await addressing.judge_addressing(
+            nlp, message.content, custom_name or "Dalet", recently_talking=recent,
+        )
         self._addressing_cache[message.id] = result
-        logger.info(f"[ADDRESSING] Juez: {'a ella' if result else 'sobre ella'} (msg {message.id})")
+        logger.info(
+            f"[ADDRESSING] Juez: {'a ella' if result else 'sobre ella'} "
+            f"(msg {message.id}, recently_talking={recent})"
+        )
         return result
 
     async def _send_repeat_notice(self, message: discord.Message):

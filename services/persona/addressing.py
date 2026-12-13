@@ -30,8 +30,7 @@ MODE_MENTION = "mention"  # solo @Dalet o responder a un mensaje suyo
 MODE_OFF = "off"          # no responde por nombre ni mención
 REPLY_MODES = (MODE_ALL, MODE_MENTION, MODE_OFF)
 
-EDGE_TOKENS = 2           # el nombre en las 2 primeras o 2 últimas palabras cuenta como vocativo
-CONTEXT_WINDOW_S = 120    # si Dalet le respondió a esta persona aquí hace <120 s, el nombre basta
+CONTEXT_WINDOW_S = 120    # si Dalet le respondió a esta persona aquí hace <120 s, se avisa al juez
 MIN_CUSTOM_NAME_LEN = 3   # nombres personalizados más cortos se ignoran (demasiados falsos positivos)
 
 _DISCORD_TOKENS = re.compile(
@@ -51,10 +50,48 @@ def _fold(text: str) -> str:
     return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
 
 
+# Lista CERRADA de palabras gramaticales (preposiciones, artículos, conjunciones, pronombres
+# átonos). Si una va justo antes del nombre, casi siempre hablan SOBRE ella ("a dalet",
+# "con dalet", "to dalet"). No es una lista de frases: es gramática y no crece.
+GRAMMAR_BEFORE_NAME = frozenset({
+    # español
+    "a", "al", "con", "de", "del", "para", "por", "sobre", "sin", "contra", "hacia",
+    "la", "el", "le", "lo", "que", "y", "o",
+    # inglés
+    "to", "with", "about", "of", "for", "from", "at", "by", "the", "and", "or", "like", "than",
+})
+
+
+def _clean(text: str) -> str:
+    """Texto plegado (minúsculas, sin acentos) sin menciones, emojis ni URLs; conserva la puntuación."""
+    return _fold(_URL.sub(" ", _DISCORD_TOKENS.sub(" ", text or "")))
+
+
 def tokenize(text: str) -> list[str]:
     """Palabras del mensaje, sin menciones, emojis, URLs ni puntuación."""
-    cleaned = _URL.sub(" ", _DISCORD_TOKENS.sub(" ", text or ""))
-    return _WORD.findall(_fold(cleaned))
+    return _WORD.findall(_clean(text))
+
+
+def _is_vocative(cleaned: str, spans: list[tuple[int, int]], tokens: list[str], start: int, end: int) -> bool:
+    """¿El nombre en tokens[start:end] funciona como vocativo (le hablan A ella)?
+
+    - Al principio: primera palabra, o segunda tras una palabra que no sea gramatical
+      ("oye dalet", "jaja dalet"; no "a dalet le gusta").
+    - Al final: solo con coma antes (", dalet") o "?" justo después ("¿verdad dalet?").
+    - Nunca si la palabra de antes es gramatical ("le pregunté a dalet?").
+    """
+    if start == 0:
+        return True
+    prev = tokens[start - 1]
+    if prev in GRAMMAR_BEFORE_NAME:
+        return False
+    if start == 1:
+        return True
+    if end == len(tokens):
+        before = cleaned[spans[start - 1][1]:spans[start][0]]
+        after = cleaned[spans[end - 1][1]:]
+        return "," in before or "?" in after
+    return False
 
 
 def name_variants(custom_name: str | None) -> list[list[str]]:
@@ -84,10 +121,12 @@ def decide(
     bot_mentioned: bool = False,
     reply_to_bot: bool = False,
     mention_everyone: bool = False,
-    recent_conversation: bool = False,
     mode: str = MODE_ALL,
 ) -> str:
-    """Devuelve YES, NO o AMBIGUOUS (este último solo lo resuelve el juez de IA)."""
+    """Devuelve YES, NO o AMBIGUOUS (este último solo lo resuelve el juez de IA).
+
+    El contexto ("Dalet le acaba de responder") ya no convierte la duda en sí: se le pasa
+    al juez como pista (`recently_talking`)."""
     if mode == MODE_OFF:
         return NO
     # 1. Mención real a Dalet o respuesta a un mensaje suyo: siempre sí
@@ -100,28 +139,29 @@ def decide(
     if mention_everyone:
         return NO
 
-    tokens = tokenize(content)
+    cleaned = _clean(content)
+    matches = list(_WORD.finditer(cleaned))
+    tokens = [m.group(0) for m in matches]
+    spans = [m.span() for m in matches]
     hits = find_name(tokens, name_variants(custom_name))
-    # 6. Sin nombre como palabra completa: no (la proactividad va por separado)
+    # 5. Sin nombre como palabra completa: no (la proactividad va por separado)
     if not hits:
         return NO
-    # 3. Posición: el nombre al principio o al final funciona como vocativo
-    last = len(tokens)
+    # 3. Vocativo claro: al principio, o al final con coma o pregunta
     for start, end in hits:
-        if start < EDGE_TOKENS or end > last - EDGE_TOKENS:
+        if _is_vocative(cleaned, spans, tokens, start, end):
             return YES
-    # 4. Contexto: ya estaban hablando hace un momento
-    if recent_conversation:
-        return YES
-    # 5. Nombre en medio de la frase: puede ser A ella o SOBRE ella
+    # 4. Todo lo demás (en medio, al final sin coma, tras "a"/"con"/"to"...): que decida el juez
     return AMBIGUOUS
 
 
-def judge_prompt(content: str, bot_name: str = "Dalet") -> str:
+def judge_prompt(content: str, bot_name: str = "Dalet", recently_talking: bool = False) -> str:
     text = " ".join((content or "").split())[:400]
+    context = f"Context: {bot_name} was just talking with this user.\n" if recently_talking else ""
     return (
         f"Is this Discord message speaking TO {bot_name} (addressing her) "
         f"or only ABOUT her? Answer with one letter: A (to her) or B (about her).\n"
+        f"{context}"
         f"Message: {text}"
     )
 
@@ -132,13 +172,15 @@ def parse_judge_answer(answer: str | None) -> bool:
     return bool(letters) and letters[0].upper() == "A"
 
 
-async def judge_addressing(nlp_service, content: str, bot_name: str = "Dalet", timeout: float = 3.0) -> bool:
+async def judge_addressing(
+    nlp_service, content: str, bot_name: str = "Dalet", timeout: float = 3.0, recently_talking: bool = False,
+) -> bool:
     """Juez barato para los casos dudosos. Cualquier error, timeout o presupuesto agotado = no."""
     judge = getattr(nlp_service, "judge_short", None)
     if judge is None:
         return False
     try:
-        answer = await asyncio.wait_for(judge(judge_prompt(content, bot_name), timeout=timeout), timeout=timeout + 0.5)
+        answer = await asyncio.wait_for(judge(judge_prompt(content, bot_name, recently_talking), timeout=timeout), timeout=timeout + 0.5)
     except Exception as e:
         logger.debug(f"Juez de destinatario falló, se asume que no le hablan: {e}")
         return False
