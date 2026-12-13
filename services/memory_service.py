@@ -126,6 +126,35 @@ def _parse_timestamp_age(ts_str: str) -> tuple[float | None, str]:
         return None, ""
 
 
+def _record_age_seconds(record) -> float | None:
+    """Antigüedad en segundos de un mensaje de L0 (None si no tiene timestamp: está en el buffer, es reciente)."""
+    ts = record.get("timestamp") if hasattr(record, "get") else None
+    if ts is None:
+        ts = record.get("Timestamp") if hasattr(record, "get") else None
+    if not ts:
+        return None
+    age_days, _ = _parse_timestamp_age(str(ts))
+    return None if age_days is None else age_days * 86400.0
+
+
+def _filter_fresh_history(records: list, window_sec: float, stale_keep: int) -> tuple[list, bool]:
+    """Spec-024: quita del historial (L0) los mensajes de hace más de `window_sec`.
+
+    `records` viene del más nuevo al más viejo. Si no queda ninguno reciente, conserva los
+    `stale_keep` más nuevos y devuelve stale_only=True para que el prompt los marque como viejos.
+    """
+    fresh = []
+    for rec in records:
+        age = _record_age_seconds(rec)
+        if age is None or age <= window_sec:
+            fresh.append(rec)
+        else:
+            break  # ordenados del más nuevo al más viejo: a partir de aquí todo es viejo
+    if fresh:
+        return fresh, False
+    return list(records[:stale_keep]), bool(records)
+
+
 class MemoryService:
     """
     Servicio de memoria cognitiva para Dalet basado en Pirámide Semántica (L0 -> L1 -> L2 -> L3).
@@ -138,6 +167,9 @@ class MemoryService:
     SCENARIO_L2_MAX_AGE_DAYS = 14.0  # L2 deja de inyectarse como 'actual' si lleva >14 días sin cambios
     ATOM_L1_MAX_AGE_DAYS = 60.0      # Átomos L1 >60 días requieren coincidencia fuerte (>=2 palabras clave)
     MEMORY_INJECTION_COOLDOWN_SEC = 600.0  # 10 min entre inyecciones pasivas de L3/L2 al mismo usuario
+    L0_FRESH_WINDOW_SEC = 30 * 60.0        # Spec-024: el chat de hace > 30 min ya no cuenta como conversación actual
+    L0_STALE_KEEP = 2                      # si no hay nada reciente, se dejan como mucho 2 mensajes viejos etiquetados
+    L1_MIN_OVERLAP = 2                     # Spec-024: un recuerdo necesita >= 2 palabras clave en común para inyectarse
 
     def __init__(self, user_repo):
         self.repo = user_repo
@@ -173,6 +205,12 @@ class MemoryService:
         try:
             db_history = await self.repo.get_channel_messages(channel_id, history_limit)
             if db_history:
+                db_history, stale_only = _filter_fresh_history(db_history, self.L0_FRESH_WINDOW_SEC, self.L0_STALE_KEEP)
+                if stale_only:
+                    history_section.append(
+                        "(Nota: estos mensajes son de hace más de 30 min; no son la conversación actual. "
+                        "No los retomes salvo que el usuario se refiera a ellos.)"
+                    )
                 for record in reversed(db_history):
                     rec_uid = record.get('user_id') or record.get('UserID')
                     usr = record.get('username') or record.get('UserName') or 'Desconocido'
@@ -243,13 +281,14 @@ class MemoryService:
                         mem_words = _extract_meaningful_words(search_text)
                         overlap = mem_words & msg_words
 
-                        # Si no hay overlap semántico real (y no pidió explícitamente su memoria), NO inyectar
-                        if not overlap and not explicit_self_query:
+                        # Spec-024: una sola palabra en común no basta (era la causa de recuerdos colados);
+                        # se exigen >= 2 palabras clave salvo que el usuario pregunte por su memoria.
+                        if len(overlap) < self.L1_MIN_OVERLAP and not explicit_self_query:
                             continue
 
                         age_days, age_label = _parse_timestamp_age(ts_val)
-                        # Si el recuerdo tiene más de 60 días, exigir al menos 2 palabras clave en común
-                        if age_days is not None and age_days > self.ATOM_L1_MAX_AGE_DAYS and len(overlap) < 2 and not explicit_self_query:
+                        # Si el recuerdo tiene más de 60 días, exigir al menos 3 palabras clave en común
+                        if age_days is not None and age_days > self.ATOM_L1_MAX_AGE_DAYS and len(overlap) < 3 and not explicit_self_query:
                             continue
 
                         age_tag = f" [{age_label}]" if age_label else ""
@@ -280,8 +319,8 @@ class MemoryService:
                             updated_at = persona_data.get("updated_at") or ""
                             age_days, age_label = _parse_timestamp_age(updated_at)
 
-                            if p_l3:
-                                pyramid_lines.append(f"• [L3 - Perfil Persona]: {p_l3}")
+                            # Spec-024: L3 ya no va aquí; viaja en cada respuesta dentro del dial de tono
+                            # (ver get_tone_profile), así que la pirámide solo lleva hechos (L2/L1).
                             # Solo inyectar L2 si sigue vigente (<= 14 días) o no tiene timestamp antiguo
                             if s_l2 and (age_days is None or age_days <= self.SCENARIO_L2_MAX_AGE_DAYS):
                                 l2_tag = f" ({age_label})" if age_label else ""
@@ -324,14 +363,11 @@ class MemoryService:
 
         # 2c. Inyectar reglas globales de auto-calibración de personalidad aprendidas por Dalet
         try:
-            if hasattr(self.repo, "get_recent_persona_insights"):
-                insights = await self.repo.get_recent_persona_insights(limit=3)
-                if insights:
-                    rule_lines = []
-                    for ins in insights:
-                        rule_txt = (ins.get("style_rule") or "").strip()
-                        if rule_txt:
-                            rule_lines.append(f"• {rule_txt}")
+            # Spec-024: solo lecciones de este usuario / este servidor (+ semillas del sistema), nunca de otro server
+            if hasattr(self.repo, "get_scoped_persona_insights"):
+                rules = await self.repo.get_scoped_persona_insights(user_id, server_id, limit=3)
+                if rules:
+                    rule_lines = [f"• {r}" for r in rules]
                     if rule_lines:
                         final_parts.append(
                             "[AUTO-CALIBRACIÓN DE PERSONALIDAD APRENDIDA (Lecciones propias de Dalet)]:\n"
@@ -341,7 +377,7 @@ class MemoryService:
             logger.debug(f"Error obteniendo PersonaInsights: {e}")
 
         if pyramid_lines:
-            header = f"[PIRÁMIDE SEMÁNTICA DE {user_name.upper()} (L3 -> L1)]:\n" + "\n".join(pyramid_lines)
+            header = f"[PIRÁMIDE SEMÁNTICA DE {user_name.upper()} (L2 -> L1)]:\n" + "\n".join(pyramid_lines)
             instruction = (
                 "[DIRECTIVA DE MEMORIA PASIVA — ANTI-REPETICIÓN]:\n"
                 f"Esta es tu memoria interna sobre {user_name}. Es SOLO contexto silencioso de fondo.\n"
@@ -355,6 +391,36 @@ class MemoryService:
             final_parts.append("CHAT RECIENTE (L0):\n" + "\n".join(history_section))
 
         return "\n\n".join(final_parts) if final_parts else "Sin historial previo."
+
+    async def get_tone_profile(self, user_id: int, server_id: int | None) -> tuple[str, str]:
+        """Spec-024: devuelve (familiaridad, calibración) para el dial de tono.
+
+        - familiaridad: new / regular / close según la actividad del usuario EN ESTE servidor
+        - calibración: el perfil L3 del usuario (cómo tratarlo), recortado; se inyecta en cada respuesta
+        """
+        from services.persona.tone import classify_familiarity, FAMILIARITY_NEW
+
+        persona_l3 = ""
+        try:
+            if hasattr(self.repo, "get_user_persona"):
+                persona = await self.repo.get_user_persona(user_id)
+                if persona:
+                    persona_l3 = (persona.get("persona_l3") or "").strip()
+        except Exception as e:
+            logger.debug(f"[TONE] No se pudo leer L3 de {user_id}: {e}")
+
+        activity = {"total_messages": 0, "days_active": 0}
+        try:
+            if hasattr(self.repo, "get_user_server_activity"):
+                activity = await self.repo.get_user_server_activity(user_id, server_id) or activity
+        except Exception as e:
+            logger.debug(f"[TONE] No se pudo leer actividad de {user_id}: {e}")
+            return FAMILIARITY_NEW, persona_l3[:240]
+
+        familiarity = classify_familiarity(
+            activity.get("total_messages", 0), activity.get("days_active", 0), persona_l3
+        )
+        return familiarity, persona_l3[:240]
 
     @staticmethod
     async def _privacy_allows(user_id: int) -> bool:
@@ -394,6 +460,7 @@ class MemoryService:
         user_message: str,
         dalet_reply: str,
         nlp_service,
+        server_id: int | None = None,
     ):
         """
         Destilación Single-Pass en background (L0 -> L1 + L2 + L3 + PersonaInsights):
@@ -528,6 +595,7 @@ class MemoryService:
                         dalet_reply=dalet_reply[:200],
                         critique=tagged_critique,
                         style_rule=style_lesson,
+                        server_id=server_id,
                     )
                     logger.info(f"✦ [PERSONA SELF-TRAINING] Nueva regla ({lesson_type or 'correction'}): '{style_lesson}' ({tagged_critique})")
             finally:

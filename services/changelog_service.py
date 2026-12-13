@@ -19,6 +19,7 @@ class ChangelogService:
     REPO_URL = "https://github.com/Janlhx/Dalet-Proyect"
 
     _FALLBACK_COMMITS = [
+        ("spec-024", "feat(persona): adaptive tone dial per user, server-scoped style lessons, fresh chat context, and anti-repeat replies (Spec-024)", "✦"),
         ("spec-020", "refactor(nlp): split nlp_service.py into the services/nlp/ package with no behavior change (Spec-020)", "✦"),
         ("spec-019", "feat(privacy): add /privacy me|forget|optout|optin|server, message retention, and opt-out aware memory (Spec-019)", "✦"),
         ("spec-018", "feat(ops): add Discord webhook error alerts, slash command error handler, and resilient background tasks (Spec-018)", "✦"),

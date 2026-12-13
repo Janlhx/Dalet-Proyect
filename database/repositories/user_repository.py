@@ -1,5 +1,6 @@
 import logging
 import asyncio
+import re
 import time
 from database.repositories.base_repository import BaseRepository
 from database.sqlite_manager import SQLiteManager
@@ -209,6 +210,18 @@ class UserRepository(BaseRepository):
                 except Exception:
                     pass
 
+        # Spec-024: las lecciones de estilo quedan ligadas al servidor donde se aprendieron
+        try:
+            rows = await self.fetch_all("PRAGMA table_info(PersonaInsights)")
+            insight_cols = {row[1] for row in rows} if rows else set()
+        except Exception:
+            insight_cols = set()
+        if insight_cols and "ServerID" not in insight_cols:
+            try:
+                await self.execute("ALTER TABLE PersonaInsights ADD COLUMN ServerID INTEGER")
+            except Exception:
+                pass
+
     async def add_persona_insight(
         self,
         user_id: int,
@@ -217,14 +230,19 @@ class UserRepository(BaseRepository):
         dalet_reply: str,
         critique: str,
         style_rule: str,
+        server_id: int | None = None,
     ):
-        """Guarda una regla de auto-calibración de personalidad aprendida por Dalet tras una conversación."""
+        """Guarda una regla de auto-calibración de personalidad aprendida por Dalet tras una conversación.
+
+        Spec-024: la regla queda ligada al usuario y al servidor (`server_id`) donde se aprendió,
+        para no aplicar a desconocidos de otro server lo que funcionó con amigos.
+        """
         if not style_rule or not style_rule.strip():
             return None
         res = await self.execute(
             """
-            INSERT INTO PersonaInsights (UserID, UserName, UserMessage, DaletReply, Critique, StyleRule, CreatedAt)
-            VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            INSERT INTO PersonaInsights (UserID, UserName, UserMessage, DaletReply, Critique, StyleRule, ServerID, CreatedAt)
+            VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             """,
             user_id,
             user_name,
@@ -232,18 +250,29 @@ class UserRepository(BaseRepository):
             (dalet_reply or "")[:200],
             (critique or "")[:250],
             style_rule.strip()[:250],
+            server_id,
         )
-        # Podar insights antiguos más allá de los 30 más recientes para mantener la tabla ligera
+        # Podar: máx 30 lecciones por servidor y ninguna de más de 30 días (las semillas UserID=0 se conservan)
         try:
             await self.execute(
                 """
                 DELETE FROM PersonaInsights
-                WHERE InsightID NOT IN (
+                WHERE UserID != 0 AND CreatedAt < datetime('now', ?)
+                """,
+                f"-{self.INSIGHT_MAX_AGE_DAYS} days",
+            )
+            await self.execute(
+                """
+                DELETE FROM PersonaInsights
+                WHERE UserID != 0 AND ServerID IS ? AND InsightID NOT IN (
                     SELECT InsightID FROM PersonaInsights
+                    WHERE UserID != 0 AND ServerID IS ?
                     ORDER BY CreatedAt DESC, InsightID DESC
                     LIMIT 30
                 )
-                """
+                """,
+                server_id,
+                server_id,
             )
         except Exception:
             pass
@@ -289,6 +318,68 @@ class UserRepository(BaseRepository):
             return results
 
         return await self._get_cached("persona_insights", _fetch, limit)
+
+    INSIGHT_MAX_AGE_DAYS = 30
+
+    async def get_scoped_persona_insights(self, user_id: int, server_id: int | None, limit: int = 3) -> list[str]:
+        """Spec-024: reglas de estilo con alcance.
+
+        Orden de prioridad: lecciones de ESTE usuario en ESTE servidor, luego del resto del servidor,
+        y por último las semillas del sistema (UserID = 0). Nunca devuelve lecciones de otro servidor.
+        Ignora lecciones de más de 30 días y quita casi-duplicados.
+        """
+        query = """
+            SELECT UserID, ServerID, StyleRule
+            FROM PersonaInsights
+            WHERE (UserID = 0 OR ServerID IS ?)
+              AND (UserID = 0 OR CreatedAt >= datetime('now', ?))
+            ORDER BY
+              CASE WHEN UserID = ? THEN 0 WHEN UserID = 0 THEN 2 ELSE 1 END,
+              CreatedAt DESC, InsightID DESC
+            LIMIT 20
+        """
+        try:
+            rows = await self.fetch_all(query, server_id, f"-{self.INSIGHT_MAX_AGE_DAYS} days", user_id)
+        except Exception:
+            return []
+        rules: list[str] = []
+        seen: list[set[str]] = []
+        for row in rows or []:
+            rule = (row.get("StyleRule") if hasattr(row, "get") else row[2]) or ""
+            rule = rule.strip()
+            if not rule:
+                continue
+            words = set(re.findall(r"\w{4,}", rule.lower()))
+            # casi-duplicado: comparte >= 60% de las palabras con una regla ya elegida
+            if any(words and len(words & w) / max(1, min(len(words), len(w))) >= 0.6 for w in seen):
+                continue
+            seen.append(words)
+            rules.append(rule)
+            if len(rules) >= limit:
+                break
+        return rules
+
+    async def get_user_server_activity(self, user_id: int, server_id: int | None) -> dict:
+        """Spec-024: cuántos mensajes y en cuántos días distintos ha hablado el usuario en este servidor.
+        Se usa para calcular la familiaridad (new / regular / close). Cacheado 5 min."""
+        if not server_id:
+            return {"total_messages": 0, "days_active": 0}
+
+        async def _fetch(uid, sid):
+            row = await SQLiteManager.fetch_one(
+                """
+                SELECT COUNT(*) AS total_messages, COUNT(DISTINCT DATE(Timestamp)) AS days_active
+                FROM Messages WHERE UserID = ? AND ServerID = ?
+                """,
+                uid, sid,
+            )
+            if not row:
+                return {"total_messages": 0, "days_active": 0}
+            get = row.get if hasattr(row, "get") else (lambda k, d=None: row[0] if k == "total_messages" else row[1])
+            return {"total_messages": int(get("total_messages") or 0), "days_active": int(get("days_active") or 0)}
+
+        result = await self._get_cached(f"activity_{user_id}_{server_id}", _fetch, user_id, server_id)
+        return result or {"total_messages": 0, "days_active": 0}
 
     async def get_user_persona(self, user_id: int) -> dict | None:
         """Obtiene las capas superiores de la pirámide semántica (L3 Persona y L2 Scenario) del usuario."""
@@ -397,16 +488,17 @@ class UserRepository(BaseRepository):
     async def get_channel_messages(self, channel_id: int, limit: int = 20):
         """
         Obtiene los últimos mensajes de un canal desde SQLite y el buffer de memoria.
+        Spec-024: cada mensaje trae `timestamp` (None = aún en el buffer, o sea, de hace < 1 min).
         """
         # 1. Combinar buffers de memoria
         all_local = []
         for log in reversed(self._log_buffer):
             if log[4] == channel_id:
-                all_local.append({'user_id': log[0], 'username': log[1], 'content': log[6]})
+                all_local.append({'user_id': log[0], 'username': log[1], 'content': log[6], 'timestamp': None})
         
         for log in reversed(self._flushing_logs):
             if log[4] == channel_id:
-                all_local.append({'user_id': log[0], 'username': log[1], 'content': log[6]})
+                all_local.append({'user_id': log[0], 'username': log[1], 'content': log[6], 'timestamp': None})
         
         buffered_results = all_local[:limit]
 
@@ -414,7 +506,7 @@ class UserRepository(BaseRepository):
         remaining_limit = limit - len(buffered_results)
         if remaining_limit > 0:
             query = """
-                SELECT UserID as user_id, UserName as username, Content as content
+                SELECT UserID as user_id, UserName as username, Content as content, Timestamp as timestamp
                 FROM Messages
                 WHERE ChannelID = ?
                 ORDER BY Timestamp DESC
