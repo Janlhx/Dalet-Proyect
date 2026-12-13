@@ -186,7 +186,7 @@ To prevent downtimes caused by third-party API rate limits, `NLPService` wraps e
 | `AIInteractions` | Telemetry: provider, latency, trigger type per AI response |
 | `CommandUsage` | Usage frequency and success rate per command |
 | `OsuHistory` | Daily PP/rank snapshots per linked user |
-| `Reminders` | Scheduled recurring reminders |
+| `Reminders` | Unused since Spec-026 (reminders were removed; the table is kept, not dropped) |
 | `Feedbacks` | User-submitted feedback entries |
 
 ---

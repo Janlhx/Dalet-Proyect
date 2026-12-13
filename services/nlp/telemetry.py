@@ -176,7 +176,7 @@ class TelemetryMixin:
             },
             "groq": {
                 "model": (os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b").strip(),
-                "fallback_model": (os.getenv("GROQ_MODEL_FALLBACK") or "llama-3.1-8b-instant").strip(),
+                "fallback_model": (os.getenv("GROQ_MODEL_FALLBACK") or "openai/gpt-oss-20b").strip(),
                 "healthy": self._is_groq_healthy(),
                 "cooldown_remaining": max(0, int(self._groq_cooldown_until - now)),
                 "requests": self.telemetry["groq"]["requests"],

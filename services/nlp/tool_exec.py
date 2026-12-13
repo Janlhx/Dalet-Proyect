@@ -413,7 +413,7 @@ class ToolExecMixin:
 
             import base64
             b64_img = base64.b64encode(resp.content).decode('utf-8')
-            gem_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={self.gemini_api_key}"
+            gem_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
             payload = {
                 "contents": [{
                     "parts": [
@@ -424,11 +424,11 @@ class ToolExecMixin:
                 "generationConfig": {"temperature": 0.2, "maxOutputTokens": 100}
             }
 
-            res = await self._http_client.post(gem_url, json=payload, timeout=8.0)
+            res = await self._http_client.post(gem_url, headers={"x-goog-api-key": self.gemini_api_key}, json=payload, timeout=8.0)
             if res.status_code == 404 and model_name != "gemini-3.8-flash":
                 model_name = "gemini-3.8-flash"
-                gem_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={self.gemini_api_key}"
-                res = await self._http_client.post(gem_url, json=payload, timeout=8.0)
+                gem_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+                res = await self._http_client.post(gem_url, headers={"x-goog-api-key": self.gemini_api_key}, json=payload, timeout=8.0)
             if res.status_code == 200:
                 cand = res.json().get("candidates", [])
                 if cand:

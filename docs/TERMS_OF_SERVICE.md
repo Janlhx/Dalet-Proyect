@@ -10,7 +10,7 @@ Welcome to **Dalet** ( the Bot, the App, we, us). By inviting, accessing, or usi
 Dalet is an interactive Discord application providing:
 - **osu! Integration**: Profile tracking, skill breakdown analytics, top scores, and global/server ranking powered by the public osu! (Bancho) API.
 - **AI Conversational Features**: Casual and analytical text responses powered by language models.
-- **Server Utilities & Productivity**: Reminders, server and user statistics, message summaries, and moderation utilities.
+- **Server Utilities & Productivity**: Server and user statistics, message summaries, and light moderation utilities.
 
 ---
 

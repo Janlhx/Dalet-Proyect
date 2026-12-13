@@ -4,6 +4,7 @@ import discord
 from discord.ext import commands
 
 from ui.atoms import DaletAtoms
+from ui.locales import t
 from handlers.dalet_nlpchat import (
     BASE_RESPONSE_RATE, COOLDOWN_TIME,
     MIN_MESSAGES_BETWEEN_REPLIES, MAX_MESSAGES_WINDOW
@@ -208,45 +209,56 @@ class AIConfigCommands(commands.Cog, name="Configuración de IA"):
             logger.error(f"Error in proactive_debug: {e}")
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} Error al obtener información de debug: {e}")
 
+    async def _server_lang(self, ctx) -> str:
+        try:
+            return await self.bot.admin_repo.get_server_language(ctx.guild.id)
+        except Exception:
+            return "en"
+
+    async def _set_reply_mode(self, ctx, mode: str):
+        lang = await self._server_lang(ctx)
+        try:
+            await self.repo.set_server_reply_mode(ctx.guild.id, ctx.guild.name, mode)
+            await ctx.send(t("admin.reply_mode_set", lang, mode=t(f"admin.reply_mode_{mode}", lang)))
+        except Exception as e:
+            logger.error(f"Error in reactive {mode}: {e}", exc_info=e)
+            await ctx.send(f"{DaletAtoms.GLYPH_CROSS} Error")
+
     @commands.group(name="reactive", invoke_without_command=True)
     @commands.has_permissions(administrator=True)
     async def reactive(self, ctx):
-        """[ADMIN] Controla si Dalet responde cuando la mencionan en conversaciones."""
-        await ctx.send(f"{DaletAtoms.GLYPH_POINTER} Usa `d.reactive on/off/status` para controlar el modo reactivo.")
+        """[ADMIN] Cuándo responde Dalet en el servidor: all, mention u off (Spec-026)."""
+        await ctx.send(t("admin.reply_mode_usage", await self._server_lang(ctx)))
 
-    @reactive.command(name="on")
+    @reactive.command(name="all", aliases=["on"])
     @commands.has_permissions(administrator=True)
-    async def reactive_on(self, ctx):
-        """Activa la respuesta de Dalet a su nombre."""
-        try:
-            await self.repo.set_server_reactive(ctx.guild.id, ctx.guild.name, True)
-            await ctx.send(f"{DaletAtoms.GLYPH_CHECK} Modo Reactivo **Activado**. Dalet responderá cuando la llamen.")
-        except Exception as e:
-            logger.error(f"Error in reactive_on: {e}")
-            await ctx.send(f"{DaletAtoms.GLYPH_CROSS} Error al activar el modo reactivo.")
+    async def reactive_all(self, ctx):
+        """Responde a @, a respuestas y cuando la llaman por su nombre."""
+        await self._set_reply_mode(ctx, "all")
+
+    @reactive.command(name="mention", aliases=["mentions", "mencion"])
+    @commands.has_permissions(administrator=True)
+    async def reactive_mention(self, ctx):
+        """Solo responde a @Dalet o a respuestas a sus mensajes."""
+        await self._set_reply_mode(ctx, "mention")
 
     @reactive.command(name="off")
     @commands.has_permissions(administrator=True)
     async def reactive_off(self, ctx):
-        """Desactiva la respuesta de Dalet a su nombre."""
-        try:
-            await self.repo.set_server_reactive(ctx.guild.id, ctx.guild.name, False)
-            await ctx.send(f"{DaletAtoms.GLYPH_CHECK} Modo Reactivo **Desactivado**.")
-        except Exception as e:
-            logger.error(f"Error in reactive_off: {e}")
-            await ctx.send(f"{DaletAtoms.GLYPH_CROSS} Error al desactivar el modo reactivo.")
+        """No responde por nombre ni por mención."""
+        await self._set_reply_mode(ctx, "off")
 
     @reactive.command(name="status")
     @commands.has_permissions(administrator=True)
     async def reactive_status(self, ctx):
-        """Muestra si el modo reactivo está activado o desactivado."""
+        """Muestra el modo de respuesta actual."""
+        lang = await self._server_lang(ctx)
         try:
-            is_on = await self.repo.is_server_reactive(ctx.guild.id)
-            status = f"{DaletAtoms.GLYPH_CHECK} **Activado**" if is_on else f"{DaletAtoms.GLYPH_CROSS} **Desactivado**"
-            await ctx.send(f"{DaletAtoms.GLYPH_POINTER} El modo reactivo está {status}.")
+            mode = await self.repo.get_server_reply_mode(ctx.guild.id)
+            await ctx.send(t("admin.reply_mode_status", lang, mode=t(f"admin.reply_mode_{mode}", lang)))
         except Exception as e:
-            logger.error(f"Error in reactive_status: {e}")
-            await ctx.send(f"{DaletAtoms.GLYPH_CROSS} Error al consultar el estado.")
+            logger.error(f"Error in reactive_status: {e}", exc_info=e)
+            await ctx.send(f"{DaletAtoms.GLYPH_CROSS} Error")
 
 async def setup(bot):
     await bot.add_cog(AIConfigCommands(bot))

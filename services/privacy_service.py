@@ -127,14 +127,12 @@ class PrivacyService(BaseRepository):
         insights = await self.fetch_one("SELECT COUNT(*) FROM PersonaInsights WHERE UserID = ?", uid)
         osu = await self.fetch_one("SELECT COUNT(*) FROM OsuServerLinks WHERE UserID = ?", uid)
         osu_main = await self.fetch_one("SELECT COUNT(*) FROM OsuAccounts WHERE UserID = ?", uid)
-        reminders = await self.fetch_one("SELECT COUNT(*) FROM Reminders WHERE CreatedBy = ?", uid)
         return {
             "messages": _count(msgs),
             "memories": _count(mems),
             "has_persona": persona is not None,
             "insights": _count(insights),
             "osu_linked": (_count(osu) + _count(osu_main)) > 0,
-            "reminders": _count(reminders),
             "opted_out": await self.is_opted_out(uid),
             "retention_hours": self.retention_hours,
         }

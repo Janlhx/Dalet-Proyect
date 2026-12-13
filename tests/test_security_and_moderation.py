@@ -5,11 +5,10 @@ Valida:
   2. Sanitización anti Prompt-Injection y limpieza de salida en `NLPService`.
   3. Autenticación constant-time y cabeceras HTTP de seguridad OWASP en `dalet_main.py`.
   4. Endurecimiento de consultas en `DashboardService` (allowlist + límites de entrada).
-  5. Reglas de moderación determinística, anti-flood y caché SHA-256 en `ModerationService`.
+  5. Reglas de moderación determinística, anti-flood y política sin ban en `ModerationService`.
   6. Guardia de comandos destructivos en `tools/dalet_hook_guard.py`.
 """
 
-import hashlib
 import json
 import os
 import subprocess
@@ -19,7 +18,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from services.nlp_service import NLPService, is_safe_public_url
-from services.moderation_service import ModerationResult, ModerationService
+from services.moderation_service import ModerationService
 from services.dashboard_service import DashboardService
 import dalet_main
 
@@ -185,14 +184,12 @@ class TestDashboardQueryHardening:
 
 
 # ==============================================================================
-# 5. MODERACIÓN DETERMINÍSTICA, ANTI-FLOOD Y CACHÉ SHA-256 (services/moderation_service.py)
+# 5. MODERACIÓN DETERMINÍSTICA, ANTI-FLOOD Y POLÍTICA SIN BAN (services/moderation_service.py)
 # ==============================================================================
 
 class TestModerationServiceSecurity:
     def _build_service(self):
-        nlp_mock = MagicMock()
-        nlp_mock.gemini_api_key = "fake-key-for-test"
-        return ModerationService(nlp_service=nlp_mock, admin_repo=None)
+        return ModerationService()
 
     def test_scan_text_blocks_scams_adult_and_csam(self):
         mod = self._build_service()
@@ -238,34 +235,24 @@ class TestModerationServiceSecurity:
         assert mod.track_flag(user_id=303, channel_id=10) is False
         assert mod.track_flag(user_id=303, channel_id=20) is True
 
-    @pytest.mark.asyncio
-    async def test_scan_image_uses_sha256_blacklist_cache_without_calling_gemini(self):
+    def test_moderation_never_bans_and_has_no_vision(self):
+        """Spec-026: sin ban (configs antiguas se tratan como timeout) y sin escaneo de imágenes."""
+        from handlers.dalet_moderation import _effective_action
+        import services.moderation_service as ms_module
+
+        legacy_ban = {"action": "ban", "auto_ban_on_illegal": True}
+        for severity in ("adult", "illegal", "flood"):
+            assert _effective_action(legacy_ban, severity, False) == "timeout"
+        assert _effective_action({"action": "notify", "auto_ban_on_illegal": True}, "illegal", False) == "timeout"
+        assert _effective_action({"action": "notify"}, "adult", False) == "notify"
+        assert _effective_action({"action": "notify"}, "adult", True) == "timeout"
+        assert _effective_action({"action": "notify"}, "flood", False) == "timeout"
+
         mod = self._build_service()
-        fake_bytes = b"known-bad-image-bytes"
-        sha = hashlib.sha256(fake_bytes).hexdigest()
-        mod._blacklist_cache[sha] = ModerationResult(
-            flagged=True,
-            severity="adult",
-            confidence=1.0,
-            reason="cached_hash",
-            method="image_hash_blacklist",
-        )
-
-        mock_resp = MagicMock()
-        mock_resp.status_code = 200
-        mock_resp.content = fake_bytes
-        mock_resp.headers = {"Content-Type": "image/png"}
-
-        mock_client = AsyncMock()
-        mock_client.get = AsyncMock(return_value=mock_resp)
-        mod._nlp._http_client = mock_client
-
-        result = await mod._scan_image("https://cdn.discordapp.com/attachments/1/2/test.png")
-        assert result.flagged is True
-        assert result.method == "image_hash_blacklist"
-        # Solo 1 llamada GET para descargar la imagen; 0 llamadas POST a Gemini
-        assert mock_client.get.await_count == 1
-        assert mock_client.post.await_count == 0
+        assert not hasattr(mod, "_scan_image")
+        assert not hasattr(ModerationService, "prewarm_blacklist")
+        source = open(ms_module.__file__, encoding="utf-8").read()
+        assert "generativelanguage" not in source
 
 
 # ==============================================================================
@@ -350,40 +337,6 @@ class TestSpec006LegacyCleanupAndGlyphs:
             assert not emoji_re.search(token), f"Token UI con emoji inesperado: {token!r}"
 
     @pytest.mark.asyncio
-    async def test_say_commands_disable_all_mentions(self):
-        import discord
-        from handlers.dalet_commands_handlers import CommandsHandler
-        from handlers.dalet_slash_commands import SlashCommands
-
-        bot = MagicMock()
-        bot.user_repo = MagicMock()
-        bot.admin_repo = MagicMock()
-        bot.admin_repo.resolve_language = AsyncMock(return_value="es")
-
-        general = CommandsHandler(bot)
-        ctx = MagicMock()
-        ctx.send = AsyncMock()
-
-        await general.say.callback(general, ctx, mensaje="@everyone hola <@&123456>")
-        ctx.send.assert_awaited_once()
-        _, kwargs = ctx.send.call_args
-        am = kwargs.get("allowed_mentions")
-        assert isinstance(am, discord.AllowedMentions)
-        assert am.everyone is False and am.users is False and am.roles is False
-
-        slash_cog = SlashCommands(bot)
-        interaction = MagicMock()
-        interaction.response = MagicMock()
-        interaction.response.send_message = AsyncMock()
-
-        await slash_cog.slash_say.callback(slash_cog, interaction, message="@here test")
-        interaction.response.send_message.assert_awaited_once()
-        _, s_kwargs = interaction.response.send_message.call_args
-        s_am = s_kwargs.get("allowed_mentions")
-        assert isinstance(s_am, discord.AllowedMentions)
-        assert s_am.everyone is False and s_am.users is False and s_am.roles is False
-
-    @pytest.mark.asyncio
     async def test_legacy_command_cleanup_and_parity(self):
         import discord
         from discord.ext import commands
@@ -412,10 +365,11 @@ class TestSpec006LegacyCleanupAndGlyphs:
         assert ping_cmd is not None
         assert bot.get_command("ms") is ping_cmd
 
-        # Paridad /say y /channelstatus
+        # /channelstatus sigue; /say y d.say se retiraron en Spec-026
         slash_names = {c.name for c in bot.tree.get_commands()}
-        assert "say" in slash_names
         assert "channelstatus" in slash_names
+        assert "say" not in slash_names
+        assert bot.get_command("say") is None
 
         # Retiro de comandos legacy obsoletos
         for removed in ("memories", "recuerdos", "mymemories", "chatlog", "ver_resumenes", "resumenes"):
@@ -613,9 +567,7 @@ class TestSpec012SecurityHardening:
     async def test_owner_only_commands_and_ssrf_image_guards(self):
         import discord
         from discord.ext import commands
-        from services.moderation_service import ModerationService
         from services.nlp_service import NLPService
-        from database.repositories.reminder_repository import ReminderRepository
 
         intents = discord.Intents.default()
         bot = commands.Bot(command_prefix="d.", intents=intents)
@@ -631,17 +583,9 @@ class TestSpec012SecurityHardening:
         check_names = [getattr(c, "__qualname__", str(c)) for c in sync_cmd.checks]
         assert any("is_owner" in n for n in check_names), "sync debe exigir is_owner"
 
-        # SSRF en descarga de imágenes (ModerationService y NLPService)
+        # SSRF en descarga de imágenes (NLPService)
         nlp = NLPService(gemini_api_key="fake-key")
         res_nlp = await nlp._get_images_description(["http://169.254.169.254/latest/meta-data/"])
         assert res_nlp == ""
 
-        mod = ModerationService(nlp_service=nlp)
-        res_mod = await mod._scan_image("http://127.0.0.1:8080/internal.png")
-        assert res_mod.reason == "blocked_unsafe_url"
-
-        # Allowlist en ReminderRepository.update_reminder
-        rem_repo = ReminderRepository()
-        with pytest.raises(ValueError):
-            await rem_repo.update_reminder(1, {"UserID = 1; DROP TABLE Reminders --": 999})
 

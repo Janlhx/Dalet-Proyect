@@ -180,6 +180,7 @@ async function fetchTelemetry() {
     renderTokensPerHour(data.tokens_per_hour || []);
     renderServers((data.ai || {}).top_servers_today || []);
     renderUsers((data.ai || {}).top_users_today || []);
+    renderCommands(data.commands || {});
     renderFeed((data.ai || {}).recent_interactions || []);
     renderProviders(data.ai || {});
     renderInteractions((data.ai || {}).recent_interactions || []);
@@ -342,6 +343,31 @@ function renderBudgetTable(bodyId, rows, idKey, emptyText) {
             <td class="num">${compact(r.tokens)}</td>
             <td>${meter}</td>
             <td class="${stateCls}">${state}</td>
+        </tr>`;
+    }).join('');
+}
+
+// Spec-026: comandos más usados en los últimos 7 días (tabla CommandUsage)
+function renderCommands(info) {
+    const body = $('commands-body');
+    const rows = info.top || [];
+    const total = info.total || 0;
+    setText('commands-summary', total
+        ? `${fmt(total)} commands run, ${fmt(info.failed || 0)} failed`
+        : 'slash (/) and prefix (d.) counted separately');
+    if (!rows.length) {
+        body.innerHTML = '<tr class="empty-row"><td colspan="5">No commands recorded in the last 7 days.</td></tr>';
+        return;
+    }
+    body.innerHTML = rows.map((r) => {
+        const pct = total ? (r.uses / total) * 100 : 0;
+        const failCls = r.failed ? 't-degraded' : 'muted';
+        return `<tr>
+            <td class="mono">${esc(r.name)}</td>
+            <td class="num">${fmt(r.uses)}</td>
+            <td class="num">${fmt(r.users || 0)}</td>
+            <td class="num ${failCls}">${fmt(r.failed || 0)}</td>
+            <td><div class="meter"><div class="meter-track"><div class="meter-fill" style="width:${Math.min(100, pct).toFixed(1)}%"></div></div><span class="meter-label">${Math.round(pct)}%</span></div></td>
         </tr>`;
     }).join('');
 }
