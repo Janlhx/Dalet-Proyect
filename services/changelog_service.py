@@ -19,6 +19,12 @@ class ChangelogService:
     REPO_URL = "https://github.com/Janlhx/Dalet-Proyect"
 
     _FALLBACK_COMMITS = [
+        ("spec-020", "refactor(nlp): split nlp_service.py into the services/nlp/ package with no behavior change (Spec-020)", "✦"),
+        ("spec-019", "feat(privacy): add /privacy me|forget|optout|optin|server, message retention, and opt-out aware memory (Spec-019)", "✦"),
+        ("spec-018", "feat(ops): add Discord webhook error alerts, slash command error handler, and resilient background tasks (Spec-018)", "✦"),
+        ("spec-017", "feat(ai): add per-server and per-user daily AI token budgets and per-channel reply limits (Spec-017)", "✦"),
+        ("spec-016", "feat(osu): add shared per-user osu! cooldowns, a shared HTTP client, global rate limiter, and Retry-After handling (Spec-016)", "✦"),
+        ("spec-015", "chore(release): pin dependencies, add DALET_ENV=dev test bot mode, and dev requirements for CI (Spec-015)", "✦"),
         ("HEAD", "feat(osu): add modern skill-based beatmap recommender (/recommend, d.rec) and lite chat tool (Spec-014)", "✦"),
         ("e4aa027", "feat(osu,ux): support osu!lazer rate change (clock_rate) in rosu-pp, enrich /op & AI profile stats, and clarify /progress (Spec-013)", "✦"),
         ("d02501f", "security: remove d.restart, d.reload, d.dbstats and restrict d.sync to bot owner", "✦"),

@@ -1,6 +1,6 @@
 ﻿# Privacy Policy — Dalet Bot
 
-**Last Updated:** September 2026
+**Last Updated:** December 2026
 
 This Privacy Policy explains how **Dalet** ( the Bot, we, us) collects, uses, stores, and protects user information when you interact with the Bot on Discord.
 
@@ -19,8 +19,10 @@ To provide core functionality, Dalet collects and processes minimal data:
    - We query public statistics (PP, rank, accuracy, best scores) directly from the official public osu! API (Bancho).
 
 3. **Message Context (AI Interactions)**:
-   - When you explicitly mention @Dalet or use conversational commands, the content of your message and immediately relevant chat history are processed in real-time to generate a contextual response.
-   - Chat logs stored in server history are only retained for server lore / summary features if configured by the server.
+   - Dalet keeps a short local log of recent messages in servers where she is present (default 30 days, then deleted automatically) so she can follow the conversation, write `/resumir` summaries, and answer `/lore` searches. Messages that start with a bot command prefix are not logged.
+   - When you talk with Dalet, she may save short **memories** about you (for example, your name or things you told her) and a **personality profile** that helps her reply in a consistent way. She may also save **style lessons** drawn from a conversation to improve her replies.
+   - When you mention @Dalet or use AI commands, your message and relevant chat history are sent in real time to an AI provider to generate the reply.
+   - You can turn all of this off for yourself with `/privacy optout`, and server admins can turn it off for their whole server with `/privacy server`.
 
 ---
 
@@ -52,8 +54,13 @@ Dalet integrates with reputable external APIs to fulfill specific features:
 
 ### 5. Data Retention & Deletion (Right to be Forgotten)
 You have full control over your data:
-- **Unlinking osu! Account**: You can unlink your account at any time using /link or by contacting us.
-- **Complete Data Erasure**: If you wish to permanently delete all data associated with your Discord User ID (reminders, links, logs), please contact the developer via Discord or GitHub. All records will be deleted promptly within 48 hours.
+- **See your data**: `/privacy me` (or `d.privacy`) shows what Dalet stores about you.
+- **Delete your data**: `/privacy forget` (or `d.forget`) immediately deletes your logged messages, memories, personality profile and style lessons. You can also choose to unlink your osu! account at the same time.
+- **Stop collection**: `/privacy optout` stops message logging and memory for you in every server. `/privacy optin` turns it back on.
+- **Server-wide**: admins with *Manage Server* can disable message logging and AI memory for their server with `/privacy server`.
+- **Unlinking osu! Account**: `/unlink` at any time.
+- **Retention**: logged messages are deleted automatically after 30 days.
+- **Anything else**: contact the developer via Discord or GitHub and all records tied to your Discord User ID will be deleted within 48 hours.
 
 ---
 

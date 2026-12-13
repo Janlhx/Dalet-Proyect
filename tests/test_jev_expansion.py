@@ -40,7 +40,7 @@ class TestJevExpansion(unittest.IsolatedAsyncioTestCase):
         self.assertIn("reading_chill", BEATMAP_VIBE_KEYWORDS)
         self.assertIn("warmup", BEATMAP_VIBE_KEYWORDS)
 
-    @patch("services.nlp_service.AsyncTypeSafeClient")
+    @patch("services.nlp.routing.AsyncTypeSafeClient")
     async def test_classify_with_jev_returns_five_keys(self, mock_client_cls):
         """Valida que _classify_with_jev retorne las 5 dimensiones tipadas."""
         mock_instance = AsyncMock()

@@ -48,6 +48,28 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         except Exception:
             return "en"
 
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        """Spec-016: cooldown por usuario en comandos de osu! (compartido con los comandos d.)."""
+        from services.ai_budget import set_ai_scope
+        set_ai_scope(interaction.guild_id, interaction.user.id, interaction.channel_id)  # Spec-017
+        from services.cooldowns import osu_cooldowns, SLASH_COMMAND_BUCKETS
+        cmd = interaction.command
+        bucket = SLASH_COMMAND_BUCKETS.get(cmd.name if cmd else "")
+        if not bucket:
+            return True
+        remaining = osu_cooldowns.hit(interaction.user.id, bucket)
+        if remaining <= 0:
+            return True
+        try:
+            from ui.locales import t
+            lang = await self._resolve_lang(interaction)
+            await interaction.response.send_message(
+                t("osu.cooldown", lang, seconds=max(1, int(remaining + 0.99))), ephemeral=True
+            )
+        except Exception:
+            pass
+        return False
+
     def _check_cooldown(self, key: str, duration_sec: float) -> float | None:
         """Devuelve los segundos restantes si la acción está en cooldown, o None si puede proceder."""
         now = time.time()

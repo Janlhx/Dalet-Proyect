@@ -28,6 +28,25 @@ class TursoClient:
         if time.time() < cls._retry_after:
             return None
 
+        # Spec-015: en DALET_ENV=dev no se toca la BD de producción. En su lugar, los repositorios
+        # usan un archivo SQLite local (dalet_dev.db) con el mismo esquema, para que memoria,
+        # vínculos de osu!, privacidad, etc. funcionen igual que en producción.
+        import config
+        if not config.turso_enabled():
+            try:
+                from libsql_client.sqlite3_utils import Sqlite3Client
+                path = config.dev_db_path()
+                _init_dev_schema(path)
+                cls._client = Sqlite3Client(path)
+                cls._db_available = True
+                logger.info(f"[DEV] Turso desactivado: usando base local {path}")
+            except Exception as e:
+                cls._client = None
+                cls._db_available = False
+                cls._retry_after = time.time() + 3600
+                logger.error(f"[DEV] No se pudo abrir la base local de desarrollo: {e}")
+            return cls._client
+
         # Obtener variables de entorno (soporta varios nombres comunes)
         turso_url = (
             os.getenv("TURSO_URL") or 
@@ -105,6 +124,27 @@ class TursoClient:
             cls._client = None
             cls._db_available = False
             logger.info("Turso client closed.")
+
+def _init_dev_schema(path: str) -> None:
+    """Crea en la base local de desarrollo las tablas que en producción viven en Turso."""
+    import glob
+    import sqlite3
+    base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    conn = sqlite3.connect(path, timeout=10)
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        for script in sorted(glob.glob(os.path.join(base, "sql", "turso", "*.sql"))):
+            with open(script, "r", encoding="utf-8") as f:
+                for stmt in f.read().split(";"):
+                    if stmt.strip():
+                        try:
+                            conn.execute(stmt)
+                        except sqlite3.Error:
+                            pass
+        conn.commit()
+    finally:
+        conn.close()
+
 
 async def get_db():
     """Devuelve el cliente. Puede devolver None si la BD no está disponible."""

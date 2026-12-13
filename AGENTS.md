@@ -3,10 +3,11 @@
 Bienvenido al repositorio de **Dalet v4**. Cualquier agente principal o subagente que opere en este workspace debe respetar la arquitectura y reglas definidas aquí.
 
 ## 1. Arquitectura Cloud & Cognitiva (Dalet v4)
-- **Compute & Gateway (`bot.py`):** Contenedor unificado (Koyeb / Docker) que ejecuta el cliente WebSocket de Discord (`discord.py`) + servidor HTTP de telemetría (`DashboardService`).
-- **Dual-Engine Persistence (`database/turso_client.py` + `database/connection.py`):**
-  - Sincronización en la nube vía **Turso (libSQL HTTPS)** con fallback local inmediato a **SQLite WAL** (`dalet_memory.db`) y caché en memoria `TTLCache` (`O(1)`).
-- **Cerebro Multi-LLM & Enrutamiento (`services/nlp_service.py`):**
+- **Compute & Gateway (`dalet_main.py`):** Proceso único en Render que ejecuta el cliente WebSocket de Discord (`discord.py`) + servidor HTTP Flask de telemetría (`DashboardService`). Entorno (`prod`/`dev`) en `config.py`.
+- **Dual-Engine Persistence (`database/turso_client.py` + `database/sqlite_manager.py` + `database/repositories/`):**
+  - Datos persistentes en **Turso (libSQL HTTPS)**; mensajes recientes y telemetría en **SQLite WAL** local (`dalet_local.db`, `dalet_dev.db` en dev) y caché en memoria `TTLCache` (`O(1)`).
+- **Cerebro Multi-LLM & Enrutamiento (`services/nlp/`, ver abajo; `services/nlp_service.py` es solo un shim de compatibilidad):**
+  - `service.py` (orquestador `NLPService`), `routing.py` (salud, Jev, selección), `providers/` (DeepSeek, Gemini, Groq, OpenRouter), `tool_exec.py`, `tools.py`, `prompts.py`, `prompting.py`, `text.py`, `telemetry.py`, `safety.py` (anti-SSRF).
   - **TypeSafe Jev (`System One`):** Clasificación rápida de intención y puerta proactiva (`$0` / baja latencia).
   - **Gemini 3.8 Flash / 2.5 Flash + Groq (Llama 3.3 70B):** Generación conversacional con *Tool Calling* autónomo y rotación automática ante errores `429`.
 - **Pirámide Semántica `L0–L3` + Auto-Entrenamiento (`services/memory_service.py`):**
@@ -21,7 +22,16 @@ Bienvenido al repositorio de **Dalet v4**. Cualquier agente principal o subagent
    - Prohibido usar emojis coloridos en Embeds, botones o respuestas de comandos. Usa exclusivamente glifos tipográficos de `ui/atoms.py`: `✦`, `▸`, `▫`, `│`, `★`, `✓`, `✕`.
 2. **Paridad de Comandos (`Slash /` + `Prefijo d.`):**
    - Todo cambio en `handlers/dalet_slash_commands.py` debe reflejarse en `handlers/dalet_osucommands.py` (`d.top`, `d.rb`, `d.recent`, `d.rs`, `d.rp`, `d.op`).
-3. **Sincronización Continua VibeWise (`.agents/rules/vibewise.md`):**
+3. **Flujo de entrega (Spec-015):**
+   - Rama por spec (`spec-0NN-nombre`), `pytest tests/ -v` en verde y prueba en el bot dev (`DALET_ENV=dev`, prefijo `dd.`) antes de mergear a `main`. Render despliega desde `main`.
+   - Dependencias siempre fijadas con `==` en `requirements.txt`; herramientas de test en `requirements-dev.txt`.
+   - Specs en `docs/specs/`.
+4. **Protecciones de escala (Spec-016..019):**
+   - Comandos de osu! nuevos: registrar su bucket en `services/cooldowns.py` (slash y prefijo comparten cooldown). Toda llamada a osu! v2 pasa por `OsuService._request` (cliente compartido, limitador, `Retry-After`).
+   - Toda generación de IA pasa por `NLPService.generate_reply`, que aplica el presupuesto de `services/ai_budget.py`; el scope (servidor/usuario/canal) se fija en `before_invoke`, `interaction_check` o `on_message`.
+   - Errores: usar `logger.error(..., exc_info=...)`; `services/alerts.py` los envía a `ALERT_WEBHOOK_URL`.
+   - Cualquier dato nuevo por usuario debe respetar `privacy.can_store()` y borrarse en `PrivacyService.forget_user()` (`services/privacy_service.py`).
+5. **Sincronización Continua VibeWise (`.agents/rules/vibewise.md`):**
    - Mantén sincronizados `handlers/dalet_helpcommands_handlers.py`, `services/changelog_service.py`, `README.md`, `README_ES.md` y el grafo `graphify-out/` (`graphify update .`).
 
 ## 3. Ecosistema Agéntico Local (`.agents/`)

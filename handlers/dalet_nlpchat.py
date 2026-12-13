@@ -15,6 +15,7 @@ except ImportError:
 
 import discord
 from discord.ext import commands
+import config
 
 logger = logging.getLogger("dalet.handlers.nlp")
 
@@ -46,6 +47,7 @@ class DaletNLPChat(commands.Cog):
         self.recent_user_messages: TTLCache = TTLCache(maxsize=5000, ttl=300)
         self.proactive_channels: TTLCache = TTLCache(maxsize=2000, ttl=7200)
         self.reaction_cooldowns: TTLCache = TTLCache(maxsize=2000, ttl=3600)
+        self._cooldown_notified: TTLCache = TTLCache(maxsize=5000, ttl=3600)  # avisos de cooldown ya enviados
 
     async def cog_load(self):
         try:
@@ -75,6 +77,7 @@ class DaletNLPChat(commands.Cog):
             return False
 
         if g_tokens < 1.0:
+            self._last_wait = ("busy", (1.0 - g_tokens) * 2.0)
             logger.warning(f"Rate limit de Servidor excedido para {guild_id} (Tokens: {g_tokens:.2f})")
             return False
 
@@ -85,6 +88,7 @@ class DaletNLPChat(commands.Cog):
         self.channel_ratelimits[channel_id] = (c_tokens, now)
 
         if c_tokens < 1.0:
+            self._last_wait = ("busy", (1.0 - c_tokens) * 3.0)
             logger.warning(
                 f"Rate limit excedido para canal {channel_id} (Tokens: {c_tokens:.2f})"
             )
@@ -97,6 +101,7 @@ class DaletNLPChat(commands.Cog):
         self.user_ratelimits[user_id] = (u_tokens, now)
 
         if u_tokens < 1.0:
+            self._last_wait = ("user", (1.0 - u_tokens) * 5.0)
             logger.warning(
                 f"Rate limit excedido para usuario {user_id} (Tokens: {u_tokens:.2f})"
             )
@@ -134,6 +139,39 @@ class DaletNLPChat(commands.Cog):
 
         self.reactive_sessions[key] = {"count": 1, "cooldown_until": 0}
         return "ok"
+
+    async def _notify_cooldown(self, message: discord.Message, kind: str, seconds: float):
+        """
+        Avisa al usuario de que Dalet está en cooldown con él, una sola vez por ventana de cooldown.
+        Discord solo permite mensajes efímeros en interacciones (slash), así que en el chat se usa
+        una respuesta corta que se borra sola a los 10 segundos.
+        """
+        now = time.time()
+        key = (message.guild.id if message.guild else 0, message.author.id)
+        if now < self._cooldown_notified.get(key, 0.0):
+            return
+        self._cooldown_notified[key] = now + max(seconds, 10.0)
+        try:
+            from ui.locales import t
+            try:
+                lang = await self.bot.admin_repo.resolve_language(
+                    message.author.id, message.guild.id if message.guild else None, default="en"
+                )
+            except Exception:
+                lang = "en"
+            secs = max(1, int(seconds + 0.99))
+            wait = f"{secs // 60} min" if secs >= 120 else f"{secs}s"
+            await message.reply(
+                t(f"chat.cooldown_{kind}", lang, wait=wait),
+                mention_author=False,
+                delete_after=10,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+        except discord.HTTPException as e:
+            if e.status == 429:
+                await self._handle_429(e, "cooldown_notice")
+        except Exception as e:
+            logger.debug(f"No se pudo avisar del cooldown: {e}")
 
     async def _handle_429(self, exception, source="unknown"):
         """Centraliza el manejo de errores 429 con backoff exponencial."""
@@ -233,7 +271,19 @@ class DaletNLPChat(commands.Cog):
         if message.author.bot or not message.guild:
             return
 
+        # Spec-017/019: fijar el contexto (servidor/usuario/canal) para presupuesto de IA y privacidad
+        from services.ai_budget import set_ai_scope
+        set_ai_scope(message.guild.id, message.author.id, message.channel.id)
+
         content_lower = message.content.lower().strip()
+
+        # Spec-023: las frases secretas las responde el cog de easter eggs; no contestar dos veces
+        try:
+            from handlers.dalet_eastereggs import match_keyword
+            if match_keyword(message.content):
+                return
+        except Exception:
+            pass
 
         # Respuesta prioritaria de estado de conexión
         if content_lower in ("dalet on", "dalet, on", "dale on"):
@@ -246,7 +296,7 @@ class DaletNLPChat(commands.Cog):
 
         # Ignorar comandos del bot y prefijos comunes de otros bots
         if message.content.startswith(
-            ("d.", "D.", "!", "/", ".", "?", "$", ">", "-", "+")
+            (*config.ALL_BOT_PREFIXES, "!", "/", ".", "?", "$", ">", "-", "+")
         ):
             return
 
@@ -258,11 +308,13 @@ class DaletNLPChat(commands.Cog):
         memory_triggers = ("recuerda que", "remember that", "mi nombre es", "my name is")
         if any(trig in content_lower for trig in memory_triggers):
             try:
-                await self.bot.memory_service.add_memory(
+                saved = await self.bot.memory_service.add_memory(
                     message.author.id, str(message.author.display_name), message.content
                 )
                 try:
-                    await message.add_reaction("✅")
+                    # Solo confirmar si de verdad se guardó (BD disponible y sin opt-out)
+                    if saved is not None:
+                        await message.add_reaction("✅")
                 except discord.HTTPException as e:
                     if e.status == 429:
                         await self._handle_429(e, "reaction")
@@ -306,10 +358,14 @@ class DaletNLPChat(commands.Cog):
 
                 # Verificar sesión reactive (anti-spam básico)
                 if self._check_reactive_session(message.guild.id, message.author.id) == "blocked":
+                    session = self.reactive_sessions.get((message.guild.id, message.author.id)) or {}
+                    await self._notify_cooldown(message, "session", session.get("cooldown_until", 0) - time.time())
                     return
 
                 # Aplicar Rate Limit a menciones
                 if not self._check_rate_limit(message.guild.id, message.channel.id, message.author.id, priority="mention"):
+                    kind, wait = getattr(self, "_last_wait", ("user", 5.0))
+                    await self._notify_cooldown(message, kind, wait)
                     return
 
                 # Anti-Spam Debounce: Evitar llamadas idénticas consecutivas del mismo usuario en <10s
@@ -509,6 +565,8 @@ class DaletNLPChat(commands.Cog):
 
             # Obtener contexto de conversación del canal (solo inyectar memorias personales en mención directa)
             server_id = message.guild.id if message.guild else None
+            from services.ai_budget import set_ai_scope
+            set_ai_scope(server_id, message.author.id, message.channel.id)  # Spec-017
             context = await self.bot.memory_service.get_relevant_context(
                 message.channel.id,
                 message.author.id,

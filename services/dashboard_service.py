@@ -133,6 +133,18 @@ class DashboardService:
                 "recent_interactions": []
             }
 
+        # Spec-017: consumo de IA por servidor (hoy, UTC)
+        try:
+            from services.ai_budget import ai_budget
+            names = {g.id: g.name for g in (bot.guilds if bot else [])}
+            top = ai_budget.top_servers(10)
+            for row in top:
+                row["name"] = names.get(int(row["server_id"]), row["server_id"])
+            ai_stats = dict(ai_stats or {})
+            ai_stats["top_servers_today"] = top
+        except Exception:
+            pass
+
         # 3. Database & Memory Telemetry
         turso_online = TursoClient.is_available()
         cache_size = 0
@@ -143,7 +155,10 @@ class DashboardService:
 
         db_stats = {
             "turso_online": turso_online,
-            "turso_status": "ONLINE (libSQL HTTP Pipeline)" if turso_online else "STANDBY (Fallback Activo)",
+            "turso_status": (
+                "DEV LOCAL (dalet_dev.db, Turso sin tocar)" if not __import__("config").turso_enabled()
+                else ("ONLINE (libSQL HTTP Pipeline)" if turso_online else "STANDBY (Fallback Activo)")
+            ),
             "sqlite_status": "OPERATIONAL (WAL Mode)",
             "cache_items": cache_size,
             "log_buffer_size": buffer_size,

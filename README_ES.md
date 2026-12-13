@@ -36,6 +36,7 @@ Dalet combina inteligencia artificial conversacional avanzada con telemetría de
 - **Almacenamiento Híbrido libSQL Cloud + SQLite**: Base de datos sincronizada en la nube mediante Turso (HTTP Pipeline) con réplica de respaldo local SQLite WAL, caché en memoria y vaciado asíncrono por lotes.
 - **Telemetría y Dashboard en Vivo**: Panel web oscuro en tiempo real (Flask + Chart.js) que monitorea el consumo de tokens (Prompt/Completion), latencias por proveedor y estado de disyuntores.
 - **Resúmenes Inteligentes de Canal (`/resumir`)**: Síntesis histórica de hasta 500 mensajes en modo **Serio / Ejecutivo** o **Dalet (Sarcástico)** mediante `/resumir` y `d.summary`.
+- **Protecciones de Producción (Spec-015..019)**: Dependencias fijadas y bot de pruebas separado (`DALET_ENV=dev`, prefijo `dd.`), cooldowns por usuario y limitador global para la API de osu!, presupuesto diario de IA por servidor y por usuario, alertas de errores por webhook de Discord y controles de privacidad (`/privacy`).
 
 ---
 
@@ -160,6 +161,10 @@ Dalet es compatible tanto con comandos de barra diagonal (`/`) de Discord como c
 | `/ping` | Slash / `d.ping`, `d.ms` | Consulta la latencia de respuesta y websocket en milisegundos |
 | `/say <mensaje>` | Slash / `d.say` | Repite un mensaje con todas las menciones deshabilitadas (`@everyone`, roles, usuarios) |
 | `/feedback <mensaje>` | Slash / `d.feedback` | Envía sugerencias, ideas o reportes de fallos de forma privada al creador |
+| `/privacy me` | Slash / `d.privacy` | Muestra qué guarda Dalet sobre ti (mensajes, recuerdos, perfil, vínculo osu!) |
+| `/privacy forget` | Slash / `d.forget` | Borra tus mensajes, recuerdos y perfil de personalidad (con confirmación) |
+| `/privacy optout` / `optin` | Slash / `d.privacy optout` | Detiene (o reactiva) el registro de mensajes y la memoria para ti |
+| `/privacy server <enabled>` | Slash / `d.privacy server on/off` | `Gestionar Servidor` Activa o desactiva el registro de mensajes y la memoria de IA del servidor |
 
 ### Recordatorios
 | Comando | Tipo | Descripción |

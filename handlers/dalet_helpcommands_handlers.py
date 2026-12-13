@@ -65,6 +65,9 @@ SLASH_CATEGORIES_ES = {
             ("/ping",             "Latencia del bot en milisegundos (`d.ping`, `d.ms`)"),
             ("/say",              "Repite un mensaje sin menciones (`d.say`)"),
             ("/feedback",         "Envía sugerencias o bugs en privado a Litxe"),
+            ("/privacy me",       "Ver qué guarda Dalet sobre ti (`d.privacy`)"),
+            ("/privacy forget",   "Borrar tus mensajes, recuerdos y perfil (`d.forget`)"),
+            ("/privacy optout",   "Que Dalet deje de recordarte (`optin` para volver)"),
         ]
     },
     "Recordatorios": {
@@ -106,6 +109,7 @@ SLASH_CATEGORIES_ES = {
             ("/lock",             "`Admin` Bloquear comandos de Dalet en este canal"),
             ("/unlock",           "`Admin` Desbloquear comandos en este canal"),
             ("/channelstatus",    "Ver estado de bloqueo e IA del canal (`d.cs`)"),
+            ("/privacy server",   "`Admin` Activar/desactivar registro de mensajes y memoria de IA"),
         ]
     },
 }
@@ -157,6 +161,9 @@ SLASH_CATEGORIES_EN = {
             ("/ping",             "Bot latency in milliseconds (`d.ping`, `d.ms`)"),
             ("/say",              "Echo a message without mentions (`d.say`)"),
             ("/feedback",         "Send private suggestions or bugs to Litxe"),
+            ("/privacy me",       "See what Dalet stores about you (`d.privacy`)"),
+            ("/privacy forget",   "Delete your messages, memories and profile (`d.forget`)"),
+            ("/privacy optout",   "Stop Dalet from remembering you (`optin` to undo)"),
         ]
     },
     "Reminders": {
@@ -198,6 +205,7 @@ SLASH_CATEGORIES_EN = {
             ("/lock",             "`Admin` Lock Dalet commands in this channel"),
             ("/unlock",           "`Admin` Unlock commands in this channel"),
             ("/channelstatus",    "View lock and AI status for this channel (`d.cs`)"),
+            ("/privacy server",   "`Admin` Turn message logging and AI memory on or off"),
         ]
     },
 }

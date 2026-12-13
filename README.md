@@ -36,6 +36,7 @@ Dalet combines conversational AI with rhythm game telemetry, proactive content s
 - **Hybrid libSQL Cloud + SQLite Storage**: Cloud-synced database via Turso (HTTP Pipeline) with local SQLite WAL fallback, in-memory caching, and asynchronous log batching.
 - **Live Telemetry and Dashboard**: Real-time dark-mode web panel (Flask + Chart.js) tracking Prompt/Completion token burn, provider latencies, and circuit breaker status.
 - **Dual-Tone Channel Digests (`/resumir`)**: Historical conversation synthesis of up to 500 messages in either **Serious / Executive** or **Dalet (Sarcastic)** style via `/resumir` and `d.summary`.
+- **Production Safeguards (Spec-015..019)**: Pinned dependencies and a separate dev bot (`DALET_ENV=dev`, `dd.` prefix), shared per-user cooldowns and a global rate limiter for the osu! API, daily AI token budgets per server and per user, Discord-webhook error alerts, and user privacy controls (`/privacy`).
 
 ---
 
@@ -203,6 +204,10 @@ Dalet supports both native Discord Slash Commands (`/`) and the traditional `d.`
 | `/ping` | Slash / `d.ping`, `d.ms` | Checks bot response and websocket latency in milliseconds |
 | `/say <message>` | Slash / `d.say` | Repeats a message with all user, role, and `@everyone` mentions disabled |
 | `/feedback <message>` | Slash / `d.feedback` | Privately sends feedback, suggestions, or bug reports directly to the developer |
+| `/privacy me` | Slash / `d.privacy` | Shows what Dalet stores about you (messages, memories, profile, osu! link) |
+| `/privacy forget` | Slash / `d.forget` | Deletes your stored messages, memories and personality profile (with confirmation) |
+| `/privacy optout` / `optin` | Slash / `d.privacy optout` | Stops (or resumes) message logging and memory for you |
+| `/privacy server <enabled>` | Slash / `d.privacy server on/off` | `Manage Server` Turns message logging and AI memory on or off for the server |
 
 ### Reminders
 | Command | Type | Description |

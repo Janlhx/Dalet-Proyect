@@ -4,6 +4,7 @@ Maneja: on_ready, on_command_error, on_guild_join.
 """
 import logging
 import discord
+from discord import app_commands
 from discord.ext import commands, tasks
 
 from ui.atoms import DaletAtoms
@@ -28,14 +29,21 @@ class EventsHandler(commands.Cog):
             discord.Activity(type=discord.ActivityType.playing, name="osu! • /compare │ /feedback"),
         ]
         self.rotate_presence.start()
+        # Spec-018: manejador global de errores para slash commands
+        self._old_tree_on_error = bot.tree.on_error
+        bot.tree.on_error = self.on_app_command_error
+        self._health_reported = False
 
     def cog_unload(self):
         self.rotate_presence.cancel()
+        self.bot.tree.on_error = self._old_tree_on_error
 
     @tasks.loop(minutes=4)
     async def rotate_presence(self):
         """Ciclo rotativo de actividades en tiempo real para el perfil de Discord."""
-        await self.bot.wait_until_ready()
+        if not self.bot.is_ready():
+            # Spec-018: no llamar wait_until_ready antes del login (lanzaba RuntimeError y mataba el loop)
+            return
         custom = getattr(self.bot, "custom_status", None)
         if custom:
             try:
@@ -51,6 +59,51 @@ class EventsHandler(commands.Cog):
         except Exception as e:
             logger.debug(f"Error rotating presence: {e}")
 
+    @rotate_presence.error
+    async def _rotate_presence_error(self, error):
+        logger.error(f"Fallo en la tarea rotate_presence: {error}", exc_info=error)
+        if not self.rotate_presence.is_running():
+            self.rotate_presence.restart()
+
+    # -------------------------------------------------------------------------
+    # Spec-018: errores de slash commands
+    # -------------------------------------------------------------------------
+
+    async def on_app_command_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
+        from ui.locales import t
+        lang = "en"
+        try:
+            lang = await self.bot.admin_repo.resolve_language(interaction.user.id, interaction.guild_id, default="en")
+        except Exception:
+            pass
+
+        if isinstance(error, app_commands.MissingPermissions):
+            msg = t("errors.no_permission", lang)
+        elif isinstance(error, app_commands.CommandOnCooldown):
+            msg = t("osu.cooldown", lang, seconds=max(1, int(error.retry_after + 0.99)))
+        elif isinstance(error, app_commands.CheckFailure):
+            # Cooldowns propios (Spec-016) ya respondieron al usuario
+            return
+        else:
+            original = getattr(error, "original", error)
+            if isinstance(original, discord.HTTPException) and original.status == 429:
+                logger.warning(f"Rate limit 429 en slash '{getattr(interaction.command, 'name', '?')}'.")
+                return
+            logger.error(
+                f"Error en slash command '/{getattr(interaction.command, 'qualified_name', '?')}' "
+                f"(guild={interaction.guild_id}, user={interaction.user.id}): {original}",
+                exc_info=original,
+            )
+            msg = t("errors.generic", lang)
+
+        try:
+            if interaction.response.is_done():
+                await interaction.followup.send(msg, ephemeral=True)
+            else:
+                await interaction.response.send_message(msg, ephemeral=True)
+        except Exception:
+            pass
+
     # -------------------------------------------------------------------------
     # on_ready
     # -------------------------------------------------------------------------
@@ -60,7 +113,15 @@ class EventsHandler(commands.Cog):
         """Se ejecuta cuando el bot está listo y conectado."""
         if not self._synced:
             try:
-                synced = await self.bot.tree.sync()
+                import config
+                dev_guild_id = config.get_dev_guild_id() if config.IS_DEV else None
+                if dev_guild_id:
+                    # Spec-015: en dev, registrar comandos solo en el servidor de pruebas (instantáneo)
+                    guild = discord.Object(id=dev_guild_id)
+                    self.bot.tree.copy_global_to(guild=guild)
+                    synced = await self.bot.tree.sync(guild=guild)
+                else:
+                    synced = await self.bot.tree.sync()
                 self._synced = True
                 logger.info(f"Slash commands sincronizados ({len(synced)} comandos registrados).")
             except Exception as e:
@@ -76,6 +137,43 @@ class EventsHandler(commands.Cog):
 
         logger.info(f"Bot conectado como {self.bot.user} (ID: {self.bot.user.id})")
 
+        # Spec-018: resumen de salud al arrancar (una vez por proceso)
+        if not self._health_reported:
+            self._health_reported = True
+            try:
+                from services.alerts import notify
+                notify("Dalet conectada", self._health_summary(), color=0x57F287)
+            except Exception as e:
+                logger.debug(f"No se pudo enviar resumen de salud: {e}")
+
+    def _health_summary(self) -> str:
+        from database.turso_client import TursoClient
+        lines = [f"Servidores: **{len(self.bot.guilds)}**"]
+        nlp = getattr(self.bot, "nlp_service", None)
+        if nlp is not None:
+            checks = {
+                "DeepSeek": getattr(nlp, "_is_deepseek_healthy", lambda: False),
+                "Gemini": getattr(nlp, "_is_gemini_healthy", lambda: False),
+                "Groq": getattr(nlp, "_is_groq_healthy", lambda: False),
+                "OpenRouter": getattr(nlp, "_is_openrouter_healthy", lambda: False),
+            }
+            parts = []
+            for name, fn in checks.items():
+                try:
+                    ok = fn()
+                except Exception:
+                    ok = False
+                parts.append(f"{'✓' if ok else '✕'} {name}")
+            lines.append("IA: " + " │ ".join(parts))
+        import config
+        if not config.turso_enabled():
+            lines.append(f"BD: ✓ SQLite dev local ({config.sqlite_filename()}) · Turso de producción sin tocar")
+        else:
+            lines.append(f"BD: {'✓ Turso' if TursoClient.is_available() else '▫ SQLite local (Turso no disponible)'}")
+        osu = getattr(self.bot, "osu_service", None)
+        lines.append(f"osu!: {'✓ credenciales' if osu and osu.client_id else '✕ sin OSU_CLIENT_ID'}")
+        return "\n".join(lines)
+
     # -------------------------------------------------------------------------
     # on_command_error
     # -------------------------------------------------------------------------
@@ -84,6 +182,13 @@ class EventsHandler(commands.Cog):
     async def on_command_error(self, ctx, error):
         """Manejo global de errores de comandos."""
         if isinstance(error, commands.CommandNotFound):
+            # Spec-023: los comandos secretos (d.ol, ...) los responde el cog de easter eggs
+            try:
+                from handlers.dalet_eastereggs import match_prefixed
+                if match_prefixed(ctx.message.content):
+                    return
+            except Exception:
+                pass
             # No responder a prefijos de otros bots
             if ctx.message.content.startswith(("!", "/", ".")):
                 return
@@ -96,6 +201,10 @@ class EventsHandler(commands.Cog):
 
         elif isinstance(error, (commands.NotOwner, commands.MissingPermissions)):
             await ctx.send("no tienes permisos para hacer eso")
+
+        elif isinstance(error, commands.CheckFailure):
+            # Cooldowns (Spec-016) y canales bloqueados: el check ya avisó al usuario o es silencioso a propósito
+            return
 
         elif isinstance(error, commands.CommandInvokeError):
             original = getattr(error, "original", error)
