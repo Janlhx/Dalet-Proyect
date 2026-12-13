@@ -213,7 +213,13 @@ STRINGS: dict[str, dict[str, str]] = {
         "admin.cs_proactive": "Proactive AI",
         "admin.cs_reactive": "Reactive AI (Mentions)",
         "admin.cs_on": "✓ **ACTIVE**",
-        "admin.cs_off": "▫ **INACTIVE**"
+        "admin.cs_off": "▫ **INACTIVE**",
+        "admin.reply_mode_all": "✓ **ALL** (@, replies and when you call her by name)",
+        "admin.reply_mode_mention": "▸ **MENTION ONLY** (@Dalet or replies to her)",
+        "admin.reply_mode_off": "▫ **OFF**",
+        "admin.reply_mode_set": "✓ Reply mode in this server: {mode}",
+        "admin.reply_mode_status": "▸ Reply mode in this server: {mode}",
+        "admin.reply_mode_usage": "▸ Use `d.reactive all`, `d.reactive mention`, `d.reactive off` or `d.reactive status`."
     },
     "es": {
         # --- osu! cards ---
@@ -418,7 +424,13 @@ STRINGS: dict[str, dict[str, str]] = {
         "admin.cs_proactive": "IA Proactiva",
         "admin.cs_reactive": "IA Reactiva (Menciones)",
         "admin.cs_on": "✓ **ACTIVA**",
-        "admin.cs_off": "▫ **INACTIVA**"
+        "admin.cs_off": "▫ **INACTIVA**",
+        "admin.reply_mode_all": "✓ **TODO** (@, respuestas y cuando la llaman por su nombre)",
+        "admin.reply_mode_mention": "▸ **SOLO MENCIÓN** (@Dalet o respuestas a sus mensajes)",
+        "admin.reply_mode_off": "▫ **APAGADO**",
+        "admin.reply_mode_set": "✓ Modo de respuesta en este servidor: {mode}",
+        "admin.reply_mode_status": "▸ Modo de respuesta en este servidor: {mode}",
+        "admin.reply_mode_usage": "▸ Usa `d.reactive all`, `d.reactive mention`, `d.reactive off` o `d.reactive status`."
     }
 }
 

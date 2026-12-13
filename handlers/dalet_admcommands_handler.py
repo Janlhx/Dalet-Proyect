@@ -129,7 +129,7 @@ class AdminCommands(commands.Cog, name="Comandos para el Administrador del bot")
         try:
             is_locked = await self.bot.admin_repo.is_channel_locked(ctx.channel.id)
             is_proactive = await self.bot.user_repo.is_channel_proactive(ctx.channel.id)
-            is_reactive = await self.bot.user_repo.is_server_reactive(ctx.guild.id)
+            reply_mode = await self.bot.user_repo.get_server_reply_mode(ctx.guild.id)
 
             status_embed = discord.Embed(
                 title=t("admin.cs_title", lang, channel=ctx.channel.name),
@@ -147,7 +147,7 @@ class AdminCommands(commands.Cog, name="Comandos para el Administrador del bot")
             )
             status_embed.add_field(
                 name=t("admin.cs_reactive", lang),
-                value=t("admin.cs_on", lang) if is_reactive else t("admin.cs_off", lang),
+                value=t(f"admin.reply_mode_{reply_mode}", lang),
                 inline=True
             )
             DaletMolecules.add_standard_footer(status_embed, context_text="Dalet")

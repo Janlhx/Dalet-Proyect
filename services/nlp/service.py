@@ -9,6 +9,7 @@ from services.nlp.providers.deepseek import DeepSeekMixin
 from services.nlp.providers.gemini import GeminiMixin
 from services.nlp.providers.groq import GroqMixin
 from services.nlp.providers.openrouter import OpenRouterMixin
+from services.nlp.judge import JudgeMixin
 
 
 class NLPService(
@@ -21,6 +22,7 @@ class NLPService(
     GeminiMixin,
     GroqMixin,
     OpenRouterMixin,
+    JudgeMixin,
 ):
     """
     Servicio de Procesamiento de Lenguaje Natural para Dalet con Smart LLM Load Balancer.

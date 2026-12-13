@@ -1,0 +1,57 @@
+"""Juez corto y barato (Spec-026): preguntas de una letra para decisiones internas.
+
+No es una respuesta de chat, así que no pasa por el prompt de personalidad de
+`generate_reply`, pero sí respeta el presupuesto diario (Spec-017): comprueba
+`ai_budget.check()` antes de llamar y el consumo se registra con
+`_record_telemetry_delta`, igual que cualquier otra generación.
+"""
+from services.nlp._base import *  # noqa: F401,F403
+
+JUDGE_MODELS = {
+    "groq": ("https://api.groq.com/openai/v1/chat/completions", "llama-3.1-8b-instant"),
+    "deepseek": ("https://api.deepseek.com/chat/completions", "deepseek-flash"),
+}
+
+
+class JudgeMixin:
+    async def judge_short(self, prompt: str, max_tokens: int = 3, timeout: float = 3.0) -> str | None:
+        """Devuelve el texto crudo del modelo más barato disponible, o None si no se pudo."""
+        from services.ai_budget import ai_budget
+        if ai_budget.check():
+            return None
+
+        candidates = []
+        if self._is_groq_healthy():
+            candidates.append(("groq", self.groq_api_key, os.getenv("GROQ_JUDGE_MODEL")))
+        if self._is_deepseek_healthy():
+            candidates.append(("deepseek", self.deepseek_api_key, os.getenv("DEEPSEEK_MODEL")))
+
+        for provider, key, model_override in candidates:
+            url, default_model = JUDGE_MODELS[provider]
+            payload = {
+                "model": (model_override or default_model).strip(),
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0,
+                "max_tokens": max_tokens,
+            }
+            try:
+                response = await self._http_client.post(
+                    url, headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                    json=payload, timeout=timeout,
+                )
+                if response.status_code != 200:
+                    logger.debug(f"Juez {provider} HTTP {response.status_code}")
+                    continue
+                result = response.json()
+                text = (result["choices"][0]["message"]["content"] or "").strip()
+                usage = result.get("usage", {})
+                p_tokens = usage.get("prompt_tokens") or len(prompt) // 4
+                c_tokens = usage.get("completion_tokens") or 1
+                self.telemetry[provider]["requests"] += 1
+                self.telemetry[provider]["prompt_tokens"] += p_tokens
+                self.telemetry[provider]["completion_tokens"] += c_tokens
+                asyncio.create_task(self._record_telemetry_delta(provider, 1, p_tokens, c_tokens, 0.0))
+                return text
+            except Exception as e:
+                logger.debug(f"Juez {provider} falló: {e}")
+        return None

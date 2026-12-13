@@ -1396,24 +1396,28 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             logger.error(f"Error en /proactive: {e}")
             await interaction.response.send_message(f"{DaletAtoms.GLYPH_CROSS} Error", ephemeral=True)
 
-    @app_commands.command(name="reactive", description="[ADMIN] Enables or disables reactive AI replies to mentions in the server.")
-    @app_commands.describe(enabled="True to enable, False to disable")
+    @app_commands.command(name="reactive", description="[ADMIN] When Dalet answers in this server: all, mention only, or off.")
+    @app_commands.describe(mode="all: @, replies and her name | mention: only @Dalet or replies | off: never")
+    @app_commands.choices(mode=[
+        app_commands.Choice(name="all", value="all"),
+        app_commands.Choice(name="mention", value="mention"),
+        app_commands.Choice(name="off", value="off"),
+    ])
     @app_commands.checks.has_permissions(administrator=True)
-    async def slash_reactive(self, interaction: discord.Interaction, enabled: bool):
+    async def slash_reactive(self, interaction: discord.Interaction, mode: app_commands.Choice[str]):
         server_lang = "en"
         if interaction.guild_id:
             server_lang = await self.bot.admin_repo.get_server_language(interaction.guild_id)
         try:
-            await self.bot.user_repo.set_server_reactive(
-                interaction.guild_id, interaction.guild.name, enabled
+            await self.bot.user_repo.set_server_reply_mode(
+                interaction.guild_id, interaction.guild.name, mode.value
             )
-            status_str = t("admin.enabled", server_lang) if enabled else t("admin.disabled", server_lang)
             await interaction.response.send_message(
-                t("admin.reactive_status", server_lang, status=status_str),
+                t("admin.reply_mode_set", server_lang, mode=t(f"admin.reply_mode_{mode.value}", server_lang)),
                 ephemeral=True
             )
         except Exception as e:
-            logger.error(f"Error en /reactive: {e}")
+            logger.error(f"Error en /reactive: {e}", exc_info=e)
             await interaction.response.send_message(f"{DaletAtoms.GLYPH_CROSS} Error", ephemeral=True)
 
     @app_commands.command(name="channelstatus", description="Displays security lock and AI status for the current channel.")
@@ -1426,7 +1430,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         try:
             is_locked = await self.bot.admin_repo.is_channel_locked(interaction.channel_id)
             is_proactive = await self.bot.user_repo.is_channel_proactive(interaction.channel_id)
-            is_reactive = await self.bot.user_repo.is_server_reactive(interaction.guild_id)
+            reply_mode = await self.bot.user_repo.get_server_reply_mode(interaction.guild_id)
 
             embed = discord.Embed(
                 title=t("admin.cs_title", lang, channel=interaction.channel.name),
@@ -1444,7 +1448,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             )
             embed.add_field(
                 name=t("admin.cs_reactive", lang),
-                value=t("admin.cs_on", lang) if is_reactive else t("admin.cs_off", lang),
+                value=t(f"admin.reply_mode_{reply_mode}", lang),
                 inline=True
             )
             DaletMolecules.add_standard_footer(embed, context_text="Dalet")
