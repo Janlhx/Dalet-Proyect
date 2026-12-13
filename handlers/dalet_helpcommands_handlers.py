@@ -20,6 +20,18 @@ BANNER_FILE_PATH = "assets/bannersito.png"
 
 # Spanish categories
 SLASH_CATEGORIES_ES = {
+    "IA & Chat": {
+        "color": discord.Color.from_rgb(139, 92, 246),  # #8B5CF6 Violeta Amatista
+        "card_desc": "Charla, resúmenes y lore.\n`@Dalet` `/resumir` `/lore`",
+        "subtitle": "Lo principal: háblale como a alguien del chat. Recuerda a la gente, aprende cómo es cada uno y busca en la web.",
+        "commands": [
+            ("@Dalet / Dalet",    "Habla con Dalet (memoria L0–L3 + `PersonaInsights`) o busca en la web"),
+            ("/resumir",          "Resumen rápido de lo hablado en el canal"),
+            ("/lore",             "Busca momentos o temas pasados del chat"),
+            ("/proactive",        "`Admin` Activa respuestas espontáneas en el canal"),
+            ("/reactive",         "`Admin` Cuándo responde: `all`, `mention` (solo @ o respuestas) u `off` (`d.reactive`)"),
+        ]
+    },
     "osu!": {
         "color": discord.Color.from_rgb(255, 94, 158),  # #FF5E9E Rosa osu!
         "card_desc": "Bancho, Akatsuki & Gatari.\n`/op` `/recent` `/top` `/map`",
@@ -40,18 +52,6 @@ SLASH_CATEGORIES_ES = {
             ("/unlink",           "Desvincular tu cuenta de osu! (`d.unlink [-aka|-rx|-gatari|all]`)"),
         ]
     },
-    "IA & Chat": {
-        "color": discord.Color.from_rgb(139, 92, 246),  # #8B5CF6 Violeta Amatista
-        "card_desc": "Charla, resúmenes y lore.\n`@Dalet` `/resumir` `/lore`",
-        "subtitle": "Conversación con Dalet, memoria piramidal (L0–L3), auto-calibración (PersonaInsights) y búsqueda web.",
-        "commands": [
-            ("@Dalet / Dalet",    "Habla con Dalet (memoria L0–L3 + `PersonaInsights`) o busca en la web"),
-            ("/resumir",          "Resumen rápido de lo hablado en el canal"),
-            ("/lore",             "Busca momentos o temas pasados del chat"),
-            ("/proactive",        "`Admin` Activa respuestas espontáneas en el canal"),
-            ("/reactive",         "`Admin` Activa o pausa respuestas al mencionarla"),
-        ]
-    },
     "Servidor": {
         "color": discord.Color.from_rgb(56, 189, 248),  # #38BDF8 Cyan Cielo
         "card_desc": "Info, actividad y buzón.\n`/info` `/stats` `/feedback`",
@@ -63,38 +63,10 @@ SLASH_CATEGORIES_ES = {
             ("/userinfo",         "Datos y antigüedad de una cuenta"),
             ("/serverinfo",       "Información general del servidor"),
             ("/ping",             "Latencia del bot en milisegundos (`d.ping`, `d.ms`)"),
-            ("/say",              "Repite un mensaje sin menciones (`d.say`)"),
             ("/feedback",         "Envía sugerencias o bugs en privado a Litxe"),
             ("/privacy me",       "Ver qué guarda Dalet sobre ti (`d.privacy`)"),
             ("/privacy forget",   "Borrar tus mensajes, recuerdos y perfil (`d.forget`)"),
             ("/privacy optout",   "Que Dalet deje de recordarte (`optin` para volver)"),
-        ]
-    },
-    "Recordatorios": {
-        "color": discord.Color.from_rgb(251, 191, 36),  # #FBBF24 Ámbar Dorado
-        "card_desc": "Alarmas y avisos.\n`/reminder add` `list`",
-        "subtitle": "Avisos programables por hora, días o fecha exacta.",
-        "commands": [
-            ("/reminder add",     "Crear un recordatorio nuevo"),
-            ("/reminder list",    "Ver tus recordatorios activos"),
-            ("/reminder edit",    "Cambiar hora, mensaje o días"),
-            ("/reminder toggle",  "Pausar o reactivar un aviso"),
-            ("/reminder remove",  "Borrar un recordatorio"),
-        ]
-    },
-    "Moderación": {
-        "color": discord.Color.from_rgb(16, 185, 129),  # #10B981 Esmeralda Seguridad
-        "card_desc": "Filtro NSFW, anti-scam y flood.\n`/mod setup` `status`",
-        "subtitle": "Protección automática del servidor.",
-        "commands": [
-            ("/mod setup",        "`Admin` Configuración rápida de moderación"),
-            ("/mod status",       "Ver módulos activos y estado actual"),
-            ("/mod toggle",       "`Admin` Encender o apagar un filtro"),
-            ("/mod ignore",       "`Admin` Eximir un canal de la moderación"),
-            ("/mod action",       "`Admin` Castigo por defecto (`notify`, `timeout`, `ban`)"),
-            ("/mod timeout",      "`Admin` Duración del aislamiento en minutos"),
-            ("/mod channel",      "`Admin` Canal para alertas de moderación"),
-            ("/mod off",          "`Admin` Apagar toda la auto-moderación"),
         ]
     },
     "Admin": {
@@ -112,10 +84,37 @@ SLASH_CATEGORIES_ES = {
             ("/privacy server",   "`Admin` Activar/desactivar registro de mensajes y memoria de IA"),
         ]
     },
+    "Extras": {
+        "color": discord.Color.from_rgb(16, 185, 129),  # #10B981 Esmeralda Seguridad
+        "card_desc": "Moderación ligera.\n`/mod setup` `status`",
+        "subtitle": "Moderación ligera y opcional: anti-flood con timeout y filtros de enlaces adultos y scams. Sin IA.",
+        "commands": [
+            ("/mod setup",        "`Admin` Configuración rápida de moderación"),
+            ("/mod status",       "Ver módulos activos y estado actual"),
+            ("/mod toggle",       "`Admin` Encender o apagar un filtro"),
+            ("/mod ignore",       "`Admin` Eximir un canal de la moderación"),
+            ("/mod action",       "`Admin` Castigo por defecto (`notify` o `timeout`)"),
+            ("/mod timeout",      "`Admin` Duración del aislamiento en minutos"),
+            ("/mod channel",      "`Admin` Canal para alertas de moderación"),
+            ("/mod off",          "`Admin` Apagar toda la auto-moderación"),
+        ]
+    },
 }
 
 # English categories (Default)
 SLASH_CATEGORIES_EN = {
+    "AI & Chat": {
+        "color": discord.Color.from_rgb(139, 92, 246),  # #8B5CF6 Amethyst Violet
+        "card_desc": "Chat, digests & channel lore.\n`@Dalet` `/resumir` `/lore`",
+        "subtitle": "The main thing: talk to her like anyone else in chat. She remembers people, learns how each one is, and can search the web.",
+        "commands": [
+            ("@Dalet / Dalet",    "Chat with Dalet (L0–L3 memory + `PersonaInsights`) or search the web"),
+            ("/resumir",          "Quick summary of recent channel chat"),
+            ("/lore",             "Search past topics and server moments"),
+            ("/proactive",        "`Admin` Toggle spontaneous replies in this channel"),
+            ("/reactive",         "`Admin` When she answers: `all`, `mention` (only @ or replies) or `off` (`d.reactive`)"),
+        ]
+    },
     "osu!": {
         "color": discord.Color.from_rgb(255, 94, 158),  # #FF5E9E osu! Pink
         "card_desc": "Bancho, Akatsuki & Gatari.\n`/op` `/recent` `/top` `/map`",
@@ -136,18 +135,6 @@ SLASH_CATEGORIES_EN = {
             ("/unlink",           "Unlink your osu! account (`d.unlink [-aka|-rx|-gatari|all]`)"),
         ]
     },
-    "AI & Chat": {
-        "color": discord.Color.from_rgb(139, 92, 246),  # #8B5CF6 Amethyst Violet
-        "card_desc": "Chat, digests & channel lore.\n`@Dalet` `/resumir` `/lore`",
-        "subtitle": "Chat with Dalet, pyramid memory (L0–L3), self-calibration (PersonaInsights), and web search.",
-        "commands": [
-            ("@Dalet / Dalet",    "Chat with Dalet (L0–L3 memory + `PersonaInsights`) or search the web"),
-            ("/resumir",          "Quick summary of recent channel chat"),
-            ("/lore",             "Search past topics and server moments"),
-            ("/proactive",        "`Admin` Toggle spontaneous replies in this channel"),
-            ("/reactive",         "`Admin` Toggle replies when mentioned"),
-        ]
-    },
     "Server": {
         "color": discord.Color.from_rgb(56, 189, 248),  # #38BDF8 Sky Cyan
         "card_desc": "Bot info, stats & feedback.\n`/info` `/stats` `/feedback`",
@@ -159,38 +146,10 @@ SLASH_CATEGORIES_EN = {
             ("/userinfo",         "Account and join details"),
             ("/serverinfo",       "Server overview and member count"),
             ("/ping",             "Bot latency in milliseconds (`d.ping`, `d.ms`)"),
-            ("/say",              "Echo a message without mentions (`d.say`)"),
             ("/feedback",         "Send private suggestions or bugs to Litxe"),
             ("/privacy me",       "See what Dalet stores about you (`d.privacy`)"),
             ("/privacy forget",   "Delete your messages, memories and profile (`d.forget`)"),
             ("/privacy optout",   "Stop Dalet from remembering you (`optin` to undo)"),
-        ]
-    },
-    "Reminders": {
-        "color": discord.Color.from_rgb(251, 191, 36),  # #FBBF24 Amber Gold
-        "card_desc": "Scheduled alerts & alarms.\n`/reminder add` `list`",
-        "subtitle": "Custom alerts by time, weekday, or date.",
-        "commands": [
-            ("/reminder add",     "Create a new reminder"),
-            ("/reminder list",    "View your active reminders"),
-            ("/reminder edit",    "Edit time, message, or days"),
-            ("/reminder toggle",  "Pause or resume a reminder"),
-            ("/reminder remove",  "Delete a reminder"),
-        ]
-    },
-    "Moderation": {
-        "color": discord.Color.from_rgb(16, 185, 129),  # #10B981 Safety Emerald
-        "card_desc": "NSFW, anti-scam & flood filter.\n`/mod setup` `status`",
-        "subtitle": "Automated server protection.",
-        "commands": [
-            ("/mod setup",        "`Admin` Quick auto-moderation setup"),
-            ("/mod status",       "View active filters and status"),
-            ("/mod toggle",       "`Admin` Enable or disable a filter"),
-            ("/mod ignore",       "`Admin` Exempt a channel from moderation"),
-            ("/mod action",       "`Admin` Default penalty (`notify`, `timeout`, `ban`)"),
-            ("/mod timeout",      "`Admin` Timeout duration in minutes"),
-            ("/mod channel",      "`Admin` Channel for moderation alerts"),
-            ("/mod off",          "`Admin` Disable all auto-moderation"),
         ]
     },
     "Admin": {
@@ -206,6 +165,21 @@ SLASH_CATEGORIES_EN = {
             ("/unlock",           "`Admin` Unlock commands in this channel"),
             ("/channelstatus",    "View lock and AI status for this channel (`d.cs`)"),
             ("/privacy server",   "`Admin` Turn message logging and AI memory on or off"),
+        ]
+    },
+    "Extras": {
+        "color": discord.Color.from_rgb(16, 185, 129),  # #10B981 Safety Emerald
+        "card_desc": "Light moderation.\n`/mod setup` `status`",
+        "subtitle": "Light, optional moderation: anti-flood with timeout plus adult-link and scam filters. No AI.",
+        "commands": [
+            ("/mod setup",        "`Admin` Quick auto-moderation setup"),
+            ("/mod status",       "View active filters and status"),
+            ("/mod toggle",       "`Admin` Enable or disable a filter"),
+            ("/mod ignore",       "`Admin` Exempt a channel from moderation"),
+            ("/mod action",       "`Admin` Default penalty (`notify` or `timeout`)"),
+            ("/mod timeout",      "`Admin` Timeout duration in minutes"),
+            ("/mod channel",      "`Admin` Channel for moderation alerts"),
+            ("/mod off",          "`Admin` Disable all auto-moderation"),
         ]
     },
 }

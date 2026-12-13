@@ -46,7 +46,7 @@ class TestModerationChannelExemptions(unittest.IsolatedAsyncioTestCase):
 
     def test_flood_short_messages_threshold(self):
         """Verifica que mensajes cortos como 'xd' o '$ma' no disparen timeout con solo 3 repeticiones."""
-        mod = ModerationService(None)
+        mod = ModerationService()
         user_id = 12345
         channel_id = 99999
 

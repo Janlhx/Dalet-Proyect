@@ -17,6 +17,7 @@ import discord
 from discord.ext import commands
 import config
 from services.persona.tone import RecentReplies, is_too_similar, pick_non_repeating
+from services.persona import addressing
 
 logger = logging.getLogger("dalet.handlers.nlp")
 
@@ -53,6 +54,9 @@ class DaletNLPChat(commands.Cog):
         # Spec-024: últimas respuestas de Dalet por canal (anti-repetición) y último aviso de "no me repitas"
         self.recent_replies = RecentReplies(per_channel=8)
         self._last_repeat_notice: TTLCache = TTLCache(maxsize=2000, ttl=3600)
+        # Spec-026: última respuesta de Dalet a (canal, usuario) y veredictos del juez por mensaje
+        self._last_reply_to: TTLCache = TTLCache(maxsize=5000, ttl=addressing.CONTEXT_WINDOW_S)
+        self._addressing_cache: TTLCache = TTLCache(maxsize=2000, ttl=600)
 
     async def cog_load(self):
         try:
@@ -340,27 +344,24 @@ class DaletNLPChat(commands.Cog):
             if custom_name == "Dalet" and message.guild and message.guild.me and message.guild.me.nick:
                 custom_name = message.guild.me.nick
 
-            # ¿Mencionaron al bot o dijeron su nombre?
-            name_mentioned = (
-                self.bot.user.mentioned_in(message)
-                or "dalet" in content_lower
-                or custom_name.lower() in content_lower
-            )
+            # Spec-026: ¿le están hablando A Dalet? (cascada de reglas + juez barato solo si hay duda)
+            reply_mode = addressing.MODE_ALL
+            try:
+                reply_mode = await self.bot.user_repo.get_server_reply_mode(message.guild.id)
+            except Exception:
+                pass  # DB no disponible: modo por defecto
+
+            bot_mentioned = self._is_bot_mentioned(message)
+            name_mentioned = await self._is_addressed(message, custom_name, reply_mode, bot_mentioned)
+
+            if reply_mode == addressing.MODE_OFF and (
+                bot_mentioned or self._is_reply_to_bot(message)
+                or addressing.find_name(addressing.tokenize(message.content), addressing.name_variants(custom_name))
+            ):
+                # El servidor tiene la reactividad apagada: no responder ni pasar a proactivo
+                return
 
             if name_mentioned:
-                # Verificar si tiene activada la reactividad en el servidor
-                is_reactive = True  # fallback: si la DB falla, responder igualmente
-                try:
-                    is_reactive = await self.bot.user_repo.is_server_reactive(
-                        message.guild.id
-                    )
-                except Exception:
-                    pass  # DB no disponible → asumir reactivo para no silenciar al bot
-
-                if not is_reactive:
-                    # El servidor tiene la reactividad explícitamente desactivada
-                    return
-
                 # Verificar sesión reactive (anti-spam básico)
                 if self._check_reactive_session(message.guild.id, message.author.id) == "blocked":
                     session = self.reactive_sessions.get((message.guild.id, message.author.id)) or {}
@@ -383,9 +384,7 @@ class DaletNLPChat(commands.Cog):
 
                 self.recent_user_messages[message.author.id] = (clean_probe, now)
 
-                trigger_type = (
-                    "mention" if self.bot.user.mentioned_in(message) else "name_trigger"
-                )
+                trigger_type = "mention" if bot_mentioned else "name_trigger"
                 return await self.generate_response(
                     message,
                     is_direct_mention=True,
@@ -424,6 +423,60 @@ class DaletNLPChat(commands.Cog):
                 )
         except Exception as e:
             logger.error(f"Error procesando on_message en DaletNLPChat: {e}")
+
+    def _is_bot_mentioned(self, message: discord.Message) -> bool:
+        """Spec-026: mención REAL a Dalet. Ignora @everyone/@here y menciones de rol
+        (discord.py `mentioned_in()` devuelve True con @everyone)."""
+        me = self.bot.user
+        if me is None:
+            return False
+        if any(getattr(m, "id", None) == me.id for m in getattr(message, "mentions", []) or []):
+            # Al responder a un mensaje de Dalet con ping, Discord también la añade a mentions:
+            # eso cuenta igual (es una respuesta a ella).
+            return True
+        content = message.content or ""
+        return f"<@{me.id}>" in content or f"<@!{me.id}>" in content
+
+    def _is_reply_to_bot(self, message: discord.Message) -> bool:
+        """Spec-026: ¿el mensaje responde a uno de Dalet? Usa el mensaje ya resuelto o la caché,
+        sin llamadas extra a la API."""
+        ref = getattr(message, "reference", None)
+        me = self.bot.user
+        if ref is None or me is None:
+            return False
+        resolved = getattr(ref, "resolved", None)
+        if resolved is None and getattr(ref, "message_id", None):
+            resolved = discord.utils.get(getattr(self.bot, "cached_messages", []) or [], id=ref.message_id)
+        author = getattr(resolved, "author", None)
+        return bool(author is not None and getattr(author, "id", None) == me.id)
+
+    async def _is_addressed(self, message: discord.Message, custom_name: str, reply_mode: str, bot_mentioned: bool) -> bool:
+        """Spec-026: aplica la cascada de services/persona/addressing.py y, si queda en duda,
+        consulta al juez barato (una vez por mensaje)."""
+        recent = (
+            time.time() - self._last_reply_to.get((message.channel.id, message.author.id), 0.0)
+            < addressing.CONTEXT_WINDOW_S
+        )
+        verdict = addressing.decide(
+            message.content,
+            custom_name=custom_name,
+            bot_mentioned=bot_mentioned,
+            reply_to_bot=self._is_reply_to_bot(message),
+            mention_everyone=bool(getattr(message, "mention_everyone", False)),
+            recent_conversation=recent,
+            mode=reply_mode,
+        )
+        if verdict != addressing.AMBIGUOUS:
+            return verdict == addressing.YES
+
+        cached = self._addressing_cache.get(message.id)
+        if cached is not None:
+            return cached
+        nlp = getattr(self.bot, "nlp_service", None)
+        result = await addressing.judge_addressing(nlp, message.content, custom_name or "Dalet")
+        self._addressing_cache[message.id] = result
+        logger.info(f"[ADDRESSING] Juez: {'a ella' if result else 'sobre ella'} (msg {message.id})")
+        return result
 
     async def _send_repeat_notice(self, message: discord.Message):
         """Spec-024: aviso corto cuando alguien manda el mismo mensaje dos veces seguidas.
@@ -733,6 +786,8 @@ class DaletNLPChat(commands.Cog):
                     self.bot.global_consecutive_429s = 0
 
                     self.recent_replies.add(message.channel.id, reply.strip())  # Spec-024
+                    if is_direct_mention:
+                        self._last_reply_to[(message.channel.id, message.author.id)] = time.time()  # Spec-026
 
                     # Guardar respuesta en SQLite/Buffer para tener el contexto cronológico perfecto
                     await self.bot.user_repo.log_message(

@@ -68,16 +68,39 @@ class UserRepository(BaseRepository):
                 return self._cache[key][0]
             raise
 
-    async def is_server_reactive(self, server_id: int):
+    async def _ensure_reply_mode_column(self):
+        """Spec-026: añade Servers.ReplyMode de forma idempotente (sin borrar nada)."""
+        if getattr(self, "_reply_mode_migrated", False):
+            return
+        try:
+            rows = await self.fetch_all("PRAGMA table_info(Servers)")
+            existing_cols = {row[1] for row in rows} if rows else set()
+            if rows and "ReplyMode" not in existing_cols:
+                await self.execute("ALTER TABLE Servers ADD COLUMN ReplyMode TEXT DEFAULT NULL")
+            self._reply_mode_migrated = bool(rows)
+        except Exception as e:
+            logger.debug(f"No se pudo asegurar la columna ReplyMode: {e}")
+
+    async def get_server_reply_mode(self, server_id: int) -> str:
+        """Spec-026: 'all' (por defecto), 'mention' (solo @ o respuestas) u 'off'."""
         async def _fetch(sid):
-            query = "SELECT IsReactive FROM Servers WHERE ServerID = ?"
-            result = await self.fetch_one(query, sid)
-            # Si el servidor no está registrado, asumir reactivo (True) por defecto
+            await self._ensure_reply_mode_column()
+            result = await self.fetch_one("SELECT IsReactive, ReplyMode FROM Servers WHERE ServerID = ?", sid)
             if result is None:
-                return True
-            return bool(result[0]) if result[0] is not None else True
-        
-        return await self._get_cached(f"reactive_{server_id}", _fetch, server_id)
+                # Columna aún no creada o servidor sin registrar: leer solo IsReactive
+                result = await self.fetch_one("SELECT IsReactive FROM Servers WHERE ServerID = ?", sid)
+                if result is None:
+                    return "all"
+                return "off" if result[0] is not None and not bool(result[0]) else "all"
+            if result[0] is not None and not bool(result[0]):
+                return "off"
+            mode = result[1] if len(result) > 1 else None
+            return mode if mode in ("all", "mention") else "all"
+
+        return await self._get_cached(f"reply_mode_{server_id}", _fetch, server_id)
+
+    async def is_server_reactive(self, server_id: int):
+        return (await self.get_server_reply_mode(server_id)) != "off"
 
     async def is_channel_proactive(self, channel_id: int):
         async def _fetch(cid):
@@ -87,17 +110,24 @@ class UserRepository(BaseRepository):
             
         return await self._get_cached(f"proactive_{channel_id}", _fetch, channel_id)
 
-    async def set_server_reactive(self, server_id: int, server_name: str, is_reactive: bool):
+    async def set_server_reply_mode(self, server_id: int, server_name: str, mode: str):
+        """Spec-026: guarda el modo de respuesta; 'off' también apaga IsReactive (compatibilidad)."""
+        mode = mode if mode in ("all", "mention", "off") else "all"
+        await self._ensure_reply_mode_column()
         query = """
-            INSERT INTO Servers (ServerID, ServerName, IsReactive)
-            VALUES (?, ?, ?)
+            INSERT INTO Servers (ServerID, ServerName, IsReactive, ReplyMode)
+            VALUES (?, ?, ?, ?)
             ON CONFLICT(ServerID) DO UPDATE SET
                 ServerName = excluded.ServerName,
-                IsReactive = excluded.IsReactive
+                IsReactive = excluded.IsReactive,
+                ReplyMode = excluded.ReplyMode
         """
-        res = await self.execute(query, server_id, server_name, 1 if is_reactive else 0)
-        self._cache.pop(f"reactive_{server_id}", None)
+        res = await self.execute(query, server_id, server_name, 0 if mode == "off" else 1, mode)
+        self._cache.pop(f"reply_mode_{server_id}", None)
         return res
+
+    async def set_server_reactive(self, server_id: int, server_name: str, is_reactive: bool):
+        return await self.set_server_reply_mode(server_id, server_name, "all" if is_reactive else "off")
 
     async def set_channel_proactive(self, channel_id: int, channel_name: str, server_id: int, is_proactive: bool):
         query = """

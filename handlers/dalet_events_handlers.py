@@ -9,6 +9,7 @@ from discord.ext import commands, tasks
 
 from ui.atoms import DaletAtoms
 from ui.molecules import DaletMolecules
+from services.command_telemetry import track_command, slash_name, prefix_name
 from handlers.dalet_helpcommands_handlers import build_help_pages, HelpPaginator
 
 logger = logging.getLogger("dalet.handlers.events")
@@ -22,11 +23,12 @@ class EventsHandler(commands.Cog):
         self._presence_index = 0
         self._synced = False
         self._activities = [
+            discord.Activity(type=discord.ActivityType.watching, name="the chat, pretending not to read it"),
+            discord.Activity(type=discord.ActivityType.watching, name="your replays • /recent"),
             discord.Activity(type=discord.ActivityType.playing, name="osu! • /skills │ /help"),
-            discord.Activity(type=discord.ActivityType.watching, name="replays • /recent"),
-            discord.Activity(type=discord.ActivityType.listening, name="circle clicks • /op"),
+            discord.Activity(type=discord.ActivityType.listening, name="people who didn't ask me"),
             discord.Activity(type=discord.ActivityType.competing, name="top ranks • /top"),
-            discord.Activity(type=discord.ActivityType.playing, name="osu! • /compare │ /feedback"),
+            discord.Activity(type=discord.ActivityType.playing, name="remembering who said what"),
         ]
         self.rotate_presence.start()
         # Spec-018: manejador global de errores para slash commands
@@ -71,6 +73,12 @@ class EventsHandler(commands.Cog):
 
     async def on_app_command_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
         from ui.locales import t
+        # Spec-026: registrar el fallo (los checks de cooldown/canal bloqueado no cuentan como fallo)
+        if not isinstance(error, app_commands.CheckFailure):
+            track_command(
+                self.bot, slash_name(interaction.command), interaction.user,
+                interaction.guild_id, interaction.channel_id, success=False,
+            )
         lang = "en"
         try:
             lang = await self.bot.admin_repo.resolve_language(interaction.user.id, interaction.guild_id, default="en")
@@ -103,6 +111,24 @@ class EventsHandler(commands.Cog):
                 await interaction.response.send_message(msg, ephemeral=True)
         except Exception:
             pass
+
+    # -------------------------------------------------------------------------
+    # Spec-026: telemetría de comandos completados (fire-and-forget)
+    # -------------------------------------------------------------------------
+
+    @commands.Cog.listener()
+    async def on_app_command_completion(self, interaction: discord.Interaction, command):
+        track_command(
+            self.bot, slash_name(command), interaction.user,
+            interaction.guild_id, interaction.channel_id, success=True,
+        )
+
+    @commands.Cog.listener()
+    async def on_command_completion(self, ctx: commands.Context):
+        track_command(
+            self.bot, prefix_name(ctx.command), ctx.author,
+            ctx.guild.id if ctx.guild else None, ctx.channel.id, success=True,
+        )
 
     # -------------------------------------------------------------------------
     # on_ready
@@ -181,6 +207,12 @@ class EventsHandler(commands.Cog):
     @commands.Cog.listener()
     async def on_command_error(self, ctx, error):
         """Manejo global de errores de comandos."""
+        # Spec-026: registrar el fallo si hubo un comando real (no CommandNotFound ni checks)
+        if ctx.command is not None and not isinstance(error, commands.CheckFailure):
+            track_command(
+                self.bot, prefix_name(ctx.command), ctx.author,
+                ctx.guild.id if ctx.guild else None, ctx.channel.id, success=False,
+            )
         if isinstance(error, commands.CommandNotFound):
             # Spec-023: los comandos secretos (d.ol, ...) los responde el cog de easter eggs
             try:
@@ -250,72 +282,102 @@ class EventsHandler(commands.Cog):
         if not target_channel:
             return
 
-        embed = discord.Embed(
-            title=f"{DaletAtoms.EMOJI_DALET} Thanks for adding Dalet to {guild.name}!",
-            description=(
-                f'> *"searching who asked"*\n\n'
-                f"Hello! I am **Dalet** — your high-precision **osu! analytics companion**, "
-                f"cynical conversational AI, and community utility bot.\n\n"
-                f"Here is a quick guide to get started in your server:"
-            ),
-            color=DaletAtoms.COLOR_PRIMARY
-        )
-
-        if self.bot.user and self.bot.user.display_avatar:
-            embed.set_thumbnail(url=self.bot.user.display_avatar.url)
-
-        embed.add_field(
-            name=f"{DaletAtoms.GLYPH_POINTER} osu! Analytics & Skill Radar",
-            value=(
-                f"{DaletAtoms.GLYPH_SUB} `/link <user>` {DaletAtoms.GLYPH_POINTER} Link your Discord account to your osu! profile\n"
-                f"{DaletAtoms.GLYPH_SUB} `/skills [user]` {DaletAtoms.GLYPH_POINTER} 5-dimension radar (Aim, Speed, Acc, Stamina, Reading)\n"
-                f"{DaletAtoms.GLYPH_SUB} `/recent` & `/top` {DaletAtoms.GLYPH_POINTER} Detailed score breakdown with PP, UR & star rating\n"
-                f"{DaletAtoms.GLYPH_SUB} `/op [user]` {DaletAtoms.GLYPH_POINTER} Full profile overview, global rank, and statistics"
-            ),
-            inline=False
-        )
-
-        embed.add_field(
-            name=f"{DaletAtoms.GLYPH_POINTER} Conversational AI & Lore",
-            value=(
-                f"{DaletAtoms.GLYPH_SUB} `@Dalet <message>` {DaletAtoms.GLYPH_POINTER} Chat directly with Dalet in any channel\n"
-                f"{DaletAtoms.GLYPH_SUB} `/resumir` {DaletAtoms.GLYPH_POINTER} Instant smart AI digest of recent channel conversations\n"
-                f"{DaletAtoms.GLYPH_SUB} `/lore <topic>` {DaletAtoms.GLYPH_POINTER} Search server chat history archives with cynical AI commentary"
-            ),
-            inline=False
-        )
-
-        embed.add_field(
-            name=f"{DaletAtoms.GLYPH_POINTER} Administration & Language",
-            value=(
-                f"{DaletAtoms.GLYPH_SUB} `/language [en/es]` {DaletAtoms.GLYPH_POINTER} Switch between English (default) and Español\n"
-                f"{DaletAtoms.GLYPH_SUB} `/lock` & `/unlock` {DaletAtoms.GLYPH_POINTER} Restrict or allow Dalet interactions in specific channels\n"
-                f"{DaletAtoms.GLYPH_SUB} `/proactive` {DaletAtoms.GLYPH_POINTER} Toggle proactive AI conversation in a channel\n"
-                f"{DaletAtoms.GLYPH_SUB} `/setwelcome` {DaletAtoms.GLYPH_POINTER} Configure the welcome channel for new members"
-            ),
-            inline=False
-        )
-
-        embed.add_field(
-            name=f"{DaletAtoms.GLYPH_POINTER} Feedback & Developer Contact",
-            value=(
-                f"{DaletAtoms.GLYPH_SUB} `/feedback <message>` {DaletAtoms.GLYPH_POINTER} Send suggestions, bug reports, or ideas directly to the developer\n"
-                f"{DaletAtoms.GLYPH_SUB} `/help` or `d.help` {DaletAtoms.GLYPH_POINTER} Open the interactive categorized command guide"
-            ),
-            inline=False
-        )
-
-        DaletMolecules.add_standard_footer(
-            embed,
-            context_text=f"Dalet {DaletAtoms.VERSION} │ Litxe │ Prefix: d. or /"
-        )
-
+        embed = build_join_embed(self.bot, "en")
         view = GuildJoinView(self.bot)
 
         try:
             await target_channel.send(embed=embed, view=view)
         except Exception as e:
             logger.error(f"Error enviando bienvenida en {guild.name}: {e}")
+
+
+# ─── Mensaje de presentación al entrar a un servidor (Spec-026) ──────────────
+
+_JOIN_TEXT = {
+    "en": {
+        "title": "Oh. So this is where I live now.",
+        "quote": "searching who asked",
+        "intro": (
+            "I'm **Dalet**. Not an assistant, not a help desk. I'm the one in the chat with a dry "
+            "sense of humor and opinions nobody asked for. I remember the people I talk to, I learn "
+            "how each of you is, and I take osu! way too seriously."
+        ),
+        "fields": [
+            ("How to talk to me", [
+                "Mention me (`@Dalet`) or reply to one of my messages. That's it, no commands needed.",
+                "The more you talk to me, the better I know you. I get less cold with people I know.",
+                "Ask me anything. You'll get an answer. Whether you like it is another matter.",
+            ]),
+            ("The thing I love: osu!", [
+                "`/link <user>` so I can follow your plays.",
+                "`/recent`, `/top`, `/skills`: I'll show your numbers. And tell you what I think of them.",
+            ]),
+            ("For admins", [
+                "`/proactive`: lets me join conversations in a channel on my own. Off by default. "
+                "I won't spam, promise. Mostly.",
+                "`/language`: English or Spanish. `/lock`: channels where I stay quiet.",
+            ]),
+            ("Your data", [
+                "`/privacy me` shows what I remember about you. `/privacy forget` makes me forget it. "
+                "`/privacy optout` and I stop remembering.",
+            ]),
+        ],
+        "outro": "`/help` for everything else. `/feedback` if you want to complain to my creator.",
+        "footer": "made by Litxe │ prefix d. or /",
+    },
+    "es": {
+        "title": "Ah. Así que ahora vivo aquí.",
+        "quote": "buscando quién preguntó",
+        "intro": (
+            "Soy **Dalet**. No soy una asistente ni un centro de soporte. Soy la del chat con humor "
+            "seco y opiniones que nadie pidió. Me acuerdo de la gente con la que hablo, aprendo cómo "
+            "es cada uno, y me tomo osu! demasiado en serio."
+        ),
+        "fields": [
+            ("Cómo hablarme", [
+                "Mencióname (`@Dalet`) o respóndele a un mensaje mío. Ya, sin comandos.",
+                "Mientras más me hables, mejor te conozco. Con la gente que conozco soy menos fría.",
+                "Pregúntame lo que quieras. Te voy a responder. Que te guste es otro tema.",
+            ]),
+            ("Lo que me encanta: osu!", [
+                "`/link <usuario>` para seguir tus jugadas.",
+                "`/recent`, `/top`, `/skills`: te muestro tus números. Y te digo lo que pienso de ellos.",
+            ]),
+            ("Para admins", [
+                "`/proactive`: me deja meterme sola en las conversaciones de un canal. Apagado por "
+                "defecto. No voy a hacer spam, prometido. Casi.",
+                "`/language`: inglés o español. `/lock`: canales donde me quedo callada.",
+            ]),
+            ("Tus datos", [
+                "`/privacy me` muestra lo que recuerdo de ti. `/privacy forget` hace que lo olvide. "
+                "`/privacy optout` y dejo de recordar.",
+            ]),
+        ],
+        "outro": "`/help` para todo lo demás. `/feedback` si quieres quejarte con mi creador.",
+        "footer": "hecha por Litxe │ prefijo d. o /",
+    },
+}
+
+
+def build_join_embed(bot, lang: str = "en") -> discord.Embed:
+    """Presentación de Dalet con su propia voz al entrar a un servidor (EN por defecto, ES con el botón)."""
+    txt = _JOIN_TEXT["es" if lang == "es" else "en"]
+    embed = discord.Embed(
+        title=f"{DaletAtoms.EMOJI_DALET} {txt['title']}",
+        description=f'> *"{txt["quote"]}"*\n\n{txt["intro"]}',
+        color=DaletAtoms.COLOR_PRIMARY,
+    )
+    if bot.user and bot.user.display_avatar:
+        embed.set_thumbnail(url=bot.user.display_avatar.url)
+    for name, lines in txt["fields"]:
+        embed.add_field(
+            name=f"{DaletAtoms.GLYPH_POINTER} {name}",
+            value="\n".join(f"{DaletAtoms.GLYPH_SUB} {line}" for line in lines),
+            inline=False,
+        )
+    embed.add_field(name="\u200b", value=txt["outro"], inline=False)
+    DaletMolecules.add_standard_footer(embed, context_text=f"{DaletAtoms.VERSION} │ {txt['footer']}")
+    return embed
 
 
 # ─── Vista interactiva para nuevos servidores ────────────────────────────────
@@ -338,7 +400,8 @@ class GuildJoinView(discord.ui.View):
             await self.bot.admin_repo.set_server_language(interaction.guild_id, "es")
             button.disabled = True
             button.label = f"{DaletAtoms.GLYPH_CHECK} Idioma: Español"
-            await interaction.response.edit_message(view=self)
+            # Spec-026: la presentación se reescribe en español en el mismo mensaje
+            await interaction.response.edit_message(embed=build_join_embed(self.bot, "es"), view=self)
             await interaction.followup.send(
                 "¡Listo! El idioma de Dalet en este servidor ha sido configurado en **Español**.\n"
                 "Usa `/help` o `d.help` para explorar los comandos en español.",
@@ -359,4 +422,4 @@ class GuildJoinView(discord.ui.View):
 
 
 async def setup(bot):
-    await bot.add_cog(EventsHandler(bot))
+    await bot.add_cog(EventsHandler(bot))

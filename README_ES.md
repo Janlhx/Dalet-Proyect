@@ -4,7 +4,7 @@
 
 # Dalet
 
-**Compañera de Discord con IA conversacional mordaz y rastreador especializado de osu! — con memoria cognitiva reflexiva, análisis de habilidades en 5 dimensiones, balanceador multi-LLM, auto-moderación modular y telemetría en tiempo real.**
+**Una compañera de Discord con personalidad propia: humor seco, opiniones que nadie pidió, memoria de la gente con la que habla y una obsesión poco sana con osu!.**
 
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![discord.py](https://img.shields.io/badge/discord.py-2.x-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discordpy.readthedocs.io)
@@ -14,7 +14,7 @@
 [![Turso](https://img.shields.io/badge/Turso-libSQL%20Cloud-00E599?style=for-the-badge&logo=sqlite&logoColor=black)](https://turso.tech)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
-[Características](#características) | [osu! Analytics](#análisis-y-seguimiento-de-osu) | [Cerebro Conversacional y Memoria](#cerebro-conversacional-y-memoria-cognitiva) | [Auto-Moderación](#auto-moderación-modular) | [Stack Tecnológico](#stack-tecnológico) | [Dashboard](#dashboard-de-telemetría) | [Instalación](#instalación-y-puesta-en-marcha) | [Comandos](#comandos)
+[Características](#características) | [osu! Analytics](#análisis-y-seguimiento-de-osu) | [Cerebro Conversacional y Memoria](#cerebro-conversacional-y-memoria-cognitiva) | [Extras](#extras-moderación-ligera) | [Stack Tecnológico](#stack-tecnológico) | [Dashboard](#dashboard-de-telemetría) | [Instalación](#instalación-y-puesta-en-marcha) | [Comandos](#comandos)
 
 [English](README.md) │ **Español**
 
@@ -24,19 +24,20 @@
 
 ## Características
 
-Dalet combina inteligencia artificial conversacional avanzada con telemetría de ritmo, seguridad de contenido proactiva y almacenamiento híbrido resiliente:
+Dalet no es una asistente ni un centro de soporte. Es una más del chat, con voz propia, y ese es el corazón del proyecto. Todo lo demás se construye alrededor:
 
-- **Desglose de Habilidades en 5 Dimensiones (`/skills`)**: Evaluación algorítmica de las mejores jugadas en Aim, Speed, Accuracy, Stamina y Reading calculadas en estrellas ($\star$), con re-ponderación de mods (DT, HR, EZ, FL) y un veredicto mordaz generado con IA.
-- **Pirámide Semántica de Memoria (L0–L3)**: Arquitectura cognitiva jerárquica que combina buffer de canal en tiempo real (**L0**), episodios conversacionales con decaimiento temporal (**L1**), grafo de dinámicas sociales entre miembros (**L2**) y dossiers psicológicos consolidados (**L3**), enrutados por **TypeSafe Jev (System 1)** en sub-50ms.
-- **Modo Proactivo Inteligente y Reacciones en Discord (`/proactive`)**: Participación orgánica por canal con filtro de ruido, sin indicadores de escritura fantasma (`[PASS]` silencioso) y capacidad de reaccionar con emojis nativos o personalizados directamente a los mensajes.
-- **Sistema de Auto-Moderación Modular + Blacklist SHA-256**: Inspección multicapa que combina hashes criptográficos SHA-256 en memoria (`0ms` para bloquear reincidencias de imágenes NSFW/gore sin gastar API), filtros regex heurísticos y escaneo multimodal con Google Gemini Vision. Incluye interruptores por módulo (`images`, `flood`, `links`, `scams`) y exenciones granulares por canal (`/mod ignore`).
+- **Personalidad propia, no una asistente genérica**: Humor seco, opiniones firmes y un núcleo de carácter estable, con un tono que se adapta a cada persona (Spec-024). Con la gente que conoce es menos fría. Para hablarle basta con mencionar `@Dalet` o responderle; no hacen falta comandos. Su nombre también sirve cuando se lo dicen a ella ("dalet, qué opinas", "¿verdad dalet?"), pero no cuando solo hablan de ella (Spec-026). Los admins pueden limitarla a `@` y respuestas con `/reactive mode:mention`.
+- **Se acuerda de la gente (Pirámide Semántica L0–L3)**: Memoria jerárquica con buffer de canal en RAM (**L0**), recuerdos episódicos (**L1**), escenarios activos con decaimiento de 14 días (**L2**) y un perfil duradero por usuario (**L3**), más auto-calibración con `PersonaInsights`, enrutada por **TypeSafe Jev (System 1)** en sub-50ms.
+- **Modo proactivo (`/proactive`)**: Apagado por defecto. Si un admin lo activa en un canal, puede meterse sola en la conversación, reaccionar con emojis o quedarse callada (`[PASS]`), con límites por canal para no hacer spam.
+- **osu!, tomado demasiado en serio**: Desglose de habilidades en 5 dimensiones (`/skills`) en Aim, Speed, Accuracy, Stamina y Reading con re-ponderación de mods y su propio veredicto, además de `/recent`, `/top`, `/map`, `/compare` y más en Bancho, Akatsuki y Gatari.
 - **DeepSeek Native Web Search & Fetch + Load Balancer Multi-LLM**: Búsqueda web en tiempo real (`/v1/tools/search`) y lectura de páginas en Markdown (`/v1/tools/fetch`) integradas directamente en DeepSeek mediante Function Calling autónomo, sin depender de diccionarios rígidos ni de Gemini Grounding. Enrutamiento de alta velocidad con failover automático hacia Groq, Gemini y OpenRouter.
 - **Soporte Bilingüe Completo (i18n)**: Inglés por defecto para servidores globales, configurable a Español por servidor con caché en RAM de sub-milisegundo vía `/language`.
 - **UI con Atomic Design**: Tarjetas e incrustaciones modernas enfocadas en tipografía e información densa para puntajes, perfiles, rankings y comparaciones, eliminando el ruido visual.
 - **Almacenamiento Híbrido libSQL Cloud + SQLite**: Base de datos sincronizada en la nube mediante Turso (HTTP Pipeline) con réplica de respaldo local SQLite WAL, caché en memoria y vaciado asíncrono por lotes.
-- **Telemetría y Dashboard en Vivo**: Panel web oscuro en tiempo real (Flask + Chart.js) que monitorea el consumo de tokens (Prompt/Completion), latencias por proveedor y estado de disyuntores.
+- **Telemetría y Dashboard en Vivo**: Panel web (Flask) que muestra el consumo de tokens, la salud y latencia de cada proveedor, el presupuesto de IA por servidor y los comandos más usados.
 - **Resúmenes Inteligentes de Canal (`/resumir`)**: Síntesis histórica de hasta 500 mensajes en modo **Serio / Ejecutivo** o **Dalet (Sarcástico)** mediante `/resumir` y `d.summary`.
 - **Protecciones de Producción (Spec-015..019)**: Dependencias fijadas y bot de pruebas separado (`DALET_ENV=dev`, prefijo `dd.`), cooldowns por usuario y limitador global para la API de osu!, presupuesto diario de IA por servidor y por usuario, alertas de errores por webhook de Discord y controles de privacidad (`/privacy`).
+- **Extras**: Moderación ligera y opcional (anti-flood con timeout, filtros de enlaces adultos y scams). Sin IA y sin baneos. Ver [Extras](#extras-moderación-ligera).
 
 ---
 
@@ -87,36 +88,37 @@ Dalet cuenta con una personalidad distintiva: rápida, irónica, conversacional 
 
 ---
 
-## Auto-Moderación Modular
+## Extras: Moderación Ligera
 
-Dalet incluye una suite de moderación integrada y configurable para proteger servidores contra raids, contenido ilícito, phishing y spam.
+La moderación es un extra, no el centro de Dalet. Se activa por servidor, no cuesta nada (no usa IA) y está congelada desde Spec-026: solo se corrigen bugs, no se agregan funciones.
 
-### Capas de Inspección
+### Qué hace
 
-1. **Anti-Flood y Filtro de Ráfagas (En Memoria)**:
-   - Evalúa frecuencia de mensajes ($\ge 5$ mensajes en 4 segundos) y mensajes repetidos ($\ge 3$ en 10 segundos).
-   - Genera firmas criptográficas de adjuntos (`filename_filesize`) para detectar spam idéntico de imágenes o GIFs en múltiples canales a la vez.
-2. **Blacklist Criptográfica SHA-256 (0ms, 0 Costo API)**:
-   - Toda imagen bloqueada por Gemini Vision registra su huella SHA-256 en memoria y base de datos. Si un usuario o raid vuelve a subir la misma imagen, es eliminada instantáneamente sin consumir cuota de IA.
-3. **Heurística Regex de Texto (Instantánea, 0 Costo API)**:
-   - Comprueba patrones de enlaces adultos, spam de invitaciones, phishing de Discord Nitro / Steam, ladrones de tokens y tráfico ilícito.
-   - Protección estricta con tolerancia cero para material CSAM con mitigación de falsos positivos en términos competitivos (Pokémon Go CP, CoD Points, Club Penguin).
-4. **Visión Multimodal (Gemini Vision)**:
-   - Analiza imágenes y GIFs adjuntos con prompts de clasificación de seguridad calibrados para no bloquear ecchi/waifu art ni masajes de espalda cotidianos.
-   - Omite el escaneo automáticamente en canales marcados como NSFW (`channel.is_nsfw() = True`) o exentos con `/mod ignore module:images` para optimizar costos de API.
+1. **Anti-flood (en memoria)**: ráfagas ($\ge 5$ mensajes en 4 segundos) o mensajes repetidos ($\ge 4$ iguales en 8 segundos, 5 si son muy cortos) se borran y el autor recibe un timeout. Las firmas de adjuntos (`filename_filesize`) detectan la misma imagen spameada en varios canales.
+2. **Filtros de texto (regex)**: enlaces adultos y spam de invitaciones, phishing de Discord Nitro / Steam, ladrones de tokens y carding. Un filtro de tolerancia cero contra CSAM siempre está activo, cuidando falsos positivos (Pokémon Go CP, CoD Points, Club Penguin).
+3. **Spam entre canales**: si el mismo usuario es marcado en 2 o más canales en 60 segundos, se escala a timeout.
 
-### Configuración Modular (`/mod`)
+Las imágenes no se escanean. El escaneo con Gemini Vision y la lista negra SHA-256 de imágenes se retiraron en Spec-026 por su costo. Dalet nunca banea: la acción más fuerte es un timeout.
+
+### Comandos (`/mod`)
 
 | Comando | Permiso | Descripción |
 | :--- | :--- | :--- |
-| `/mod setup [canal] [acción] [timeout] [ban]` | Administrador | Configuración inicial o actualización completa de parámetros. |
-| `/mod channel <canal>` | Administrador | Actualiza solo el canal de alertas y reportes. |
-| `/mod action <notify \| timeout \| ban>` | Administrador | Establece la acción por defecto ante infracciones NSFW. |
-| `/mod timeout <minutos>` | Administrador | Modifica la duración del aislamiento (1 a 10080 minutos). |
-| `/mod toggle <images \| flood \| links \| scams> [enabled]` | Administrador | Activa o desactiva módulos de moderación individualmente. |
-| `/mod ignore <add \| remove \| list> [canal] [módulo]` | Administrador | Exime o re-incluye canales por módulo (`all`, `flood`, `images`, `links`, `scams`). Ideal para Mudae, waifus o bots de spam. |
-| `/mod status` | Gestionar Mensajes | Muestra el estado operativo, módulos activos, canales exentos y registro reciente. |
-| `/mod off` | Administrador | Pausa la auto-moderación en el servidor. |
+| `/mod setup [canal] [acción] [timeout]` | Administrador | Activa la moderación y fija sus opciones. Todo es opcional. |
+| `/mod channel <canal>` | Administrador | Cambia solo el canal de alertas y reportes. |
+| `/mod action <notify \| timeout>` | Administrador | Acción por defecto ante enlaces adultos. |
+| `/mod timeout <minutos>` | Administrador | Duración del timeout (1 a 10080 minutos). |
+| `/mod toggle <flood \| links \| scams> [enabled]` | Administrador | Enciende o apaga un filtro. |
+| `/mod ignore <add \| remove \| list> [canal] [módulo]` | Administrador | Exime o re-incluye canales por módulo (`all`, `flood`, `links`, `scams`). |
+| `/mod status` | Gestionar Mensajes | Configuración actual, filtros activos, canales exentos y últimas acciones. |
+| `/mod off` | Administrador | Apaga la moderación en el servidor. |
+
+| Acción | Qué pasa |
+| :--- | :--- |
+| `notify` | Borra el mensaje y publica un reporte en el canal de alertas. |
+| `timeout` | Borra el mensaje, aísla al miembro y lo registra. |
+
+Los casos críticos (contenido ilegal, flood, spam entre canales) agregan un ping `@here` en el canal de alertas.
 
 ---
 
@@ -146,8 +148,8 @@ Dalet es compatible tanto con comandos de barra diagonal (`/`) de Discord como c
 | `/resumir [mensajes] [estilo]` | Slash / `d.summary` | Genera un resumen inteligente del chat (hasta 500 mensajes) en modo Serio o Dalet |
 | `/lore <tema>` | Slash / `d.lore` | Investiga los archivos del servidor y genera crónicas mordaces |
 | `/proactive` | Slash (Admin) | Activa o desactiva intervenciones espontáneas y reacciones de Dalet en el canal |
-| `/reactive` | Slash (Admin) | Activa o desactiva las respuestas de Dalet cuando la mencionan |
-| `/channelstatus` | Slash / `d.cs` | Muestra el estado actual del canal (bloqueo, modo reactivo y proactivo) |
+| `/reactive` | Slash / `d.reactive` (Admin) | Cuándo responde Dalet: `all` (por defecto: @Dalet, respuestas a sus mensajes o su nombre cuando le hablan a ella), `mention` (solo @Dalet o respuestas) u `off` (Spec-026) |
+| `/channelstatus` | Slash / `d.cs` | Muestra el estado actual del canal (bloqueo, modo de respuesta y proactivo) |
 
 ### Perfil y Utilidades del Servidor
 | Comando | Tipo | Descripción |
@@ -159,33 +161,14 @@ Dalet es compatible tanto con comandos de barra diagonal (`/`) de Discord como c
 | `/changelog` | Slash / `d.changelog` | Muestra notas de versión, hito mayor y commits recientes de Git |
 | `/info` | Slash / `d.info` | Muestra versión, estado e información del sistema de Dalet |
 | `/ping` | Slash / `d.ping`, `d.ms` | Consulta la latencia de respuesta y websocket en milisegundos |
-| `/say <mensaje>` | Slash / `d.say` | Repite un mensaje con todas las menciones deshabilitadas (`@everyone`, roles, usuarios) |
 | `/feedback <mensaje>` | Slash / `d.feedback` | Envía sugerencias, ideas o reportes de fallos de forma privada al creador |
 | `/privacy me` | Slash / `d.privacy` | Muestra qué guarda Dalet sobre ti (mensajes, recuerdos, perfil, vínculo osu!) |
 | `/privacy forget` | Slash / `d.forget` | Borra tus mensajes, recuerdos y perfil de personalidad (con confirmación) |
 | `/privacy optout` / `optin` | Slash / `d.privacy optout` | Detiene (o reactiva) el registro de mensajes y la memoria para ti |
 | `/privacy server <enabled>` | Slash / `d.privacy server on/off` | `Gestionar Servidor` Activa o desactiva el registro de mensajes y la memoria de IA del servidor |
 
-### Recordatorios
-| Comando | Tipo | Descripción |
-| :--- | :--- | :--- |
-| `/reminder add <hora> <mensaje> [repetir]` | Slash | Programa recordatorios diarios, semanales o para fechas puntuales |
-| `/reminder list` | Slash | Muestra todos los recordatorios activos en el servidor |
-| `/reminder edit <id> [hora] [mensaje]` | Slash | Modifica un recordatorio programado existente |
-| `/reminder remove <id>` | Slash | Elimina un recordatorio por su identificador |
-| `/reminder toggle <id>` | Slash | Pausa o reactiva un recordatorio programado |
-
-### Moderación (Solo Administradores)
-| Comando | Permiso | Descripción |
-| :--- | :--- | :--- |
-| `/mod setup [canal] [acción] [timeout] [ban]` | Administrador | Configuración inicial o actualización de parámetros de moderación |
-| `/mod toggle <módulo> [activo]` | Administrador | Activa o desactiva módulos (`images`, `flood`, `links`, `scams`) |
-| `/mod ignore <acción> [canal] [módulo]` | Administrador | Exime o re-incluye canales por módulo (`all`, `flood`, `images`, `links`, `scams`) |
-| `/mod status` | Gestionar Mensajes | Muestra el estado operativo, módulos activos y canales exentos |
-| `/mod action <acción>` | Administrador | Establece la acción por defecto para contenido NSFW (`notify`, `timeout`, `ban`) |
-| `/mod timeout <minutos>` | Administrador | Establece la duración del aislamiento en minutos (1 a 10080) |
-| `/mod channel <canal>` | Administrador | Modifica el canal de alertas y auditoría |
-| `/mod off` | Administrador | Desactiva la auto-moderación en todo el servidor |
+### Extras: Moderación (Solo Administradores)
+Ver [Extras: Moderación Ligera](#extras-moderación-ligera) para la lista completa de `/mod` (`setup`, `status`, `toggle`, `ignore`, `action`, `timeout`, `channel`, `off`).
 
 ### Administración del Servidor
 | Comando | Permiso | Descripción |
@@ -209,7 +192,7 @@ Dalet es compatible tanto con comandos de barra diagonal (`/`) de Discord como c
 | Inteligencia Conversacional | DeepSeek V3 (núcleo) / Google Gemini 3.8 Flash (visión, fallback) |
 | Inferencia Ultra-Rápida | Groq LPU (`openai/gpt-oss-120b`, `20b`) / OpenRouter |
 | Capa de Base de Datos | Turso (libSQL Cloud Database sobre HTTPS) / SQLite 3 (WAL mode offline) |
-| Web y Telemetría | Flask / Chart.js / CSS Vanilla |
+| Web y Telemetría | Flask / CSS y JS sin librerías |
 | API de Ritmo | osu! API v2 (OAuth2 Client Credentials) |
 | Despliegue y CI/CD | Render (Despliegue continuo automático sincronizado con rama main) |
 
@@ -222,6 +205,7 @@ Dalet incluye un panel web en tiempo real accesible en el puerto configurado (`h
 - **Consumo de Tokens**: Desglose en tiempo real de tokens Prompt y Completion para DeepSeek, Gemini, Groq y OpenRouter.
 - **Gráficos de Tráfico**: Distribución visual de peticiones y balanceo de carga.
 - **Disyuntores (Circuit Breakers)**: Indicadores de salud (`HEALTHY`, `COOLDOWN`, `TRIPPED`).
+- **Comandos más usados (Spec-026)**: Los comandos slash (`/`) y de prefijo (`d.`) más usados de los últimos 7 días, con sus fallos, desde la tabla local `CommandUsage`.
 
 ---
 
@@ -277,7 +261,7 @@ PORT=8080
 
 En el [Discord Developer Portal](https://discord.com/developers/applications), asegúrate de que tu URL de invitación contenga:
 - **Scopes**: `bot`, `applications.commands`
-- **Permissions**: `Read Messages`, `Send Messages`, `Embed Links`, `Manage Messages`, `Moderate Members`, `Ban Members`
+- **Permissions**: `Read Messages`, `Send Messages`, `Embed Links`, `Manage Messages`, `Moderate Members`
 
 Activa los siguientes **Privileged Gateway Intents**:
 - `Server Members Intent`
