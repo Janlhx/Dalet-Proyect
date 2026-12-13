@@ -31,7 +31,9 @@ Bienvenido al repositorio de **Dalet v4**. Cualquier agente principal o subagent
    - Toda generación de IA pasa por `NLPService.generate_reply`, que aplica el presupuesto de `services/ai_budget.py`; el scope (servidor/usuario/canal) se fija en `before_invoke`, `interaction_check` o `on_message`.
    - Errores: usar `logger.error(..., exc_info=...)`; `services/alerts.py` los envía a `ALERT_WEBHOOK_URL`.
    - Cualquier dato nuevo por usuario debe respetar `privacy.can_store()` y borrarse en `PrivacyService.forget_user()` (`services/privacy_service.py`).
-5. **Sincronización Continua VibeWise (`.agents/rules/vibewise.md`):**
+5. **Moderación congelada (Spec-026):**
+   - `handlers/dalet_moderation.py` y `services/moderation_service.py` solo reciben bug fixes, sin funciones nuevas. No hay ban ni escaneo de imágenes con IA: la acción más fuerte es timeout y no puede quedar ninguna llamada a Gemini en moderación.
+6. **Sincronización Continua VibeWise (`.agents/rules/vibewise.md`):**
    - Mantén sincronizados `handlers/dalet_helpcommands_handlers.py`, `services/changelog_service.py`, `README.md`, `README_ES.md` y el grafo `graphify-out/` (`graphify update .`).
 
 ## 3. Ecosistema Agéntico Local (`.agents/`)

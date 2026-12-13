@@ -10,8 +10,8 @@ This Privacy Policy explains how **Dalet** ( the Bot, we, us) collects, uses, st
 To provide core functionality, Dalet collects and processes minimal data:
 
 1. **Discord Identifiers**:
-   - **User IDs**: To associate linked osu! accounts, personal reminders, and user preferences.
-   - **Server (Guild) & Channel IDs**: To store channel locks, server settings, and deliver scheduled reminders.
+   - **User IDs**: To associate linked osu! accounts, user preferences, and command usage statistics (stored without your ID if you opt out with `/privacy optout`).
+   - **Server (Guild) & Channel IDs**: To store channel locks and server settings.
    - **Usernames & Nicknames**: To display scores and user statistics in embeds.
 
 2. **osu! Account Data**:
@@ -29,7 +29,6 @@ To provide core functionality, Dalet collects and processes minimal data:
 ### 2. How We Use Your Information
 We use the collected information exclusively to:
 - Deliver requested bot commands (e.g., displaying your profile, skills breakdown, or server leaderboard).
-- Trigger scheduled reminders you have set.
 - Generate contextual AI responses with Dalet's custom persona.
 - Maintain operational stability and diagnose technical errors.
 

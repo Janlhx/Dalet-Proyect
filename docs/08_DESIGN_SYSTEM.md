@@ -28,7 +28,7 @@ Atoms represent indivisible foundation tokens: brand colors, grade tiers, glyph 
 | `COLOR_PRIMARY` | `#FF69B4` (255, 105, 180) | Dalet signature brand pink |
 | `COLOR_DARK` | `#18181B` (24, 24, 27) | Dark zinc for neutral backgrounds |
 | `COLOR_SUCCESS` | `#22C55E` (34, 197, 94) | Confirmations, success states, Grade A |
-| `COLOR_WARNING` | `#F59E0B` (245, 158, 11) | Warnings, cooldown alerts, reminders |
+| `COLOR_WARNING` | `#F59E0B` (245, 158, 11) | Warnings, cooldown alerts |
 | `COLOR_ERROR` | `#EF4444` (239, 68, 68) | Critical errors, blocked channels, Grade D |
 | `COLOR_INFO` | `#0EA5E9` (14, 165, 233) | System information, memories, stats |
 

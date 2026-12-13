@@ -16,6 +16,7 @@ Goal of the week: put best practices in place before Dalet grows to more servers
 | [Spec-023](Spec-023-easter-eggs.md) | Easter egg commands and keywords | Extra, Sat 12 | 015 |
 | [Spec-024](Spec-024-adaptive-tone.md) | Adaptive tone with a stable core | Extra, Sun 13 | 019, 020 |
 | [Spec-025](Spec-025-dashboard-redesign.md) | Dashboard redesign: real health data, service history, server budgets | Extra, Sun 13 | 017, 020 |
+| [Spec-026](Spec-026-focus-cleanup.md) | Focus cleanup: her voice on join, lighter moderation, no reminders or /say, command telemetry | Extra, Sun 13 | 018, 019, 025 |
 
 
 ## How we work each spec

@@ -1,0 +1,48 @@
+# Spec-026 · Focus cleanup: her personality is the core
+
+**Status:** Implemented v1 (2026-12-13) · **Day:** Extra, Sun Dec 13 · **Owner:** Claude · **Branch:** `spec-026-focus-cleanup`
+
+## Problem
+Dalet grew sideways. Next to the part that makes her different (a member of the chat with her own voice, a memory of the people she talks to, and osu!), she picked up features that compete for maintenance time and money without adding to that identity: reminders, `/say`, and a moderation suite with bans and paid image scanning.
+
+jan decided the core of the project is her personality. The data from Turso on Dec 13 agrees:
+
+| Signal | Value |
+| :--- | :--- |
+| Users with stored memories (`COUNT(DISTINCT UserID)` in `UserMemories`) | 66 |
+| Linked osu! accounts (`OsuAccounts`) | 73 |
+| Servers with `ModerationConfig` | 3 of 27 |
+| Reminders (`Reminders`) | 0 |
+
+People talk to her and link osu!. Almost nobody uses moderation, and nobody uses reminders. Gemini Vision image scanning was the most expensive moderation piece and jan could no longer pay for it. Bans were the part of moderation jan didn't like.
+
+There was also no way to know which commands are used: `AnalyticsRepository.log_command()` existed but was never called.
+
+## Changes
+1. **Join message in her voice.** `on_guild_join` sends a presentation written as Dalet herself (`build_join_embed` in `handlers/dalet_events_handlers.py`): who she is, how to talk to her (mention or reply, no commands), osu!, what admins can do (`/proactive` off by default, `/language`, `/lock`) and the privacy commands. English by default; the "Cambiar a Español" button now also rewrites the same message in Spanish. The channel-picking logic, thumbnail and footer pattern are unchanged. The rotating presence mixes her voice ("the chat, pretending not to read it") with osu! hints.
+2. **Moderation trimmed and frozen.**
+   - Kept: anti-flood with timeout, regex filters (adult links, scams, CSAM), cross-channel spam, channel exemptions.
+   - Removed: the ban action (`/mod setup` and `/mod action` accept only `notify | timeout`; a stored `action = "ban"` or `auto_ban_on_illegal = 1` acts as `timeout`; `_apply_action` has no ban branch). Gemini Vision image scanning, the SHA-256 image blacklist (`_scan_image`, `_parse_vision_response`, `prewarm_blacklist`, `extract_image_urls`, the caches, the `images` module in `/mod toggle` / `/mod ignore` / `/mod status`) and the image-hash methods in `AdminRepository`.
+   - No migration: `ModImageHashes` and the `ScanImages` / `AutoBanOnIllegal` columns stay, unused. Old `images` exemptions are ignored and hidden.
+   - `AGENTS.md`: moderation is frozen (bug fixes only).
+3. **Reminders removed.** `handlers/dalet_reminders.py`, `database/repositories/reminder_repository.py`, `tests/test_reminders.py`, the `/help` category (EN + ES), the `/privacy me` row and its locale strings, the commands list in the chat prompts, README / README_ES. The `Reminders` table stays (no destructive migration).
+4. **`/say` and `d.say` removed**, with their help, README and test entries.
+5. **Command telemetry.** New `services/command_telemetry.py`:
+   - `on_app_command_completion` and `on_command_completion` log a success; the Spec-018 error handlers log a failure (`Success = 0`). Check failures (cooldowns, locked channels, missing permissions) are not counted as failures.
+   - Names are stored as `/name` for slash and `d.name` for prefix commands (canonical name, not the alias typed).
+   - Fire-and-forget: the write runs in its own `asyncio` task (kept in a module-level set so it isn't garbage-collected) and swallows its own errors.
+   - Privacy: if `privacy.can_store()` is false (user opted out or server memory off), the row is written with `UserID = 0` and `UserName = NULL`.
+   - Dashboard: `/api/telemetry` gains `commands` (`days`, `total`, `failed`, `top[]` with `name`, `uses`, `users`, `failed`), read straight from the local SQLite file of the current environment. The Overview page shows a "Top commands, last 7 days" table.
+6. **Docs sync.** `/help` (EN + ES) now starts with the chat category and moves moderation to "Extras"; changelog entry; README and README_ES lead with her personality, list moderation as an extra, and drop reminders, `/say` and the `Ban Members` permission; privacy policy and terms no longer mention reminders.
+
+## Must not change
+- Anti-flood thresholds, regex patterns and channel exemptions.
+- Every remaining slash command keeps its `d.` twin.
+- No table or column is dropped.
+
+## Acceptance criteria
+- Full `pytest tests/` suite passes, with no skipped tests added.
+- `python -c "import dalet_main"` and the import of every module in `handlers/` work.
+- No code reference to reminders, `/say`, `_scan_image`, Gemini or a ban action in moderation.
+- A completed command writes exactly one `CommandUsage` row (`tests/test_command_telemetry.py`); opted-out users are stored without identity; a failing write never reaches the command.
+- On the dev bot: inviting Dalet to a test server posts the new presentation; the Spanish button rewrites it in Spanish; `/mod action` offers only `notify` and `timeout`; running a few commands makes them appear on the dashboard.

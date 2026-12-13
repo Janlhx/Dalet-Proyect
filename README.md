@@ -4,7 +4,7 @@
 
 # Dalet
 
-**Witty AI companion and specialized osu! tracking bot for Discord — featuring cognitive reflective memory, 5-dimension skill analytics, multi-LLM load balancing, granular auto-moderation, and real-time telemetry.**
+**A Discord companion with her own personality: dry humor, opinions nobody asked for, a memory of the people she talks to, and an unhealthy obsession with osu!.**
 
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![discord.py](https://img.shields.io/badge/discord.py-2.x-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discordpy.readthedocs.io)
@@ -14,7 +14,7 @@
 [![Turso](https://img.shields.io/badge/Turso-libSQL%20Cloud-00E599?style=for-the-badge&logo=sqlite&logoColor=black)](https://turso.tech)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
-[Features](#features) | [osu! Analytics](#osu-tracking-and-skill-breakdown) | [Conversational Brain and Cognitive Memory](#conversational-brain-and-cognitive-memory) | [Auto-Moderation](#modular-auto-moderation) | [Tech Stack](#tech-stack) | [Web Dashboard](#telemetry-dashboard) | [Getting Started](#getting-started) | [Commands](#commands) | [Architecture](#architecture)
+[Features](#features) | [osu! Analytics](#osu-tracking-and-skill-breakdown) | [Conversational Brain and Cognitive Memory](#conversational-brain-and-cognitive-memory) | [Extras](#extras-light-moderation) | [Tech Stack](#tech-stack) | [Web Dashboard](#telemetry-dashboard) | [Getting Started](#getting-started) | [Commands](#commands) | [Architecture](#architecture)
 
 **English** │ [Español](README_ES.md)
 
@@ -24,19 +24,20 @@
 
 ## Features
 
-Dalet combines conversational AI with rhythm game telemetry, proactive content security, and resilient hybrid storage:
+Dalet is not an assistant or a help desk. She is a member of the chat with her own voice, and that is the core of the project. Everything else is built around it:
 
-- **5-Dimension Skill Breakdown (`/skills`)**: Algorithmic evaluation of user top plays across Aim, Speed, Accuracy, Stamina, and Reading in star ratings ($\star$) with mod re-weighting (DT, HR, EZ, FL) and an AI verdict.
-- **L0–L3 Semantic Pyramid Memory**: Hierarchical cognitive architecture combining an in-RAM channel buffer (**L0**), time-decaying episodic memories (**L1**), cross-member social relationship graphs (**L2**), and consolidated psychological dossiers (**L3**), gated by **TypeSafe Jev (System 1)** in sub-50ms.
-- **Smart Proactive Mode & Native Discord Reactions (`/proactive`)**: Per-channel autonomous participation with filler-noise filtering, zero ghost typing indicators (silent `[PASS]`), and the ability to react with native or custom guild emojis directly on messages.
-- **Granular Auto-Moderation + SHA-256 Blacklist**: Multi-layer detection combining 0ms SHA-256 cryptographic image hashing (blocking repeat NSFW/gore uploads without burning API quota), instant regex heuristic filters, and Google Gemini Vision scanning. Fully modular with individual toggles (`images`, `flood`, `links`, `scams`) and per-channel exemptions (`/mod ignore`).
+- **Her own personality, not a generic assistant**: Dry humor, firm opinions and a stable character core, with a tone that adapts to each person (Spec-024). She gets less cold with people she knows. Talk to her by mentioning `@Dalet` or replying to her; no commands needed.
+- **She remembers people (L0–L3 Semantic Pyramid)**: Hierarchical memory combining an in-RAM channel buffer (**L0**), episodic memories (**L1**), active scenarios with 14-day decay (**L2**) and a durable profile per user (**L3**), plus `PersonaInsights` self-calibration, gated by **TypeSafe Jev (System 1)** in sub-50ms.
+- **Proactive mode (`/proactive`)**: Off by default. When an admin enables it in a channel, she can join conversations on her own, react with emojis, or stay silent (`[PASS]`), with per-channel limits so she does not spam.
+- **osu!, taken way too seriously**: 5-dimension skill breakdown (`/skills`) across Aim, Speed, Accuracy, Stamina and Reading with mod re-weighting and her own verdict, plus `/recent`, `/top`, `/map`, `/compare` and more on Bancho, Akatsuki and Gatari.
 - **DeepSeek Native Web Search & Fetch + Multi-LLM Load Balancer**: Live web search (`/v1/tools/search`) and Markdown webpage extraction (`/v1/tools/fetch`) powered natively by DeepSeek Function Calling without rigid keyword dictionaries or Gemini Grounding dependency, backed by circuit-breaker failover across Groq, Gemini, and OpenRouter.
 - **Full Bilingual Support (i18n)**: English by default for global communities, switchable to Spanish per guild with zero-overhead RAM caching via `/language`.
 - **Atomic Design UI**: Modern, typography-focused Discord embeds for scores, user profiles, rankings, and comparisons without visual clutter.
 - **Hybrid libSQL Cloud + SQLite Storage**: Cloud-synced database via Turso (HTTP Pipeline) with local SQLite WAL fallback, in-memory caching, and asynchronous log batching.
-- **Live Telemetry and Dashboard**: Real-time dark-mode web panel (Flask + Chart.js) tracking Prompt/Completion token burn, provider latencies, and circuit breaker status.
+- **Live Telemetry and Dashboard**: Web panel (Flask) tracking token burn, provider health and latency, per-server AI budgets and the most used commands.
 - **Dual-Tone Channel Digests (`/resumir`)**: Historical conversation synthesis of up to 500 messages in either **Serious / Executive** or **Dalet (Sarcastic)** style via `/resumir` and `d.summary`.
 - **Production Safeguards (Spec-015..019)**: Pinned dependencies and a separate dev bot (`DALET_ENV=dev`, `dd.` prefix), shared per-user cooldowns and a global rate limiter for the osu! API, daily AI token budgets per server and per user, Discord-webhook error alerts, and user privacy controls (`/privacy`).
+- **Extras**: Light, optional moderation (anti-flood with timeout, adult-link and scam filters). No AI, no bans. See [Extras](#extras-light-moderation).
 
 ---
 
@@ -92,48 +93,37 @@ Dalet features an authentic Discord persona: sharp, witty, conversational, and d
 
 ---
 
-## Modular Auto-Moderation
+## Extras: Light Moderation
 
-Dalet provides an integrated, opt-in moderation suite designed to secure Discord communities against raids, illicit material, phishing, and spam.
+Moderation is an extra, not the core of Dalet. It is opt-in per server, costs nothing to run (no AI calls) and is frozen since Spec-026: bug fixes only, no new features.
 
-### Inspection Layers
+### What it does
 
-1. **Anti-Flood and Burst Filter (In-Memory)**:
-   - Evaluates message frequency ($\ge 5$ messages in 4 seconds) and duplicate content ($\ge 3$ repeated messages in 10 seconds).
-   - Generates attachment signatures (`filename_filesize`) to detect identical image or GIF spam launched across multiple channels simultaneously.
-2. **SHA-256 Cryptographic Image Blacklist (0ms, 0 API Cost)**:
-   - Any image flagged by Gemini Vision has its SHA-256 hash recorded in memory and the database. Repeat uploads are intercepted and deleted instantaneously without burning AI quota.
-3. **Text Regex Heuristics (Instant, 0 API Cost)**:
-   - Scans against categorized pattern libraries for adult links, invite spam, Discord Nitro/Steam phishing, token stealers, carding, and unauthorized data trade.
-   - Strict, zero-tolerance CSAM contextual regex protection with false-positive mitigation (differentiating competitive terms like Pokemon Go CP, CoD Points, and Club Penguin).
-4. **Multimodal Vision Layer (Gemini Vision)**:
-   - Inspects attached images and GIFs using safety classification prompts.
-   - Automatically bypasses scanning in native Discord NSFW channels (`channel.is_nsfw() = True`) to eliminate unnecessary API costs.
+1. **Anti-flood (in memory)**: bursts ($\ge 5$ messages in 4 seconds) or repeated messages ($\ge 4$ identical in 8 seconds, 5 for very short ones) are deleted and the author gets a timeout. Attachment signatures (`filename_filesize`) catch the same image spammed across channels.
+2. **Text filters (regex)**: adult links and invite spam, Discord Nitro/Steam phishing, token stealers and carding. A zero-tolerance CSAM filter is always on, with false-positive care (Pokemon Go CP, CoD Points, Club Penguin).
+3. **Cross-channel spam**: the same user flagged in 2+ channels within 60 seconds is escalated to a timeout.
 
-### Modular Administration (`/mod`)
+Images are not scanned. Gemini Vision scanning and the SHA-256 image blacklist were removed in Spec-026 because of their cost. Dalet never bans: the strongest action is a timeout.
 
-Administrators can configure parameters individually without executing full setups:
+### Commands (`/mod`)
 
 | Command | Permission | Description |
 | :--- | :--- | :--- |
-| `/mod setup [log_channel] [action] [timeout_minutes] [auto_ban_on_illegal]` | Administrator | Initial configuration or full update. Parameters are optional. |
-| `/mod channel <log_channel>` | Administrator | Updates only the alert and audit log channel. |
-| `/mod action <notify \| timeout \| ban>` | Administrator | Sets the default enforcement action for adult content violations. |
-| `/mod timeout <minutes>` | Administrator | Modifies timeout duration (1 to 10080 minutes). |
-| `/mod toggle <images \| flood \| links \| scams> [enabled]` | Administrator | Enables or disables individual moderation modules on demand. |
-| `/mod ignore <add \| remove \| list> [channel] [module]` | Administrator | Exempts or re-includes channels per module (`all`, `flood`, `images`, `links`, `scams`). Ideal for Mudae, waifu art channels, or spam bots. |
-| `/mod status` | Manage Messages | Displays current operational status, active modules, exempt channels, and recent enforcement log. |
-| `/mod off` | Administrator | Pauses auto-moderation for the server. |
+| `/mod setup [log_channel] [action] [timeout_minutes]` | Administrator | Turns moderation on and sets its options. All optional. |
+| `/mod channel <log_channel>` | Administrator | Changes only the alert and audit log channel. |
+| `/mod action <notify \| timeout>` | Administrator | Default action for adult-link violations. |
+| `/mod timeout <minutes>` | Administrator | Timeout duration (1 to 10080 minutes). |
+| `/mod toggle <flood \| links \| scams> [enabled]` | Administrator | Turns a single filter on or off. |
+| `/mod ignore <add \| remove \| list> [channel] [module]` | Administrator | Exempts or re-includes channels per module (`all`, `flood`, `links`, `scams`). |
+| `/mod status` | Manage Messages | Current settings, active filters, exempt channels and recent actions. |
+| `/mod off` | Administrator | Turns moderation off for the server. |
 
-### Enforcement Actions
-
-| Action | Execution Details |
+| Action | What happens |
 | :--- | :--- |
-| `notify` | Deletes violating content and sends an embed report to the log channel. |
-| `timeout` | Deletes content, applies a member timeout, and logs the event. |
-| `ban` | Deletes content and bans the user from the guild. |
+| `notify` | Deletes the message and posts a report in the log channel. |
+| `timeout` | Deletes the message, times the member out and logs it. |
 
-Critical infractions (illegal content or cross-channel raid floods) prepend high-priority `@here` pings in the configured moderation channel for rapid staff intervention.
+Critical cases (illegal content, floods, cross-channel spam) add an `@here` ping in the log channel.
 
 ---
 
@@ -145,7 +135,7 @@ Critical infractions (illegal content or cross-channel raid floods) prepend high
 | Conversational AI | DeepSeek V3 (primary) / Google Gemini 3.8 Flash (vision, cognition, fallback) |
 | Cognitive Router (System 1) | TypeSafe Jev (`typesafety` SDK) / Groq LPU (`openai/gpt-oss-120b`, `20b`) |
 | Database Layer | Turso (libSQL Cloud Database over HTTPS) / SQLite 3 (WAL mode local fallback) |
-| Web and Telemetry | Flask / Chart.js / Vanilla CSS |
+| Web and Telemetry | Flask / vanilla CSS and JS (no chart library) |
 | Rhythm Game API | osu! API v2 (OAuth2 Client Credentials) |
 | Hosting and CI/CD | Render (Web Service deployment with automatic continuous deploy) |
 
@@ -160,6 +150,7 @@ Dalet includes a built-in real-time monitoring web dashboard hosted on the appli
 - **Circuit Breaker Status**: Health indicators (`HEALTHY`, `COOLDOWN`, `TRIPPED`).
 - **Gateway Metrics**: Discord API latency, connected guilds, total members, and uptime.
 - **Live Event Feed**: Real-time log of AI queries, response latencies, and system events.
+- **Top Commands (Spec-026)**: The most used slash (`/`) and prefix (`d.`) commands of the last 7 days, with failures, from the local `CommandUsage` table.
 
 ---
 
@@ -202,33 +193,14 @@ Dalet supports both native Discord Slash Commands (`/`) and the traditional `d.`
 | `/changelog` | Slash / `d.changelog` | Displays version release notes, major milestone, and recent commits |
 | `/info` | Slash / `d.info` | Displays Dalet's version, status, and system information |
 | `/ping` | Slash / `d.ping`, `d.ms` | Checks bot response and websocket latency in milliseconds |
-| `/say <message>` | Slash / `d.say` | Repeats a message with all user, role, and `@everyone` mentions disabled |
 | `/feedback <message>` | Slash / `d.feedback` | Privately sends feedback, suggestions, or bug reports directly to the developer |
 | `/privacy me` | Slash / `d.privacy` | Shows what Dalet stores about you (messages, memories, profile, osu! link) |
 | `/privacy forget` | Slash / `d.forget` | Deletes your stored messages, memories and personality profile (with confirmation) |
 | `/privacy optout` / `optin` | Slash / `d.privacy optout` | Stops (or resumes) message logging and memory for you |
 | `/privacy server <enabled>` | Slash / `d.privacy server on/off` | `Manage Server` Turns message logging and AI memory on or off for the server |
 
-### Reminders
-| Command | Type | Description |
-| :--- | :--- | :--- |
-| `/reminder add <time> <msg> [repeat]` | Slash | Schedule daily, weekly, or specific date reminders |
-| `/reminder list` | Slash | Displays all active reminders created in the server |
-| `/reminder edit <id> [time] [msg]` | Slash | Edits an existing scheduled reminder |
-| `/reminder remove <id>` | Slash | Deletes a scheduled reminder by its ID |
-| `/reminder toggle <id>` | Slash | Pauses or unpauses a reminder by its ID |
-
-### Moderation (Admin Only)
-| Command | Permission | Description |
-| :--- | :--- | :--- |
-| `/mod setup [log_ch] [action] [timeout] [ban]` | Administrator | Initial setup or full update of auto-moderation parameters |
-| `/mod toggle <module> [enabled]` | Administrator | Enables or disables modules (`images`, `flood`, `links`, `scams`) |
-| `/mod ignore <action> [ch] [module]` | Administrator | Exempts or re-includes channels per module (`all`, `flood`, `images`, `links`, `scams`) |
-| `/mod status` | Manage Messages | Displays current operational status, active modules, and exempt channels |
-| `/mod action <action>` | Administrator | Sets default enforcement action for NSFW (`notify`, `timeout`, `ban`) |
-| `/mod timeout <minutes>` | Administrator | Sets timeout isolation duration in minutes (1 to 10080) |
-| `/mod channel <channel>` | Administrator | Modifies the alert and audit log channel |
-| `/mod off` | Administrator | Disables auto-moderation across the server |
+### Extras: Moderation (Admin Only)
+See [Extras: Light Moderation](#extras-light-moderation) for the full `/mod` command list (`setup`, `status`, `toggle`, `ignore`, `action`, `timeout`, `channel`, `off`).
 
 ### Admin and Server Management
 | Command | Permission | Description |
@@ -296,7 +268,7 @@ PORT=8080
 
 In the [Discord Developer Portal](https://discord.com/developers/applications), ensure your application URL includes:
 - **Scopes**: `bot`, `applications.commands`
-- **Permissions**: `Read Messages`, `Send Messages`, `Embed Links`, `Manage Messages`, `Moderate Members`, `Ban Members`
+- **Permissions**: `Read Messages`, `Send Messages`, `Embed Links`, `Manage Messages`, `Moderate Members`
 
 Enable the following **Privileged Gateway Intents**:
 - `Server Members Intent`
@@ -326,11 +298,10 @@ Dalet-Proyect/
 |   |-- dalet_osucommands.py         <- Prefix commands (d.skills, d.op, d.recent)
 |   |-- dalet_osu_presenter.py       <- Atomic embed renderer for osu! cards
 |   |-- dalet_nlpchat.py             <- Contextual conversation engine and memory hook
-|   |-- dalet_moderation.py          <- Granular auto-moderation cog (/mod commands)
+|   |-- dalet_moderation.py          <- Light auto-moderation cog (/mod commands, frozen)
 |   |-- dalet_chatlogger.py          <- Message logger for conversation context
 |   |-- dalet_admcommands_handler.py <- Admin commands (lock, setname, sync, language)
 |   |-- dalet_helpcommands_handlers.py <- Help menus and command documentation
-|   |-- dalet_reminders.py           <- Scheduled reminders system
 |   |-- dalet_greetings.py           <- Welcome and farewell dispatchers
 |   |-- dalet_events_handlers.py     <- on_ready, on_command_error, presence rotation
 |   `-- modules/
@@ -338,7 +309,7 @@ Dalet-Proyect/
 |
 |-- services/                        <- Business logic services
 |   |-- nlp_service.py               <- Multi-LLM load balancer (DeepSeek, Gemini, Groq)
-|   |-- moderation_service.py        <- Content moderation (regex, anti-flood, vision)
+|   |-- moderation_service.py        <- Light moderation (regex filters, anti-flood)
 |   |-- osu_service.py               <- Async osu! API v2 client
 |   |-- memory_service.py            <- Cognitive memory and reflection engine
 |   `-- dashboard_service.py         <- Flask telemetry and metrics
