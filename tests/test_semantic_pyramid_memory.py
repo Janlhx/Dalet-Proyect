@@ -53,8 +53,9 @@ async def test_semantic_pyramid_context_injection():
         user_name="Juan",
     )
 
-    assert "[PIRÁMIDE SEMÁNTICA DE JUAN (L3 -> L1)]:" in ctx
-    assert "• [L3 - Perfil Persona]: Estudiante de Ingeniería" in ctx
+    assert "[PIRÁMIDE SEMÁNTICA DE JUAN (L2 -> L1)]:" in ctx
+    # Spec-024: L3 ya no va en la pirámide; viaja en el dial de tono de cada respuesta
+    assert "[L3 - Perfil Persona]" not in ctx
     assert "• [L2 - Escenario Actual]: Diseñando la pirámide semántica" in ctx
     assert "• [L1 - Átomo (personal)]: Está enfocado en obtener insignias cloud" in ctx
     assert "CHAT RECIENTE (L0):" in ctx
@@ -168,8 +169,8 @@ async def test_memory_strict_gating_no_unmatched_and_cooldown():
         check_user_memory=True,
         user_name="Juan",
     )
-    # L3 se inyecta la primera vez, pero L2 (>14 días) y L1 (sin relación) NO se inyectan
-    assert "• [L3 - Perfil Persona]: Jugador de osu! colombiano." in ctx1
+    # Spec-024: L3 va en el dial de tono (no en la pirámide); L2 (>14 días) y L1 (sin relación) NO se inyectan
+    assert "[L3 - Perfil Persona]" not in ctx1
     assert "Estresado por parciales" not in ctx1
     assert "pizza" not in ctx1
 
@@ -303,12 +304,10 @@ async def test_persona_self_training_insight_distillation_and_injection():
     mock_repo.add_persona_insight = AsyncMock()
     mock_repo.get_channel_messages = AsyncMock(return_value=[])
     mock_repo.get_all_user_memories = AsyncMock(return_value=[])
-    mock_repo.get_recent_persona_insights = AsyncMock(
+    # Spec-024: las lecciones se piden con alcance (usuario + servidor)
+    mock_repo.get_scoped_persona_insights = AsyncMock(
         return_value=[
-            {
-                "style_rule": "No repetir el mismo chiste del segundo monitor en turnos seguidos ni dar golpes bajos cuando el usuario busca socializar.",
-                "critique": "Dalet se encasilló con el segundo monitor y fue innecesariamente cortante.",
-            }
+            "No repetir el mismo chiste del segundo monitor en turnos seguidos ni dar golpes bajos cuando el usuario busca socializar.",
         ]
     )
 
@@ -364,7 +363,9 @@ async def test_persona_self_training_insight_distillation_and_injection():
         current_message="hola dalet como va todo",
         check_user_memory=True,
         user_name="Gemenirdol",
+        server_id=55,
     )
+    mock_repo.get_scoped_persona_insights.assert_awaited_with(777, 55, limit=3)
     assert "[AUTO-CALIBRACIÓN DE PERSONALIDAD APRENDIDA" in ctx
     assert "No repetir el mismo chiste del segundo monitor" in ctx
 

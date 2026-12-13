@@ -87,6 +87,23 @@ class PromptMixin:
         mood = kwargs.get("user_mood", "casual")
 
         if not is_micro_prompt:
+            # Spec-024: dial de tono (familiaridad con esta persona + ánimo del mensaje).
+            # El núcleo de la personalidad está en el system prompt; esto solo dice cuánto apretar AHORA.
+            familiarity = kwargs.get("familiarity")
+            if familiarity:
+                from services.persona.tone import build_tone_block, compute_tone
+                dial = compute_tone(familiarity, mood)
+                system_hints.append(build_tone_block(dial, lang, kwargs.get("tone_calibration") or ""))
+
+            avoid_lines = [ln for ln in (kwargs.get("avoid_lines") or []) if ln]
+            if avoid_lines:
+                quoted = " | ".join(f'"{ln[:120]}"' for ln in avoid_lines[-4:])
+                system_hints.append(
+                    f"[NO TE REPITAS]: Ya dijiste esto hace poco en este canal: {quoted}. Responde con otra idea y otras palabras."
+                    if is_es else
+                    f"[DON'T REPEAT YOURSELF]: You recently said this in this channel: {quoted}. Answer with a different idea and different words."
+                )
+
             if topic == "other_game":
                 system_hints.append("[DIRECTRIZ ESTRICTA: La consulta es sobre otro juego. Prohibido mencionar o recomendar osu! o puntería de círculos. Responde con mecánicas técnicas de ese juego específico.]")
             elif topic == "comparison":
