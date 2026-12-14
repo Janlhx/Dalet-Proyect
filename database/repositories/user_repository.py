@@ -17,6 +17,8 @@ class UserRepository(BaseRepository):
         self._max_buffer_size = 20
         self._flush_task = None
         self._flushing_logs = [] # Buffer temporal durante la escritura en DB
+        from services.user_activity_store import UserActivityStore
+        self.activity = UserActivityStore()  # contadores de d.stats en Turso
 
     def start_flush_task(self, loop):
         """Inicia la tarea de vaciado del buffer si no está activa."""
@@ -27,6 +29,7 @@ class UserRepository(BaseRepository):
         while True:
             await asyncio.sleep(self._flush_interval)
             await self.flush_logs()
+            await self._flush_activity()  # reintenta contadores que quedaron pendientes
 
     async def flush_logs(self):
         if not self._log_buffer and not self._flushing_logs:
@@ -45,11 +48,19 @@ class UserRepository(BaseRepository):
         success = await SQLiteManager.executemany(query, self._flushing_logs)
         if success:
             logger.info(f"Flushed {len(self._flushing_logs)} logs correctamente.")
+            self.activity.record(self._flushing_logs)
         else:
             logger.error("Error flushing logs. Devolviendo al buffer para reintentar.")
             self._log_buffer.extend(self._flushing_logs)
 
         self._flushing_logs.clear()
+        await self._flush_activity()
+
+    async def _flush_activity(self):
+        try:
+            await self.activity.flush()
+        except Exception as e:
+            logger.warning(f"No se pudieron guardar los contadores de actividad: {e}")
 
     async def _get_cached(self, key, fetch_func, *args):
         now = time.time()
@@ -579,8 +590,24 @@ class UserRepository(BaseRepository):
         rows = await SQLiteManager.fetch_all(sql_query, search_term, channel_id, limit)
         return rows
 
-    async def get_user_social_stats(self, user_id: int):
-        """Calcula estadísticas agregadas desde SQLite."""
+    async def get_user_social_stats(self, user_id: int, server_id: int | None = None):
+        """Estadísticas sociales del usuario en un servidor.
+
+        Fuente principal: contadores persistentes en Turso (UserActivity), que sobreviven
+        deploys. Si Turso no está disponible, cae al SQLite local (solo mensajes recientes).
+        """
+        if server_id is not None:
+            stats = await self.activity.get_stats(user_id, server_id)
+            if stats is not None:
+                # Sumar también lo que aún está en el buffer (se vuelca cada 60 s).
+                buffered = [l for l in self._log_buffer if l[0] == user_id and l[2] == server_id]
+                if buffered:
+                    chars = stats["avg_len"] * stats["total_messages"] + sum(len(l[6]) for l in buffered)
+                    stats["total_messages"] += len(buffered)
+                    stats["days_active"] = max(stats["days_active"], 1)
+                    stats["avg_len"] = round(chars / stats["total_messages"], 1)
+                return stats
+
         query = """
             SELECT 
                 COUNT(*) as total_messages,

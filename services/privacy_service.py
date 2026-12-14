@@ -198,6 +198,13 @@ class PrivacyService(BaseRepository):
                 await self.execute("DELETE FROM AiUsageDaily WHERE Kind IN ('user', 'img_user', 'osu_user') AND EntityID = ?", uid)
         except Exception:
             pass
+        # Contadores de d.stats (UserActivity, Turso)
+        try:
+            from services.user_activity_store import UserActivityStore
+            if await UserActivityStore().ensure_schema():
+                await self.execute("DELETE FROM UserActivity WHERE UserID = ?", uid)
+        except Exception:
+            pass
         if unlink_osu:
             await self.execute("DELETE FROM OsuServerLinks WHERE UserID = ?", uid)
             await self.execute("DELETE FROM OsuAccounts WHERE UserID = ?", uid)
@@ -205,6 +212,7 @@ class PrivacyService(BaseRepository):
             # Quitar mensajes aún en el buffer de memoria y entradas cacheadas del usuario
             try:
                 user_repo._log_buffer[:] = [l for l in user_repo._log_buffer if l[0] != uid]
+                user_repo.activity.forget(uid)
             except Exception:
                 pass
             try:

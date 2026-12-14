@@ -45,7 +45,7 @@ class CommandsHandler(commands.Cog, name="Comandos Generales"):
         member = member or ctx.author
         try:
             async with ctx.typing():
-                stats = await self.repo.get_user_social_stats(member.id)
+                stats = await self.repo.get_user_social_stats(member.id, ctx.guild.id if ctx.guild else None)
             avatar = member.display_avatar.url if member.display_avatar else None
             embed = DaletOrganisms.create_user_stats_card(member.display_name, stats, avatar, lang=lang)
             await ctx.send(embed=embed)
@@ -237,11 +237,13 @@ class CommandsHandler(commands.Cog, name="Comandos Generales"):
 
     @commands.command(name="changelog", aliases=["novedades", "changes", "updates"])
     async def show_changelog(self, ctx):
-        """Muestra las notas de actualización, hito mayor y commits recientes de Dalet."""
+        """Muestra las notas de actualización, el hito mayor y los últimos PRs mergeados de Dalet."""
         lang = await self._resolve_lang(ctx)
 
         custom = getattr(self.bot, "custom_changelog", None)
         from services.changelog_service import ChangelogService
+        async with ctx.typing():
+            await ChangelogService.refresh_from_github()
         embed = ChangelogService.build_embed(server_lang=lang, custom_banner=custom)
 
         if self.bot.user and self.bot.user.display_avatar:

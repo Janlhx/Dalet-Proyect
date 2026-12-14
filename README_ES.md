@@ -164,7 +164,7 @@ Dalet es compatible tanto con comandos de barra diagonal (`/`) de Discord como c
 | `/userinfo [usuario]` | Slash / `d.userinfo` | Creación de cuenta, fecha de ingreso, roles y datos de un miembro |
 | `/serverinfo` | Slash / `d.serverinfo` | Información general, miembros, propietario y fecha de creación del servidor |
 | `/help` | Slash / `d.help` | Navegador interactivo y categorizado de ayuda |
-| `/changelog` | Slash / `d.changelog` | Muestra notas de versión, hito mayor y commits recientes de Git |
+| `/changelog` | Slash / `d.changelog` | Muestra notas de versión, el hito mayor y los últimos PRs mergeados (leídos de GitHub) |
 | `/info` | Slash / `d.info` | Muestra versión, estado e información del sistema de Dalet |
 | `/ping` | Slash / `d.ping`, `d.ms` | Consulta la latencia de respuesta y websocket en milisegundos |
 | `/feedback <mensaje>` | Slash / `d.feedback` | Envía sugerencias, ideas o reportes de fallos de forma privada al creador |

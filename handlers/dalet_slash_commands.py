@@ -102,7 +102,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         server_lang = await self._resolve_lang(interaction)
         await interaction.response.defer()
         try:
-            stats = await self.bot.user_repo.get_user_social_stats(member.id)
+            stats = await self.bot.user_repo.get_user_social_stats(member.id, interaction.guild_id)
             avatar = member.avatar.url if member.avatar else None
             embed = DaletOrganisms.create_user_stats_card(member.display_name, stats, avatar, lang=server_lang)
             await interaction.followup.send(embed=embed)
@@ -171,18 +171,21 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         DaletMolecules.add_standard_footer(embed, context_text=f"{DaletAtoms.VERSION} │ Litxe")
         await interaction.response.send_message(embed=embed)
 
-    @app_commands.command(name="changelog", description="Displays version release notes, major milestones, and recent commits.")
+    @app_commands.command(name="changelog", description="Displays version release notes, the major milestone, and recently merged PRs.")
     async def slash_changelog(self, interaction: discord.Interaction):
         server_lang = await self._resolve_lang(interaction)
 
         custom = getattr(self.bot, "custom_changelog", None)
         from services.changelog_service import ChangelogService
+        # defer: leer GitHub puede tardar más que los 3 s que Discord da para responder.
+        await interaction.response.defer()
+        await ChangelogService.refresh_from_github()
         embed = ChangelogService.build_embed(server_lang=server_lang, custom_banner=custom)
 
         if self.bot.user and self.bot.user.display_avatar:
             embed.set_thumbnail(url=self.bot.user.display_avatar.url)
 
-        await interaction.response.send_message(embed=embed)
+        await interaction.followup.send(embed=embed)
 
     @app_commands.command(name="help", description="Displays an interactive categorized command guide.")
     async def slash_help(self, interaction: discord.Interaction):
