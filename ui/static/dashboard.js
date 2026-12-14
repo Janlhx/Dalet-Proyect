@@ -181,6 +181,7 @@ async function fetchTelemetry() {
     renderServers((data.ai || {}).top_servers_today || []);
     renderUsers((data.ai || {}).top_users_today || []);
     renderCommands(data.commands || {});
+    renderProactive(data.proactive || null);
     renderFeed((data.ai || {}).recent_interactions || []);
     renderProviders(data.ai || {});
     renderInteractions((data.ai || {}).recent_interactions || []);
@@ -370,6 +371,41 @@ function renderCommands(info) {
             <td><div class="meter"><div class="meter-track"><div class="meter-fill" style="width:${Math.min(100, pct).toFixed(1)}%"></div></div><span class="meter-label">${Math.round(pct)}%</span></div></td>
         </tr>`;
     }).join('');
+}
+
+// Spec-027: decisiones del modo proactivo de hoy (UTC) y motivos para quedarse callada
+function renderProactive(info) {
+    const body = $('proactive-body');
+    if (!body) return;
+    if (!info) {
+        setText('proactive-summary', 'no data');
+        body.innerHTML = '<tr class="empty-row"><td colspan="2">Proactive stats are not available.</td></tr>';
+        return;
+    }
+    const lim = info.limits || {};
+    setText('proactive-summary',
+        `${compact(info.tokens || 0)} tokens · max ${lim.max_messages_per_channel_hour ?? '-'} lines and ` +
+        `${lim.max_reactions_per_channel_hour ?? '-'} reactions per channel per hour · ` +
+        `${Math.round((info.budget_share || 0) * 100)}% of each server budget`);
+    const labels = {
+        cooldown: 'Skipped: cooldown', few_messages: 'Skipped: not enough messages yet',
+        not_meaningful: 'Skipped: message too short', few_authors: `Skipped: fewer than ${lim.min_authors ?? 2} people talking`,
+        chance: 'Skipped: random roll', cap: 'Skipped: hourly line cap', budget: 'Skipped: proactive budget used up',
+        ratelimit: 'Skipped: rate limit', other_bot: 'Skipped: talking to another bot', error: 'Skipped: error',
+    };
+    const rows = [
+        ['Messages seen in proactive channels', info.evaluated],
+        ['Pre-filter said yes', info.prefilter_yes],
+        ['Pre-filter said no', info.prefilter_no],
+        ['Spoke', info.spoke],
+        ['Reacted', info.reacted],
+        ['Chose to pass', info.passed],
+    ];
+    Object.entries(info.skipped || {}).forEach(([k, v]) => { if (v) rows.push([labels[k] || `Skipped: ${k}`, v]); });
+    body.innerHTML = rows.map(([label, n]) => `<tr>
+            <td>${esc(label)}</td>
+            <td class="num">${fmt(n || 0)}</td>
+        </tr>`).join('');
 }
 
 function renderFeed(items) {

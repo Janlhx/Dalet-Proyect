@@ -295,7 +295,21 @@ class DashboardService:
             "status": status,
             "tokens_per_hour": health_history.tokens_per_hour(now),
             "commands": cls.get_command_usage(days=7, limit=10),
+            "proactive": cls.get_proactive_stats(),
         }
+
+    @staticmethod
+    def get_proactive_stats() -> dict | None:
+        """Spec-027: contadores de hoy (UTC) del modo proactivo, en memoria (se reinician con el proceso)."""
+        try:
+            from services.proactive import proactive_gate
+            from services.ai_budget import ai_budget
+            stats = proactive_gate.stats()
+            stats["tokens"] = ai_budget.today_totals().get("proactive_tokens", 0)
+            stats["budget_share"] = ai_budget.proactive_share
+            return stats
+        except Exception:
+            return None
 
     @classmethod
     def get_command_usage(cls, days: int = 7, limit: int = 10) -> dict:

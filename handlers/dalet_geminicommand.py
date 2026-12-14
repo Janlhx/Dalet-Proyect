@@ -5,9 +5,9 @@ from discord.ext import commands
 
 from ui.atoms import DaletAtoms
 from ui.locales import t
-from handlers.dalet_nlpchat import (
+from services.proactive import (
     BASE_RESPONSE_RATE, COOLDOWN_TIME,
-    MIN_MESSAGES_BETWEEN_REPLIES, MAX_MESSAGES_WINDOW
+    MIN_MESSAGES_BETWEEN_REPLIES, MAX_MESSAGES_WINDOW,
 )
 
 logger = logging.getLogger("dalet.handlers.aiconfig")
@@ -39,9 +39,14 @@ class AIConfigCommands(commands.Cog, name="Configuración de IA"):
                 added.append(ch)
 
             if added:
-                await ctx.send(f"{DaletAtoms.GLYPH_CHECK} Canales añadidos al modo proactivo: {', '.join([ch.mention for ch in added])}")
+                from services.proactive import limits_text  # Spec-027: misma línea que /proactive
+                lang = await self._server_lang(ctx)
+                await ctx.send(
+                    f"{DaletAtoms.GLYPH_CHECK} Canales añadidos al modo proactivo: {', '.join([ch.mention for ch in added])}\n"
+                    f"{limits_text(lang)}"
+                )
         except Exception as e:
-            logger.error(f"Error in proactive_add: {e}")
+            logger.error(f"Error in proactive_add: {e}", exc_info=e)
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} Error al añadir canales.")
 
     @proactive.command(name="remove")
@@ -60,10 +65,11 @@ class AIConfigCommands(commands.Cog, name="Configuración de IA"):
             if removed:
                 await ctx.send(f"{DaletAtoms.GLYPH_CHECK} Canales quitados del modo proactivo: {', '.join([ch.mention for ch in removed])}")
         except Exception as e:
-            logger.error(f"Error in proactive_remove: {e}")
+            logger.error(f"Error in proactive_remove: {e}", exc_info=e)
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} Error al quitar canales.")
 
     @proactive.command(name="list")
+    @commands.has_permissions(administrator=True)
     async def proactive_list(self, ctx):
         """Muestra todos los canales donde Dalet participa automáticamente."""
         try:
@@ -81,7 +87,7 @@ class AIConfigCommands(commands.Cog, name="Configuración de IA"):
                     return await ctx.send(f"{DaletAtoms.GLYPH_POINTER} Canales con IA proactiva: {mentions}")
             await ctx.send(f"{DaletAtoms.GLYPH_SUB} No hay canales configurados para el modo proactivo.")
         except Exception as e:
-            logger.error(f"Error in proactive_list: {e}")
+            logger.error(f"Error in proactive_list: {e}", exc_info=e)
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} Error al listar canales.")
 
     @proactive.command(name="clear")
@@ -95,119 +101,116 @@ class AIConfigCommands(commands.Cog, name="Configuración de IA"):
             )
             await ctx.send(f"{DaletAtoms.GLYPH_CHECK} Modo proactivo desactivado en todos los canales.")
         except Exception as e:
-            logger.error(f"Error in proactive_clear: {e}")
+            logger.error(f"Error in proactive_clear: {e}", exc_info=e)
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} Error al limpiar la lista.")
 
     @proactive.command(name="debug")
+    @commands.has_permissions(administrator=True)
     async def proactive_debug(self, ctx):
-        """Muestra el estado interno del sistema proactivo para depuración."""
+        """[ADMIN] Muestra el estado interno del sistema proactivo en este canal (Spec-027)."""
         try:
-            # Obtener el cog de NLP para acceder a sus variables internas
             nlp_cog = self.bot.get_cog("DaletNLPChat")
             if not nlp_cog:
                 return await ctx.send(f"{DaletAtoms.GLYPH_CROSS} No se pudo encontrar el módulo de NLP.")
-
+            gate = nlp_cog.proactive_gate
+            settings = gate.settings
             now = time.time()
-            time_since_last = now - nlp_cog.last_reply_time
 
-            # Si el bot nunca ha respondido (last_reply_time = 0), evitamos números gigantes
-            if nlp_cog.last_reply_time == 0:
+            # Estado propio de ESTE canal (antes se mostraban contadores globales del cog)
+            state = nlp_cog.proactive_channels.get(ctx.channel.id)
+            last_reply = state.get("last_reply_time", 0.0) if state else 0.0
+            if not last_reply:
                 time_text = "Nunca"
                 cooldown_remaining = 0
             else:
-                time_text = f"{int(time_since_last)}s atrás"
-                cooldown_remaining = max(0, COOLDOWN_TIME - time_since_last)
+                time_text = f"{int(now - last_reply)}s atrás"
+                cooldown_remaining = max(0, COOLDOWN_TIME - (now - last_reply))
+            effective = gate.effective_count(state) if state else 0
+            authors = gate.active_authors(state, now) if state else 0
+            hour = gate.last_hour(ctx.channel.id, now)
 
-            # Verificar si este canal es proactivo
             channel_is_proactive = await self.repo.is_channel_proactive(ctx.channel.id)
-            channel_status = "Activa" if channel_is_proactive else "Inactiva"
-
-            # Verificar si el canal está bloqueado (Lock)
             is_locked = await self.bot.admin_repo.is_channel_locked(ctx.channel.id)
-            lock_status = "Bloqueado" if is_locked else "Libre"
 
-            # Rate Limit Info — calcular tokens actuales del canal
+            # Rate limit del canal (mismos parámetros que DaletNLPChat._check_rate_limit: 15 tokens, 1 cada 3s)
             rl_entry = nlp_cog.channel_ratelimits.get(ctx.channel.id)
             if rl_entry:
                 stored_tokens, last_ts = rl_entry
-                c_tokens = min(5.0, stored_tokens + (now - last_ts) * (1.0 / 12.0))
+                c_tokens = min(15.0, stored_tokens + (now - last_ts) * (1.0 / 3.0))
             else:
-                c_tokens = 5.0  # Canal fresco, bucket lleno
+                c_tokens = 15.0
 
-            embed = discord.Embed(
-                title=f"Diagnóstico del Sistema Proactivo",
-                color=DaletAtoms.COLOR_PRIMARY
-            )
-            embed.add_field(
-                name="Ajustes Técnicos",
-                value=(
-                    f"• Probabilidad: `{int(BASE_RESPONSE_RATE * 100)}%` por mensaje\n"
-                    f"• Cooldown mínimo: `{COOLDOWN_TIME}s` entre respuestas\n"
-                    f"• Mínimo de mensajes: `{MIN_MESSAGES_BETWEEN_REPLIES}`\n"
-                    f"• Ventana de reset: `{MAX_MESSAGES_WINDOW} mensajes`"
-                ),
-                inline=False
-            )
-            embed.add_field(
-                name="Estado en Tiempo Real",
-                value=(
-                    f"• Mensajes acumulados: **{nlp_cog.message_counter}** / {MIN_MESSAGES_BETWEEN_REPLIES}\n"
-                    f"• Última respuesta: {time_text}\n"
-                    f"• Cooldown restante: **{int(cooldown_remaining)}s**\n"
-                    f"• Tokens canal (rate-limit): **{c_tokens:.2f}** / 5.0"
-                ),
-                inline=False
-            )
-            embed.add_field(
-                name="Estado del Canal",
-                value=(
-                    f"• Proactividad: {channel_status}\n"
-                    f"• Candado (Lock): {lock_status}"
-                ),
-                inline=False
-            )
-
-            # Calcular si podría responder ahora mismo
-            can_respond = (
-                not is_locked
-                and channel_is_proactive
-                and nlp_cog.message_counter >= MIN_MESSAGES_BETWEEN_REPLIES
-                and cooldown_remaining == 0
-                and c_tokens >= 1.0
-            )
-
-            if can_respond:
-                embed.add_field(
-                    name="Disponibilidad",
-                    value=f"Dalet **puede hablar** en el próximo mensaje (probabilidad `{int(BASE_RESPONSE_RATE * 100)}%`).",
-                    inline=False
-                )
+            from services.ai_budget import ai_budget
+            budget = ai_budget.proactive_status(ctx.guild.id)
+            if budget["limit"]:
+                budget_text = f"**{budget['remaining']:,}** de {budget['limit']:,} tokens"
             else:
-                reasons = []
-                if is_locked:
-                    reasons.append("los comandos están bloqueados — usa `d.unlock`")
-                if not channel_is_proactive:
-                    reasons.append("el modo proactivo no está activo — usa `d.proactive add`")
-                if nlp_cog.message_counter < MIN_MESSAGES_BETWEEN_REPLIES:
-                    missing = MIN_MESSAGES_BETWEEN_REPLIES - nlp_cog.message_counter
-                    reasons.append(f"faltan **{missing}** mensajes para el mínimo")
-                if cooldown_remaining > 0:
-                    reasons.append(f"cooldown activo por **{int(cooldown_remaining)}s**")
-                if c_tokens < 1.0:
-                    reasons.append("rate limit de canal activo (bucket vacío)")
+                budget_text = "sin tope propio"
 
-                embed.add_field(
-                    name="Bloqueos Activos",
-                    value="\n".join(f"• {r}" for r in reasons) if reasons else "Ninguno",
-                    inline=False
-                )
+            embed = discord.Embed(title="Diagnóstico del Sistema Proactivo", color=DaletAtoms.COLOR_PRIMARY)
+            embed.add_field(
+                name="Ajustes",
+                value=(
+                    f"{DaletAtoms.GLYPH_POINTER} Probabilidad base: `{int(BASE_RESPONSE_RATE * 100)}%` al cumplir el umbral\n"
+                    f"{DaletAtoms.GLYPH_POINTER} Cooldown: `{COOLDOWN_TIME}s` · umbral: `{MIN_MESSAGES_BETWEEN_REPLIES}` mensajes "
+                    f"(máx. `{gate.per_author_cap}` por persona)\n"
+                    f"{DaletAtoms.GLYPH_POINTER} Personas mínimas: `{settings.min_authors}` en `{settings.active_window_sec // 60} min`\n"
+                    f"{DaletAtoms.GLYPH_POINTER} Topes por hora: `{settings.max_messages_per_hour}` líneas · "
+                    f"`{settings.max_reactions_per_hour}` reacciones"
+                ),
+                inline=False,
+            )
+            embed.add_field(
+                name="Este canal",
+                value=(
+                    f"{DaletAtoms.GLYPH_POINTER} Proactividad: {'Activa' if channel_is_proactive else 'Inactiva'} · "
+                    f"Lock: {'Bloqueado' if is_locked else 'Libre'}\n"
+                    f"{DaletAtoms.GLYPH_POINTER} Umbral: **{effective}** / {MIN_MESSAGES_BETWEEN_REPLIES} · "
+                    f"personas activas: **{authors}** / {settings.min_authors}\n"
+                    f"{DaletAtoms.GLYPH_POINTER} Última intervención: {time_text} · cooldown restante **{int(cooldown_remaining)}s**\n"
+                    f"{DaletAtoms.GLYPH_POINTER} Última hora: **{hour['spoke']}** / {settings.max_messages_per_hour} líneas · "
+                    f"**{hour['reacted']}** / {settings.max_reactions_per_hour} reacciones\n"
+                    f"{DaletAtoms.GLYPH_POINTER} Rate limit del canal: **{c_tokens:.1f}** / 15"
+                ),
+                inline=False,
+            )
+            embed.add_field(
+                name="Presupuesto proactivo de hoy (servidor)",
+                value=f"{DaletAtoms.GLYPH_POINTER} Restante: {budget_text}",
+                inline=False,
+            )
 
+            reasons = []
+            if is_locked:
+                reasons.append("los comandos están bloqueados, usa `d.unlock`")
+            if not channel_is_proactive:
+                reasons.append("el modo proactivo no está activo, usa `d.proactive add`")
+            if effective < MIN_MESSAGES_BETWEEN_REPLIES:
+                reasons.append(f"faltan **{MIN_MESSAGES_BETWEEN_REPLIES - effective}** mensajes para el umbral")
+            if authors < settings.min_authors:
+                reasons.append(f"hace falta que hablen al menos **{settings.min_authors}** personas")
+            if cooldown_remaining > 0:
+                reasons.append(f"cooldown activo por **{int(cooldown_remaining)}s**")
+            if gate.lines_capped(ctx.channel.id, now):
+                reasons.append("tope de líneas de la última hora alcanzado")
+            if budget["limit"] and budget["remaining"] == 0:
+                reasons.append("presupuesto proactivo de hoy agotado (las menciones siguen funcionando)")
+            if c_tokens < 1.0:
+                reasons.append("rate limit de canal activo")
+
+            embed.add_field(
+                name="Bloqueos activos",
+                value="\n".join(f"{DaletAtoms.GLYPH_SUB} {r}" for r in reasons) if reasons
+                else "Ninguno. Si el pre-filtro dice que sí, puede hablar.",
+                inline=False,
+            )
             embed.set_footer(text="sistema de proactividad · Dalet")
             await ctx.send(embed=embed)
 
         except Exception as e:
-            logger.error(f"Error in proactive_debug: {e}")
-            await ctx.send(f"{DaletAtoms.GLYPH_CROSS} Error al obtener información de debug: {e}")
+            # Spec-027: el detalle va al log, nunca al canal
+            logger.error(f"Error in proactive_debug: {e}", exc_info=e)
+            await ctx.send(f"{DaletAtoms.GLYPH_CROSS} Error al obtener información de debug.")
 
     async def _server_lang(self, ctx) -> str:
         try:

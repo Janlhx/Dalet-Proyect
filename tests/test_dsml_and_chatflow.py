@@ -149,21 +149,24 @@ class TestDSMLAndChatFlow(unittest.TestCase):
             DaletNLPChat._is_meaningful_proactive_message("imagina que a jeiden se le va la luz en pleno torneo")
         )
 
+        from services.proactive import ProactiveGate, ProactiveSettings
+
         bot_mock = MagicMock()
         cog = DaletNLPChat(bot_mock)
+        cog.proactive_gate = ProactiveGate(ProactiveSettings())
 
-        # Enviar 5 mensajes en el canal 100 (debajo del mínimo de 6)
-        for _ in range(MIN_MESSAGES_BETWEEN_REPLIES - 1):
-            self.assertFalse(cog._should_respond(100, "este es un mensaje con suficiente contenido"))
+        # Enviar 5 mensajes en el canal 100 (debajo del mínimo de 6), alternando dos personas
+        for i in range(MIN_MESSAGES_BETWEEN_REPLIES - 1):
+            self.assertFalse(cog._should_respond(100, "este es un mensaje con suficiente contenido", author_id=1 + i % 2))
 
         # El canal 200 debe seguir con contador independiente en 1
-        self.assertFalse(cog._should_respond(200, "mensaje en otro canal completamente distinto"))
+        self.assertFalse(cog._should_respond(200, "mensaje en otro canal completamente distinto", author_id=1))
         self.assertEqual(cog.proactive_channels[200]["count"], 1)
 
         # Si en el canal 100 llega al tope de ventana pero el mensaje es ruido ("xd"), espera al siguiente con sustancia
         cog.proactive_channels[100]["count"] = MAX_MESSAGES_WINDOW
-        self.assertFalse(cog._should_respond(100, "xd"))
-        self.assertTrue(cog._should_respond(100, "imagina que a jeiden se le va la luz justo ahora"))
+        self.assertFalse(cog._should_respond(100, "xd", author_id=1))
+        self.assertTrue(cog._should_respond(100, "imagina que a jeiden se le va la luz justo ahora", author_id=2))
 
     def test_proactive_observer_prompt_framing(self):
         """Verifica que en modo proactivo el prompt enmarque a Dalet como observadora autónoma y no como destinataria."""

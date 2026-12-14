@@ -21,11 +21,11 @@ from services.persona import addressing
 
 logger = logging.getLogger("dalet.handlers.nlp")
 
-# Configuración de comportamiento proactivo y reactivo
-BASE_RESPONSE_RATE = 0.30  # Probabilidad base de intervenir proactivamente al cumplir umbral
-COOLDOWN_TIME = 45         # Segundos mínimos entre intervenciones proactivas por canal
-MIN_MESSAGES_BETWEEN_REPLIES = 6
-MAX_MESSAGES_WINDOW = 20
+# Configuración de comportamiento proactivo (Spec-027: las reglas viven en services/proactive.py)
+from services.proactive import (  # noqa: E402  (se reexportan para comandos y tests)
+    BASE_RESPONSE_RATE, COOLDOWN_TIME, MIN_MESSAGES_BETWEEN_REPLIES, MAX_MESSAGES_WINDOW,
+    REACTION_COOLDOWN, PREFILTER_LINES, is_meaningful, new_channel_state, proactive_gate, run_prefilter,
+)
 REACTIVE_SESSION_MAX = 12
 REACTIVE_SESSION_COOLDOWN = 2
 REPEAT_NOTICE_KEYS = ("chat.repeat_1", "chat.repeat_2", "chat.repeat_3")  # Spec-024: avisos localizados, sin repetir
@@ -49,6 +49,7 @@ class DaletNLPChat(commands.Cog):
         self.reactive_sessions: TTLCache = TTLCache(maxsize=2000, ttl=7200)
         self.recent_user_messages: TTLCache = TTLCache(maxsize=5000, ttl=300)
         self.proactive_channels: TTLCache = TTLCache(maxsize=2000, ttl=7200)
+        self.proactive_gate = proactive_gate  # Spec-027: topes diarios y contadores compartidos con el Dashboard
         self.reaction_cooldowns: TTLCache = TTLCache(maxsize=2000, ttl=3600)
         self._cooldown_notified: TTLCache = TTLCache(maxsize=5000, ttl=3600)  # avisos de cooldown ya enviados
         # Spec-024: últimas respuestas de Dalet por canal (anti-repetición) y último aviso de "no me repitas"
@@ -219,61 +220,82 @@ class DaletNLPChat(commands.Cog):
         Verifica si un mensaje tiene suficiente sustancia conversacional para que valga
         la pena evaluarlo en modo proactivo (descarta monosílabos, risas sueltas o links puros).
         """
-        if not content:
-            return False
+        return is_meaningful(content)
 
-        # Limpiar menciones, emojis custom y URLs
-        cleaned = re.sub(r"<@!?\d+>|<a?:[a-zA-Z0-9_]+:\d+>|https?://\S+", "", content).strip()
-        if len(cleaned) < 12:
-            return False
-
-        words = [w for w in cleaned.split() if len(w) > 1]
-        if len(words) < 3:
-            return False
-
-        # Descartar si es únicamente risa repetida (ej. "jajajaja xd lol")
-        filler_pattern = r"^(?:(?:ja)+|(?:je)+|xd+|lol+|lmao+|ok+|si+|sí+|no+|wtf+|\?+|!+|\s+)+$"
-        if re.match(filler_pattern, cleaned, flags=re.IGNORECASE):
-            return False
-
-        return True
-
-    def _should_respond(self, channel_id: int = 0, content: str = "") -> bool:
-        """
-        Decide si el bot debe evaluar una intervención proactiva en este canal.
-        Mantiene estado aislado por canal (O(1) en TTLCache) y exige que el mensaje
-        tenga sustancia conversacional antes de invocar al LLM.
-        """
-        now = time.time()
+    def _proactive_state(self, channel_id: int) -> dict:
+        """Spec-027: estado propio del canal. Un canal nuevo empieza con last_reply_time = 0,
+        sin heredar el último momento en que Dalet habló en OTRO canal."""
         state = self.proactive_channels.get(channel_id)
         if state is None:
-            state = {"count": 0, "last_reply_time": self.last_reply_time}
+            state = new_channel_state()
+            self.proactive_channels[channel_id] = state
+        return state
 
-        state["count"] += 1
-        self.message_counter = state["count"]
+    def _should_respond(self, channel_id: int = 0, content: str = "", author_id: int | None = None,
+                        now: float | None = None) -> bool:
+        """
+        Decide si el bot debe evaluar una intervención proactiva en este canal (sin llamar a la IA).
+        Spec-027: cuenta personas, no mensajes (ver services/proactive.py). El motivo del último
+        "no" queda en self._last_proactive_reason.
+        """
+        state = self._proactive_state(channel_id)
+        ok, reason = self.proactive_gate.observe(state, channel_id, author_id, content, now=now)
         self.proactive_channels[channel_id] = state
+        self.message_counter = state["count"]
+        self._last_proactive_reason = reason
+        if not ok:
+            logger.debug(f"[PROACTIVE] skip reason={reason} channel={channel_id}")
+        return ok
 
-        if now - state["last_reply_time"] < COOLDOWN_TIME:
-            return False
+    async def _recent_lines(self, message: discord.Message, bot_name: str) -> list[tuple[str, str]]:
+        """Spec-027: últimos mensajes del canal para el pre-filtro (leídos al momento, no se guardan)."""
+        lines: list[tuple[str, str]] = []
+        try:
+            async for prev in message.channel.history(limit=PREFILTER_LINES - 1, before=message):
+                is_me = self.bot.user is not None and prev.author.id == self.bot.user.id
+                lines.append((bot_name if is_me else prev.author.display_name, prev.content or ""))
+        except Exception as e:
+            logger.debug(f"[PROACTIVE] sin historial para el pre-filtro: {e}")
+        lines.reverse()
+        lines.append((message.author.display_name, message.content or ""))
+        return lines[-PREFILTER_LINES:]
 
-        if state["count"] < MIN_MESSAGES_BETWEEN_REPLIES:
-            return False
+    async def _maybe_proactive(self, message: discord.Message, bot_name: str) -> None:
+        """
+        Spec-027: cascada del modo proactivo, de lo más barato a lo más caro:
+        personas/umbral/topes (memoria) -> presupuesto proactivo -> rate limit ->
+        pre-filtro de una letra (juez barato) -> llamada completa.
+        Todo el costo de IA se cobra al servidor (scope proactivo, sin usuario).
+        """
+        channel_id = message.channel.id
+        if not self._should_respond(channel_id, message.content, message.author.id):
+            reason = getattr(self, "_last_proactive_reason", "")
+            if reason in ("few_authors", "cap"):
+                logger.info(f"[PROACTIVE] skip reason={reason} channel={channel_id}")
+            return
 
-        # Si se pasó el texto del mensaje y es trivial/corto, mantener el contador alto
-        # para evaluar el siguiente mensaje con contenido real en el canal.
-        if content and not self._is_meaningful_proactive_message(content):
-            return False
+        gate = self.proactive_gate
+        state = self._proactive_state(channel_id)
+        from services.ai_budget import ai_budget, set_proactive_scope
+        set_proactive_scope(message.guild.id, channel_id)
 
-        # Si ya alcanzamos el tope de la ventana, disparo garantizado sobre este mensaje con sustancia
-        if state["count"] >= MAX_MESSAGES_WINDOW:
-            return True
+        if ai_budget.check():
+            return gate.record_skip(state, channel_id, "budget")
 
-        # Probabilidad progresiva: sube desde BASE_RESPONSE_RATE hacia 1.0 a medida que avanza la ventana
-        progress = (state["count"] - MIN_MESSAGES_BETWEEN_REPLIES) / max(
-            1, MAX_MESSAGES_WINDOW - MIN_MESSAGES_BETWEEN_REPLIES
+        if not self._check_rate_limit(message.guild.id, channel_id, self.bot.user.id, priority="proactive"):
+            return gate.record_skip(state, channel_id, "ratelimit")
+
+        lines = await self._recent_lines(message, bot_name)
+        if not await run_prefilter(getattr(self.bot, "nlp_service", None), lines, bot_name):
+            return gate.record_skip(state, channel_id, "prefilter_N")
+        gate.record_prefilter_yes()
+
+        await self.generate_response(
+            message,
+            is_direct_mention=False,
+            trigger_type="proactive",
+            bot_name=bot_name,
         )
-        dynamic_prob = BASE_RESPONSE_RATE + (1.0 - BASE_RESPONSE_RATE) * (progress * 0.5)
-        return random.random() < dynamic_prob
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
@@ -410,19 +432,10 @@ class DaletNLPChat(commands.Cog):
             if mentions_other_bot:
                 return
 
-            if is_proactive and self._should_respond(message.channel.id, message.content):
-                # Aplicar Rate Limit también a proactividad por seguridad
-                if not self._check_rate_limit(message.guild.id, message.channel.id, self.bot.user.id, priority="proactive"):
-                    return
-
-                await self.generate_response(
-                    message,
-                    is_direct_mention=False,
-                    trigger_type="proactive",
-                    bot_name=custom_name,
-                )
+            if is_proactive:
+                await self._maybe_proactive(message, custom_name)
         except Exception as e:
-            logger.error(f"Error procesando on_message en DaletNLPChat: {e}")
+            logger.error(f"Error procesando on_message en DaletNLPChat: {e}", exc_info=e)
 
     def _is_bot_mentioned(self, message: discord.Message) -> bool:
         """Spec-026: mención REAL a Dalet. Ignora @everyone/@here y menciones de rol
@@ -558,6 +571,10 @@ class DaletNLPChat(commands.Cog):
                 if isinstance(ref, discord.Message):
                     # En modo proactivo, si el usuario le está haciendo Reply a OTRO bot (ej. Sengo), no meterse
                     if not is_direct_mention and getattr(ref.author, "bot", False) and ref.author != self.bot.user:
+                        if trigger_type == "proactive":
+                            self.proactive_gate.record_skip(
+                                self._proactive_state(message.channel.id), message.channel.id, "other_bot"
+                            )
                         return
 
                     # Solo heredar imágenes del mensaje referenciado cuando el usuario menciona/habla con Dalet directamente
@@ -644,8 +661,13 @@ class DaletNLPChat(commands.Cog):
 
             # Obtener contexto de conversación del canal (solo inyectar memorias personales en mención directa)
             server_id = message.guild.id if message.guild else None
-            from services.ai_budget import set_ai_scope
-            set_ai_scope(server_id, message.author.id, message.channel.id)  # Spec-017
+            is_proactive_turn = trigger_type == "proactive"
+            from services.ai_budget import set_ai_scope, set_proactive_scope
+            if is_proactive_turn:
+                # Spec-027: el costo de un turno proactivo es del servidor, no de quien escribió
+                set_proactive_scope(server_id, message.channel.id)
+            else:
+                set_ai_scope(server_id, message.author.id, message.channel.id)  # Spec-017
             context = await self.bot.memory_service.get_relevant_context(
                 message.channel.id,
                 message.author.id,
@@ -677,9 +699,10 @@ class DaletNLPChat(commands.Cog):
                 except Exception:
                     server_lang = "en"
 
-            is_proactive_turn = trigger_type == "proactive"
             # Cooldown de reacciones con emoji (180s por canal) para no saturar con emojis seguidos
             can_react = time.time() >= self.reaction_cooldowns.get(message.channel.id, 0.0)
+            if is_proactive_turn and self.proactive_gate.reactions_capped(message.channel.id):
+                can_react = False  # Spec-027: tope de reacciones del canal en la última hora
 
             # Spec-024: dial de tono. Solo cuando le hablan directamente (en modo proactivo habla al canal, no a alguien).
             familiarity, tone_calibration = None, ""
@@ -758,12 +781,16 @@ class DaletNLPChat(commands.Cog):
             from services.nlp_service import NLPService
             reply, reaction_emoji = NLPService.extract_reaction(raw_reply or "")
             reply = NLPService.resolve_custom_emojis(reply)
+            if reply and is_proactive_turn and self.proactive_gate.lines_capped(message.channel.id):
+                reply = ""  # Spec-027: tope de líneas de la última hora alcanzado mientras se generaba
+            spoke = reacted = False
 
             # 1. Aplicar reacción con emoji si Dalet decidió reaccionar al mensaje (respetando cooldown)
             if reaction_emoji and can_react:
                 try:
                     await message.add_reaction(reaction_emoji)
-                    self.reaction_cooldowns[message.channel.id] = time.time() + 180.0
+                    reacted = True
+                    self.reaction_cooldowns[message.channel.id] = time.time() + REACTION_COOLDOWN
                     self.consecutive_429s = 0
                     self.bot.global_consecutive_429s = 0
                 except discord.HTTPException as e:
@@ -788,6 +815,7 @@ class DaletNLPChat(commands.Cog):
                         await message.channel.send(reply, allowed_mentions=discord.AllowedMentions(everyone=False, roles=False, users=True))
                     self.consecutive_429s = 0
                     self.bot.global_consecutive_429s = 0
+                    spoke = True
 
                     self.recent_replies.add(message.channel.id, reply.strip())  # Spec-024
                     if is_direct_mention:
@@ -833,21 +861,14 @@ class DaletNLPChat(commands.Cog):
                     else:
                         logger.error(f"Error HTTP enviando mensaje: {e}")
 
-            if not is_direct_mention:
-                now_ts = time.time()
-                if reply or reaction_emoji:
-                    self.last_reply_time = now_ts
+            if is_proactive_turn:
+                if spoke or reacted:
+                    self.last_reply_time = time.time()
                     self.message_counter = 0
-                    self.proactive_channels[message.channel.id] = {
-                        "count": 0,
-                        "last_reply_time": now_ts,
-                    }
-                else:
-                    # Si eligió [PASS], hacer una pausa breve antes de volver a evaluar el canal
-                    self.proactive_channels[message.channel.id] = {
-                        "count": MIN_MESSAGES_BETWEEN_REPLIES // 2,
-                        "last_reply_time": now_ts - (COOLDOWN_TIME // 2),
-                    }
+                # Spec-027: reinicia el umbral (o pausa tras [PASS]), suma a los topes y deja una línea INFO
+                self.proactive_gate.record_outcome(
+                    self._proactive_state(message.channel.id), message.channel.id, spoke=spoke, reacted=reacted,
+                )
 
         except Exception as e:
             logger.error(f"Error generando respuesta: {e}", exc_info=True)

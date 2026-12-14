@@ -1379,6 +1379,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
     @app_commands.describe(enabled="True to enable, False to disable")
     @app_commands.checks.has_permissions(administrator=True)
     async def slash_proactive(self, interaction: discord.Interaction, enabled: bool):
+        from services.proactive import limits_text  # Spec-027
         server_lang = "en"
         if interaction.guild_id:
             server_lang = await self.bot.admin_repo.get_server_language(interaction.guild_id)
@@ -1389,11 +1390,12 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             )
             status_str = t("admin.enabled", server_lang) if enabled else t("admin.disabled", server_lang)
             await interaction.response.send_message(
-                t("admin.proactive_status", server_lang, status=status_str, channel=interaction.channel.mention),
+                t("admin.proactive_status", server_lang, status=status_str, channel=interaction.channel.mention)
+                + (f"\n{limits_text(server_lang)}" if enabled else ""),
                 ephemeral=True
             )
         except Exception as e:
-            logger.error(f"Error en /proactive: {e}")
+            logger.error(f"Error en /proactive: {e}", exc_info=e)
             await interaction.response.send_message(f"{DaletAtoms.GLYPH_CROSS} Error", ephemeral=True)
 
     @app_commands.command(name="reactive", description="[ADMIN] When Dalet answers in this server: all, mention only, or off.")
