@@ -19,6 +19,7 @@ class ChangelogService:
     REPO_URL = "https://github.com/Janlhx/Dalet-Proyect"
 
     _FALLBACK_COMMITS = [
+        ("embedfix", "fix(changelog): /changelog no longer fails with Discord's 1024-character field limit; long sections are split across fields and every embed is kept under 6000 characters", "▪"),
         ("kofi", "feat(support): /donate (d.donate, d.kofi) shows Dalet's Ko-fi link, also listed in /help, the join message and the READMEs; she only shares it when someone asks how to support her, and nothing is paywalled", "✦"),
         ("spec-028", "feat(vision): she sees images you send her when you talk to her, read by DeepSeek in the same request (low detail, 1 image per message, daily caps per user and server, never in proactive mode); the unused Gemini caption step is gone (Spec-028)", "✦"),
         ("spec-026c", "fix(chat): her name only counts as talking to her when it is vocative (first word, or at the end after a comma or before a ?); after a/con/to/the it goes to the AI judge, and a recent chat is now a hint for the judge instead of an automatic yes (Spec-026)", "✦"),
@@ -191,6 +192,7 @@ class ChangelogService:
         import discord
         from ui.atoms import DaletAtoms
         from ui.molecules import DaletMolecules
+        from ui.embed_limits import add_long_field, fit_embed, truncate, DESCRIPTION_MAX
 
         version = cls.get_version()
         commits = cls.get_recent_commits(limit=6)
@@ -200,7 +202,7 @@ class ChangelogService:
         embed = discord.Embed(title=title, color=DaletAtoms.COLOR_PRIMARY)
 
         if custom_banner:
-            embed.description = f'> *"{custom_banner}"*\n'
+            embed.description = truncate(f'> *"{custom_banner}"*\n', DESCRIPTION_MAX)
 
         # Sección del Hito Mayor (v4.0)
         if is_es:
@@ -214,7 +216,8 @@ class ChangelogService:
             milestone_desc = m_desc
             commits_header = f"{DaletAtoms.GLYPH_POINTER} Recent Commits & Patches"
 
-        embed.add_field(name=milestone_title, value=milestone_desc, inline=False)
+        # Discord limita cada field a 1024 caracteres: el hito se reparte en varios fields.
+        add_long_field(embed, milestone_title, milestone_desc)
 
         commit_lines = []
         for c in commits:
@@ -222,8 +225,8 @@ class ChangelogService:
             commit_lines.append(f"{glyph} [`{c['hash']}`]({c['url']}) {c['message']}")
 
         if commit_lines:
-            embed.add_field(name=commits_header, value="\n".join(commit_lines), inline=False)
+            add_long_field(embed, commits_header, "\n".join(commit_lines))
 
         footer_text = f"Dalet {version} {DaletAtoms.GLYPH_PIPE} github.com/Janlhx/Dalet-Proyect"
         DaletMolecules.add_standard_footer(embed, context_text=footer_text)
-        return embed
+        return fit_embed(embed)
