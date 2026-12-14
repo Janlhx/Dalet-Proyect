@@ -184,28 +184,51 @@ class DaletNLPChat(commands.Cog):
             logger.debug(f"No se pudo avisar del cooldown: {e}")
 
     async def _handle_429(self, exception, source="unknown"):
-        """Centraliza el manejo de errores 429 con backoff exponencial."""
+        """Centraliza el manejo de errores 429 de Discord.
+
+        discord.py reintenta en silencio los 429 normales (JSON con cabecera Via);
+        solo lanza la excepción cuando falta Via o el cuerpo no es JSON, es decir,
+        cuando Cloudflare bloqueó la IP. Por eso todo 429 que llega aquí se trata
+        como bloqueo duro: pausa larga y respeto del Retry-After.
+        """
         self.bot.global_consecutive_429s += 1
         self.consecutive_429s = self.bot.global_consecutive_429s
 
-        is_hard_limit = "1015" in str(exception) or "Cloudflare" in str(exception)
+        response = getattr(exception, "response", None)
+        headers = getattr(response, "headers", None) or {}
+        body = str(getattr(exception, "text", "") or "")
+        try:
+            retry_after = float(headers.get("Retry-After", 0) or 0)
+        except (TypeError, ValueError, AttributeError):
+            retry_after = 0.0
+        try:
+            cf_ray = headers.get("CF-Ray")
+        except AttributeError:
+            cf_ray = None
 
-        if is_hard_limit:
-            wait_secs = min(180 * (2 ** (self.consecutive_429s - 1)), 1800)
-            logger.error(
-                f"HARD Rate Limit (Cloudflare 1015) en {source}. Throttle: {wait_secs}s"
-            )
-        else:
-            wait_secs = min(30 * (2 ** (self.consecutive_429s - 1)), 600)
-            logger.warning(f"Discord 429 en {source}. Throttle: {wait_secs}s")
+        text = f"{exception} {body}"
+        is_cloudflare = (
+            "1015" in text or "Cloudflare" in text or "blocked from accessing" in text
+        )
+        label = "Cloudflare" if is_cloudflare else "sin cuerpo JSON"
+
+        backoff = min(900 * (2 ** (self.consecutive_429s - 1)), 3600)
+        wait_secs = max(backoff, retry_after) + random.uniform(0, 60)
+
+        logger.error(
+            f"Bloqueo de IP de Discord (429, {label}) en {source}. "
+            f"Retry-After={retry_after:g} CF-Ray={cf_ray} "
+            f"Pausa: {int(wait_secs)}s (consecutivos: {self.consecutive_429s})"
+        )
 
         self.error_cooldown = time.time() + wait_secs
         self.bot.global_error_cooldown = self.error_cooldown
 
         try:
             await self.bot.analytics_repo.log_error(
-                "discord_429_hard" if is_hard_limit else "discord_429",
-                f"Source: {source}. Throttle: {wait_secs}s. Consecutivos: {self.consecutive_429s}",
+                "discord_429_ip_block",
+                f"Source: {source}. Pausa: {int(wait_secs)}s. Retry-After: {retry_after:g}. "
+                f"Consecutivos: {self.consecutive_429s}",
                 f"dalet_nlpchat.{source}",
                 None,
             )
@@ -295,6 +318,10 @@ class DaletNLPChat(commands.Cog):
         except Exception:
             pass
 
+        # Throttling por bloqueo de IP / rate limit previo: no enviar nada, ni siquiera "estoy on"
+        if time.time() < self.error_cooldown:
+            return
+
         # Respuesta prioritaria de estado de conexión
         if content_lower in ("dalet on", "dalet, on", "dale on"):
             logger.info(f"Trigger 'dalet on' en #{message.channel.name}")
@@ -302,16 +329,14 @@ class DaletNLPChat(commands.Cog):
                 await message.channel.send("estoy on")
             except discord.HTTPException as e:
                 logger.error(f"Error respondiendo 'dalet on': {e}")
+                if e.status == 429:
+                    await self._handle_429(e, "dalet_on")
             return
 
         # Ignorar comandos del bot y prefijos comunes de otros bots
         if message.content.startswith(
             (*config.ALL_BOT_PREFIXES, "!", "/", ".", "?", "$", ">", "-", "+")
         ):
-            return
-
-        # Throttling por rate limits previos
-        if time.time() < self.error_cooldown:
             return
 
         # Guardado de memoria explícita (soporte multilenguaje ES y EN)
