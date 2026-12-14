@@ -165,6 +165,9 @@ class PromptMixin:
         shortcut_data = kwargs.get("shortcut_tool_data")
         shortcut_section = f"\n[DATOS TÉCNICOS CONSULTADOS AUTÓNOMAMENTE]:\n{shortcut_data}\n" if shortcut_data else ""
         vision_context = f"\n[IMAGEN: {image_description}]\n" if image_description else ""
+        if kwargs.get("image_note"):
+            # Spec-028: aviso de imágenes adjuntas (vistas por DeepSeek) o no vistas (límite / proveedor sin visión)
+            vision_context += f"\n{kwargs['image_note']}\n"
         
         context_guardrail = (
             "\n[PRIORIDAD AL PRESENTE Y REGLAS DE CONTEXTO]:\n"

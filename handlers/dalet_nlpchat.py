@@ -18,6 +18,7 @@ from discord.ext import commands
 import config
 from services.persona.tone import RecentReplies, is_too_similar, pick_non_repeating
 from services.persona import addressing
+from services.nlp.vision import collect_image_urls, max_images_per_message
 
 logger = logging.getLogger("dalet.handlers.nlp")
 
@@ -528,22 +529,8 @@ class DaletNLPChat(commands.Cog):
 
         self.active_user_responses.add(user_id)
         try:
-            # Recopilar imágenes adjuntas o en embeds del propio mensaje actual
-            image_urls = []
-            if message.attachments:
-                for att in message.attachments:
-                    if att.content_type and att.content_type.startswith("image/"):
-                        image_urls.append(att.url)
-                    elif any(
-                        att.filename.lower().endswith(ext)
-                        for ext in (".png", ".jpg", ".jpeg", ".gif", ".webp")
-                    ):
-                        image_urls.append(att.url)
-
-            if message.embeds:
-                for embed in message.embeds:
-                    if embed.image and embed.image.url:
-                        image_urls.append(embed.image.url)
+            # Spec-028: solo se recogen imágenes cuando le hablan a ella (nunca en modo proactivo)
+            image_urls = collect_image_urls(message) if is_direct_mention else []
 
             # También revisar imagen y contenido del mensaje al que se responde (reply)
             ref_summary = ""
@@ -560,14 +547,9 @@ class DaletNLPChat(commands.Cog):
                     if not is_direct_mention and getattr(ref.author, "bot", False) and ref.author != self.bot.user:
                         return
 
-                    # Solo heredar imágenes del mensaje referenciado cuando el usuario menciona/habla con Dalet directamente
+                    # Solo heredar imágenes del mensaje referenciado cuando el usuario le habla a Dalet directamente
                     if is_direct_mention and not image_urls:
-                        for att in ref.attachments:
-                            if any(
-                                att.filename.lower().endswith(ext)
-                                for ext in (".png", ".jpg", ".jpeg", ".gif", ".webp")
-                            ):
-                                image_urls.append(att.url)
+                        image_urls = collect_image_urls(ref, include_embeds=False)
 
                     # Extraer texto y/o contenido de Embeds del mensaje al que se responde
                     if ref.author == self.bot.user:
@@ -624,7 +606,8 @@ class DaletNLPChat(commands.Cog):
                     except Exception as e:
                         logger.debug(f"Error consultando historial reciente de embeds: {e}")
 
-            image_urls = list(dict.fromkeys(image_urls))[:1]  # Solo 1 imagen
+            # Spec-028: sin duplicados y como mucho AI_VISION_MAX_IMAGES por mensaje
+            image_urls = list(dict.fromkeys(image_urls))[:max_images_per_message()]
 
             # Normalizar menciones numéricas de Discord a nombres reales para que la IA entienda a quién se refieren
             clean_content = message.content

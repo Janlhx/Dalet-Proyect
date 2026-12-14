@@ -25,7 +25,7 @@ SLASH_CATEGORIES_ES = {
         "card_desc": "Charla, resúmenes y lore.\n`@Dalet` `/resumir` `/lore`",
         "subtitle": "Lo principal: háblale como a alguien del chat. Recuerda a la gente, aprende cómo es cada uno y busca en la web.",
         "commands": [
-            ("@Dalet / Dalet",    "Habla con Dalet (memoria L0–L3 + `PersonaInsights`) o busca en la web"),
+            ("@Dalet / Dalet",    "Habla con Dalet (memoria L0–L3 + `PersonaInsights`), busca en la web o mándale una imagen para que la vea"),
             ("/resumir",          "Resumen rápido de lo hablado en el canal"),
             ("/lore",             "Busca momentos o temas pasados del chat"),
             ("/proactive",        "`Admin` Activa respuestas espontáneas en el canal"),
@@ -108,7 +108,7 @@ SLASH_CATEGORIES_EN = {
         "card_desc": "Chat, digests & channel lore.\n`@Dalet` `/resumir` `/lore`",
         "subtitle": "The main thing: talk to her like anyone else in chat. She remembers people, learns how each one is, and can search the web.",
         "commands": [
-            ("@Dalet / Dalet",    "Chat with Dalet (L0–L3 memory + `PersonaInsights`) or search the web"),
+            ("@Dalet / Dalet",    "Chat with Dalet (L0–L3 memory + `PersonaInsights`), search the web, or send her an image to look at"),
             ("/resumir",          "Quick summary of recent channel chat"),
             ("/lore",             "Search past topics and server moments"),
             ("/proactive",        "`Admin` Toggle spontaneous replies in this channel"),

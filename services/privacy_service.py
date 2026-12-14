@@ -151,7 +151,7 @@ class PrivacyService(BaseRepository):
         try:
             from services.ai_budget_store import AiBudgetStore
             if await AiBudgetStore().ensure_schema():
-                await self.execute("DELETE FROM AiUsageDaily WHERE Kind = 'user' AND EntityID = ?", uid)
+                await self.execute("DELETE FROM AiUsageDaily WHERE Kind IN ('user', 'img_user') AND EntityID = ?", uid)
         except Exception:
             pass
         if unlink_osu:
