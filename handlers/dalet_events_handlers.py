@@ -322,7 +322,7 @@ _JOIN_TEXT = {
                 "`/privacy optout` and I stop remembering.",
             ]),
         ],
-        "outro": "`/help` for everything else. `/feedback` if you want to complain to my creator.",
+        "outro": "`/help` for everything else. `/feedback` if you want to complain to my creator. `/donate` if you ever feel like supporting me (never required).",
         "footer": "made by Litxe │ prefix d. or /",
     },
     "es": {
@@ -353,7 +353,7 @@ _JOIN_TEXT = {
                 "`/privacy optout` y dejo de recordar.",
             ]),
         ],
-        "outro": "`/help` para todo lo demás. `/feedback` si quieres quejarte con mi creador.",
+        "outro": "`/help` para todo lo demás. `/feedback` si quieres quejarte con mi creador. `/donate` si algún día quieres apoyarme (nunca es obligatorio).",
         "footer": "hecha por Litxe │ prefijo d. o /",
     },
 }

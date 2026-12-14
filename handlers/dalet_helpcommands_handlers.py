@@ -64,6 +64,7 @@ SLASH_CATEGORIES_ES = {
             ("/serverinfo",       "Información general del servidor"),
             ("/ping",             "Latencia del bot en milisegundos (`d.ping`, `d.ms`)"),
             ("/feedback",         "Envía sugerencias o bugs en privado a Litxe"),
+            ("/donate",           "Enlace de Ko-fi por si quieres apoyar a Dalet (`d.donate`). Todo sigue siendo gratis"),
             ("/privacy me",       "Ver qué guarda Dalet sobre ti (`d.privacy`)"),
             ("/privacy forget",   "Borrar tus mensajes, recuerdos y perfil (`d.forget`)"),
             ("/privacy optout",   "Que Dalet deje de recordarte (`optin` para volver)"),
@@ -147,6 +148,7 @@ SLASH_CATEGORIES_EN = {
             ("/serverinfo",       "Server overview and member count"),
             ("/ping",             "Bot latency in milliseconds (`d.ping`, `d.ms`)"),
             ("/feedback",         "Send private suggestions or bugs to Litxe"),
+            ("/donate",           "Ko-fi link if you want to support Dalet (`d.donate`). Everything stays free"),
             ("/privacy me",       "See what Dalet stores about you (`d.privacy`)"),
             ("/privacy forget",   "Delete your messages, memories and profile (`d.forget`)"),
             ("/privacy optout",   "Stop Dalet from remembering you (`optin` to undo)"),
@@ -359,13 +361,13 @@ def build_help_pages(bot, user, server_lang: str = "en") -> tuple[list[discord.E
             f"Hola, **{user.display_name}**. Soy **Dalet {version}**.\n"
             f"Elige una categoría en el menú de abajo para ver sus comandos:"
         )
-        footer_cover = f"Dalet {version}  │  osu! skin: miketakular  │  /changelog • /feedback"
+        footer_cover = f"Dalet {version}  │  osu! skin: miketakular  │  /changelog • /feedback • /donate"
     else:
         portada_desc = (
             f"Hello, **{user.display_name}**. I'm **Dalet {version}**.\n"
             f"Pick a category from the menu below to see its commands:"
         )
-        footer_cover = f"Dalet {version}  │  osu! skin: miketakular  │  /changelog • /feedback"
+        footer_cover = f"Dalet {version}  │  osu! skin: miketakular  │  /changelog • /feedback • /donate"
 
     portada = discord.Embed(
         title=f"{DaletAtoms.EMOJI_DALET} Dalet {version} {DaletAtoms.GLYPH_PIPE} {'Guía de Comandos' if server_lang == 'es' else 'Command Guide'}",
@@ -389,6 +391,54 @@ def build_help_pages(bot, user, server_lang: str = "en") -> tuple[list[discord.E
 
     pages.insert(0, portada)
     return pages, category_names
+
+
+# ─── Apoyo / Ko-fi (/donate y d.donate comparten este embed) ─────────────────
+
+_DONATE_TEXT = {
+    "en": {
+        "title": "Support Dalet",
+        "body": (
+            "I'm free and I'm staying free. Nothing of mine is locked behind a payment.\n\n"
+            "If you still want to help pay for the servers and the AI that keep me awake, "
+            "Litxe has a Ko-fi: [ko-fi.com/daletproyect]({url})\n\n"
+            "Not required. Talking to me is already enough."
+        ),
+        "button": "Ko-fi",
+    },
+    "es": {
+        "title": "Apoyar a Dalet",
+        "body": (
+            "Soy gratis y lo voy a seguir siendo. Nada mío queda bloqueado detrás de un pago.\n\n"
+            "Si igual quieres ayudar a pagar los servidores y la IA que me mantienen despierta, "
+            "Litxe tiene un Ko-fi: [ko-fi.com/daletproyect]({url})\n\n"
+            "No es obligatorio. Con que me hables ya está bien."
+        ),
+        "button": "Ko-fi",
+    },
+}
+
+
+def build_donate_embed(bot, lang: str = "en") -> discord.Embed:
+    """Tarjeta discreta con el enlace de Ko-fi. Solo aparece cuando alguien usa /donate o d.donate."""
+    txt = _DONATE_TEXT["es" if lang == "es" else "en"]
+    embed = discord.Embed(
+        title=f"{DaletAtoms.GLYPH_VERDICT} {txt['title']}",
+        description=txt["body"].format(url=DaletAtoms.KOFI_URL),
+        color=DaletAtoms.COLOR_PRIMARY,
+    )
+    if bot.user and bot.user.display_avatar:
+        embed.set_thumbnail(url=bot.user.display_avatar.url)
+    DaletMolecules.add_standard_footer(embed, context_text=f"{DaletAtoms.VERSION} │ Litxe")
+    return embed
+
+
+def build_donate_view(lang: str = "en") -> View:
+    """Botón de enlace (sin callback, Discord abre la URL directamente)."""
+    txt = _DONATE_TEXT["es" if lang == "es" else "en"]
+    view = View(timeout=None)
+    view.add_item(Button(label=txt["button"], style=discord.ButtonStyle.link, url=DaletAtoms.KOFI_URL))
+    return view
 
 
 # ─── Help Command ─────────────────────────────────────────────────────────────

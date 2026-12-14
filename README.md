@@ -195,6 +195,7 @@ Dalet supports both native Discord Slash Commands (`/`) and the traditional `d.`
 | `/info` | Slash / `d.info` | Displays Dalet's version, status, and system information |
 | `/ping` | Slash / `d.ping`, `d.ms` | Checks bot response and websocket latency in milliseconds |
 | `/feedback <message>` | Slash / `d.feedback` | Privately sends feedback, suggestions, or bug reports directly to the developer |
+| `/donate` | Slash / `d.donate`, `d.kofi` | Shows Dalet's Ko-fi link, for anyone who wants to support her. Nothing is paywalled |
 | `/privacy me` | Slash / `d.privacy` | Shows what Dalet stores about you (messages, memories, profile, osu! link) |
 | `/privacy forget` | Slash / `d.forget` | Deletes your stored messages, memories and personality profile (with confirmation) |
 | `/privacy optout` / `optin` | Slash / `d.privacy optout` | Stops (or resumes) message logging and memory for you |
@@ -345,6 +346,12 @@ Dalet-Proyect/
 | [01 - Architecture](docs/01_ARCHITECTURE.md) | High-level system design, data flows, and resilience patterns |
 | [07 - Environment Variables](docs/07_VARIABLES_ENVIRONMENT.md) | Configuration guide for credentials and API keys |
 | [08 - Design System](docs/08_DESIGN_SYSTEM.md) | Atomic UI design tokens, typography, and embed layouts |
+
+---
+
+## Support
+
+Dalet is free and will stay free: no feature is locked behind a payment. If you want to help cover the hosting and AI costs, you can support the project on [Ko-fi](https://ko-fi.com/daletproyect).
 
 ---
 
