@@ -55,3 +55,23 @@ def test_changelog_survives_very_long_commit_messages(monkeypatch):
     ]
     monkeypatch.setattr(ChangelogService, "get_recent_commits", classmethod(lambda cls, limit=6: long_commits))
     _assert_valid(ChangelogService.build_embed(server_lang="es"))
+
+
+def test_recent_commits_use_pr_title_from_merge_body(monkeypatch):
+    import subprocess
+
+    out = (
+        "abc1234\x1fMerge pull request #41 from Janlhx/x\x1f2026-12-14\x1ffix(chat): real title\n\nmore\x1e\n"
+        "def5678\x1ffeat(ui): direct commit\x1f2026-12-13\x1f\x1e"
+    )
+
+    class R:
+        returncode = 0
+        stdout = out
+
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: R())
+    monkeypatch.setattr(ChangelogService, "_cached_commits", None)
+    commits = ChangelogService.get_recent_commits(limit=6)
+    monkeypatch.setattr(ChangelogService, "_cached_commits", None)
+    assert [c["message"] for c in commits] == ["fix(chat): real title", "feat(ui): direct commit"]
+    assert [c["category"] for c in commits] == ["fix", "feat"]

@@ -20,12 +20,16 @@ class ChangelogService:
 
     _FALLBACK_COMMITS = [
         ("embedfix", "fix(changelog): /changelog no longer fails with Discord's 1024-character field limit; long sections are split across fields and every embed is kept under 6000 characters", "▪"),
+        ("ipblock", "fix(chat): Discord 429s are treated as a temporary IP block; she pauses replies and 'dalet on' respects the pause instead of hammering the API", "▪"),
         ("kofi", "feat(support): /donate (d.donate, d.kofi) shows Dalet's Ko-fi link, also listed in /help, the join message and the READMEs; she only shares it when someone asks how to support her, and nothing is paywalled", "✦"),
         ("spec-028", "feat(vision): she sees images you send her when you talk to her, read by DeepSeek in the same request (low detail, 1 image per message, daily caps per user and server, never in proactive mode); the unused Gemini caption step is gone (Spec-028)", "✦"),
         ("spec-026c", "fix(chat): her name only counts as talking to her when it is vocative (first word, or at the end after a comma or before a ?); after a/con/to/the it goes to the AI judge, and a recent chat is now a hint for the judge instead of an automatic yes (Spec-026)", "✦"),
         ("spec-026b", "feat(chat): she answers when you talk TO her, not when people talk ABOUT her (whole-word name at the start or end, recent context, a tiny AI judge only for doubtful cases), @everyone no longer triggers her, and /reactive gains a mention-only mode (Spec-026)", "✦"),
+        ("budget", "feat(ai): the daily AI budget survives restarts, limits per server are realistic, and the dashboard shows the top users (Spec-017)", "✦"),
         ("spec-026", "refactor(focus): her own voice when joining a server, lighter moderation (no ban, no paid image scan), reminders and /say removed, and command usage telemetry on the dashboard (Spec-026)", "✦"),
         ("memfix", "fix(memory): distill L1-L3 memories and PersonaInsights with DeepSeek first, a current Groq model as fallback, optional Gemini, and an hourly alert if all fail", "✦"),
+        ("deps", "chore(deps): security updates for pinned dependencies", "▫"),
+        ("spec-022", "fix(main): back off on Cloudflare 429 at login instead of retrying in a loop (Spec-022)", "▪"),
         ("spec-025", "feat(dashboard): redesign the web dashboard with real provider health, 24h service history, per-server AI budgets and a conversation feed (Spec-025)", "✦"),
         ("spec-024", "feat(persona): adaptive tone dial per user, server-scoped style lessons, fresh chat context, and anti-repeat replies (Spec-024)", "✦"),
         ("spec-020", "refactor(nlp): split nlp_service.py into the services/nlp/ package with no behavior change (Spec-020)", "✦"),
@@ -120,15 +124,22 @@ class ChangelogService:
 
         commits = []
         try:
-            cmd = ["git", "log", f"-n", str(limit), "--pretty=format:%h|%s|%cd", "--date=short"]
+            # --first-parent: solo un commit por PR mergeado (sin los commits internos de la rama).
+            # %x1f separa campos y %x1e separa commits, porque el cuerpo puede tener saltos de línea.
+            cmd = ["git", "log", "--first-parent", "-n", str(limit), "--pretty=format:%h%x1f%s%x1f%cd%x1f%b%x1e", "--date=short"]
             res = subprocess.run(cmd, capture_output=True, text=True, timeout=3.0)
             if res.returncode == 0 and res.stdout.strip():
-                for line in res.stdout.strip().split("\n"):
-                    parts = line.split("|", 2)
+                for record in res.stdout.split("\x1e"):
+                    parts = record.strip().split("\x1f")
                     if len(parts) >= 2:
                         chash = parts[0].strip()
                         raw_msg = parts[1].strip()
                         date_str = parts[2].strip() if len(parts) > 2 else ""
+                        body = parts[3].strip() if len(parts) > 3 else ""
+                        # En un merge de GitHub el asunto es "Merge pull request #N from ..."
+                        # y el título real del PR es la primera línea del cuerpo.
+                        if raw_msg.startswith("Merge pull request") and body:
+                            raw_msg = body.splitlines()[0].strip()
 
                         lower_msg = raw_msg.lower()
                         if lower_msg.startswith("feat"):
