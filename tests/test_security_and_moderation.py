@@ -583,9 +583,10 @@ class TestSpec012SecurityHardening:
         check_names = [getattr(c, "__qualname__", str(c)) for c in sync_cmd.checks]
         assert any("is_owner" in n for n in check_names), "sync debe exigir is_owner"
 
-        # SSRF en descarga de imágenes (NLPService)
+        # SSRF en descarga de imágenes (Spec-028: visión con DeepSeek)
+        from services.nlp.vision import fetch_image_data_url
         nlp = NLPService(gemini_api_key="fake-key")
-        res_nlp = await nlp._get_images_description(["http://169.254.169.254/latest/meta-data/"])
-        assert res_nlp == ""
+        res_nlp = await fetch_image_data_url(nlp._http_client, "http://169.254.169.254/latest/meta-data/")
+        assert res_nlp is None
 
 

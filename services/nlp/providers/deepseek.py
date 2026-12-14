@@ -48,9 +48,12 @@ class DeepSeekMixin:
         if use_web_tools:
             active_tools.extend(WEB_TOOLS)
 
+        # Spec-028: con imágenes, el content del usuario es una lista de bloques (texto + image_url)
+        from services.nlp.vision import build_user_content
+        image_data_urls = kwargs.get("image_data_urls") or []
         messages = [
             {"role": "system", "content": deepseek_system},
-            {"role": "user", "content": user_msg}
+            {"role": "user", "content": build_user_content(user_msg, image_data_urls)}
         ]
 
         data = {
@@ -65,7 +68,8 @@ class DeepSeekMixin:
         t0 = time.time()
         try:
             logger.info(
-                f"Llamando DeepSeek: {model_name} (osu_tools={use_osu_tools}, web_tools={use_web_tools}, fallback={is_fallback})"
+                f"Llamando DeepSeek: {model_name} (osu_tools={use_osu_tools}, web_tools={use_web_tools}, "
+                f"imgs={len(image_data_urls)}, fallback={is_fallback})"
             )
             response = await self._http_client.post(url, headers=headers, json=data, timeout=10.0)
 

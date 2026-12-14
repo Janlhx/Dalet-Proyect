@@ -14,6 +14,8 @@ Spec-017: presupuesto diario de IA por servidor y por usuario + límite de respu
     AI_DAILY_TOKENS_PER_USER   (default 250000, total del usuario sumando todos los servidores)
     AI_REPLIES_PER_CHANNEL_PER_MINUTE (default 8)
     AI_UNLIMITED_SERVERS       (IDs separados por coma, sin límites)
+    AI_DAILY_IMAGES_PER_USER   (default 10, Spec-028: imágenes que Dalet lee por usuario al día)
+    AI_DAILY_IMAGES_PER_SERVER (default 40, Spec-028: imágenes que Dalet lee por servidor al día)
 - Cada respuesta del chat cuesta varios miles de tokens (persona + memoria + historial + análisis de
   memoria en segundo plano), así que los límites se miden pensando en ~5-8k tokens por mensaje.
 """
@@ -59,6 +61,8 @@ class AiBudget:
         self.server_limit = _env_int("AI_DAILY_TOKENS_PER_SERVER", 2_000_000)
         self.user_limit = _env_int("AI_DAILY_TOKENS_PER_USER", 250_000)
         self.channel_rpm = _env_int("AI_REPLIES_PER_CHANNEL_PER_MINUTE", 8)
+        self.image_user_limit = _env_int("AI_DAILY_IMAGES_PER_USER", 10)
+        self.image_server_limit = _env_int("AI_DAILY_IMAGES_PER_SERVER", 40)
         raw = os.getenv("AI_UNLIMITED_SERVERS") or ""
         self.unlimited_servers = {int(x) for x in raw.replace(" ", "").split(",") if x.isdigit()}
         self._day = self._today()
@@ -67,6 +71,9 @@ class AiBudget:
         self.user_tokens: dict[int, int] = defaultdict(int)
         self.server_requests: dict[int, int] = defaultdict(int)
         self.user_requests: dict[int, int] = defaultdict(int)
+        # Spec-028: imágenes leídas hoy (se guardan en AiUsageDaily como Kind 'img_server' / 'img_user')
+        self.server_images: dict[int, int] = defaultdict(int)
+        self.user_images: dict[int, int] = defaultdict(int)
         # Uso aún no guardado en la BD: (día, "server"|"user", id) -> [tokens, peticiones]
         self._pending: dict[tuple[str, str, int], list[int]] = {}
         self._channel_hits: dict[int, deque] = defaultdict(deque)
@@ -83,6 +90,8 @@ class AiBudget:
             self.user_tokens.clear()
             self.server_requests.clear()
             self.user_requests.clear()
+            self.server_images.clear()
+            self.user_images.clear()
 
     @property
     def day(self) -> str:
@@ -125,6 +134,35 @@ class AiBudget:
             self.user_requests[scope.user_id] += 1
             self._add_pending(self._day, "user", scope.user_id, tokens, 1)
 
+    # -- Spec-028: imágenes ------------------------------------------------
+    def images_allowed(self, wanted: int, scope: AiScope | None = None) -> int:
+        """Cuántas de las `wanted` imágenes se pueden leer hoy sin pasar los topes diarios."""
+        scope = scope or get_ai_scope()
+        self._roll_day()
+        wanted = max(0, int(wanted or 0))
+        if scope.server_id and scope.server_id in self.unlimited_servers:
+            return wanted
+        allowed = wanted
+        if scope.user_id and self.image_user_limit > 0:
+            allowed = min(allowed, max(0, self.image_user_limit - self.user_images.get(scope.user_id, 0)))
+        if scope.server_id and self.image_server_limit > 0:
+            allowed = min(allowed, max(0, self.image_server_limit - self.server_images.get(scope.server_id, 0)))
+        return allowed
+
+    def record_images(self, count: int, scope: AiScope | None = None) -> None:
+        """Suma imágenes leídas (solo cuando el proveedor respondió de verdad con ellas)."""
+        scope = scope or get_ai_scope()
+        self._roll_day()
+        count = max(0, int(count or 0))
+        if not count:
+            return
+        if scope.server_id:
+            self.server_images[scope.server_id] += count
+            self._add_pending(self._day, "img_server", scope.server_id, 0, count)
+        if scope.user_id:
+            self.user_images[scope.user_id] += count
+            self._add_pending(self._day, "img_user", scope.user_id, 0, count)
+
     # -- persistencia (la usa services/ai_budget_store.py) -------------------
     def _add_pending(self, day: str, kind: str, entity_id: int, tokens: int, requests: int) -> None:
         row = self._pending.setdefault((day, kind, int(entity_id)), [0, 0])
@@ -155,6 +193,10 @@ class AiBudget:
             elif kind == "user":
                 self.user_tokens[entity_id] += tokens
                 self.user_requests[entity_id] += requests
+            elif kind == "img_server":
+                self.server_images[entity_id] += requests
+            elif kind == "img_user":
+                self.user_images[entity_id] += requests
 
     def top_users(self, limit: int = 10) -> list[dict]:
         self._roll_day()

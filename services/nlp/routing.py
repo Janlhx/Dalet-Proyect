@@ -184,7 +184,7 @@ class RoutingMixin:
         """
         Determina dinámicamente qué proveedor usar según intención, salud y balanceo.
         Jerarquía v4.0:
-        1. Imágenes (Visión) -> Gemini Flash
+        1. Imágenes (Visión) -> DeepSeek (Spec-028: lee la imagen en la misma llamada)
         2. Herramientas osu! o Búsqueda Web nativa (/v1/tools/search & /v1/tools/fetch) -> DeepSeek
         3. Modo forzado por env (si se especifica)
         4. Modo "auto" -> DeepSeek como motor primario dominante.
@@ -195,16 +195,9 @@ class RoutingMixin:
         groq_ok = self._is_groq_healthy()
         openrouter_ok = self._is_openrouter_healthy()
 
-        # Si el mensaje contiene imágenes adjuntas -> Gemini Vision es prioritario
-        if has_images:
-            if gemini_ok:
-                return "gemini"
-            elif deepseek_ok:
-                return "deepseek"
-            elif openrouter_ok:
-                return "openrouter"
-            elif groq_ok:
-                return "groq"
+        # Spec-028: con imágenes, DeepSeek es el único proveedor que las ve
+        if has_images and deepseek_ok:
+            return "deepseek"
 
         # Si requiere herramientas (osu! o Web Search/Fetch nativo de DeepSeek) -> DeepSeek prioritario
         if (needs_tools or needs_web_search) and deepseek_ok:

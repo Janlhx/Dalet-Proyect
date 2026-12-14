@@ -22,6 +22,7 @@ To provide core functionality, Dalet collects and processes minimal data:
    - Dalet keeps a short local log of recent messages in servers where she is present (default 30 days, then deleted automatically) so she can follow the conversation, write `/resumir` summaries, and answer `/lore` searches. Messages that start with a bot command prefix are not logged.
    - When you talk with Dalet, she may save short **memories** about you (for example, your name or things you told her) and a **personality profile** that helps her reply in a consistent way. She may also save **style lessons** drawn from a conversation to improve her replies.
    - When you mention @Dalet or use AI commands, your message and relevant chat history are sent in real time to an AI provider to generate the reply.
+   - If you send Dalet an image while talking to her, the image is passed to the AI provider (DeepSeek) so she can read it. Images are not stored by Dalet, and she never reads images in proactive mode.
    - You can turn all of this off for yourself with `/privacy optout`, and server admins can turn it off for their whole server with `/privacy server`.
 
 ---

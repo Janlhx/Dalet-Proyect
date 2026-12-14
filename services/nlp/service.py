@@ -10,6 +10,9 @@ from services.nlp.providers.gemini import GeminiMixin
 from services.nlp.providers.groq import GroqMixin
 from services.nlp.providers.openrouter import OpenRouterMixin
 from services.nlp.judge import JudgeMixin
+from services.nlp.vision import (
+    fetch_image_data_url, max_images_per_message, seen_image_note, unseen_image_note, vision_enabled,
+)
 
 
 class NLPService(
@@ -26,7 +29,7 @@ class NLPService(
 ):
     """
     Servicio de Procesamiento de Lenguaje Natural para Dalet con Smart LLM Load Balancer.
-    - Intent Routing: Envía imágenes o búsquedas web a Gemini de forma automática.
+    - Intent Routing: imágenes a DeepSeek (Spec-028, visión en la misma llamada); osu!/web a DeepSeek.
     - Quota Balancing: Distribuye chat casual entre Groq (ultra rápido) y Gemini.
     - Circuit Breaker: Auto-recuperación ante 429 Rate Limits sin interrupción de servicio.
     """
@@ -104,8 +107,6 @@ class NLPService(
 
         # Cliente HTTP persistente
         self._http_client = httpx.AsyncClient(timeout=25.0)
-        # Caché de visión en RAM {url_hash: description}
-        self._vision_cache = {}
         self._db_synced = False
 
         try:
@@ -120,6 +121,27 @@ class NLPService(
         """Cierra recursos del cliente HTTP."""
         if self._http_client:
             await self._http_client.aclose()
+
+    async def _prepare_images(self, image_urls, username: str, language: str = "en"):
+        """Spec-028: descarga hasta AI_VISION_MAX_IMAGES imágenes que quepan en el tope diario.
+        Devuelve (data_urls, nota) donde la nota avisa de las imágenes que no se pudieron ver por límite."""
+        from services.ai_budget import ai_budget
+        urls = [u for u in (image_urls or []) if u]
+        if not urls:
+            return [], ""
+        if not vision_enabled() or not self.deepseek_api_key:
+            return [], unseen_image_note(min(len(urls), max(1, max_images_per_message())), username, "unavailable", language)
+        wanted = urls[:max_images_per_message()]
+        allowed = ai_budget.images_allowed(len(wanted))
+        data_urls = []
+        for url in wanted[:allowed]:
+            data_url = await fetch_image_data_url(self._http_client, url)
+            if data_url:
+                data_urls.append(data_url)
+        skipped = len(wanted) - allowed
+        if skipped:
+            logger.info(f"[VISION] Tope diario de imágenes alcanzado: {skipped} imagen(es) sin leer")
+        return data_urls, unseen_image_note(skipped, username, "limit", language)
 
     async def generate_reply(
         self, trigger: str, context: str, username: str,
@@ -143,18 +165,20 @@ class NLPService(
 
         search_keywords = ("busca", "googlea", "noticias", "noticia", "precio", "resultado", "quién es", "quien es", "clima", "actualmente", "hoy en día", "partido", "http://", "https://")
         needs_web_search = any(kw in trigger.lower() for kw in search_keywords)
-        has_images = bool(image_urls)
-
-        image_description = ""
-        if has_images:
-            image_description = await self._get_images_description(image_urls)
-
-        if is_reactive:
-            context = self._trim_context_smart(context, trigger)
-
         is_proactive = bool(kwargs.get("is_proactive", False))
         if is_proactive:
             needs_web_search = False
+            image_urls = None  # Spec-028: en modo proactivo nunca se leen imágenes
+
+        # Spec-028: imágenes que DeepSeek verá en esta misma llamada (con topes por mensaje y por día)
+        image_data_urls, image_skip_note = await self._prepare_images(
+            image_urls, username, kwargs.get("language", "en")
+        )
+        has_images = bool(image_data_urls)
+        image_description = ""
+
+        if is_reactive:
+            context = self._trim_context_smart(context, trigger)
 
         # 1. Resolver cuenta de osu! vinculada si tenemos user_id
         caller_user_id = kwargs.get("user_id")
@@ -177,6 +201,7 @@ class NLPService(
             # 2b. Enrutamiento directo (Shortcut): si el usuario pide ver datos propios concretos y está vinculado
             if (
                 direct_action != "none"
+                and not has_images  # Spec-028: con imagen, que la mire en vez de ir al atajo
                 and player_scope == "self"
                 and linked_osu_username
                 and self.osu_service
@@ -225,28 +250,39 @@ class NLPService(
                 provider_chain.append(p)
 
 
+        # Spec-028: notas para el prompt. DeepSeek recibe las imágenes; los demás proveedores no ven
+        # imágenes, así que se les avisa para que no finjan haberlas visto.
+        lang = kwargs.get("language", "en")
+        seen_note = seen_image_note(len(image_data_urls), username, lang)
+        unseen_note = unseen_image_note(len(image_data_urls), username, "unavailable", lang)
+        deepseek_kwargs = dict(kwargs, image_data_urls=image_data_urls,
+                               image_note=" ".join(n for n in (seen_note, image_skip_note) if n))
+        other_kwargs = dict(kwargs, image_note=" ".join(n for n in (unseen_note, image_skip_note) if n))
+
         reply = None
         for provider in provider_chain:
             if provider == "deepseek" and (provider == chosen_provider or self._is_deepseek_healthy()):
                 reply = await self._generate_deepseek_reply(
                     trigger, context, username, bot_name, image_description,
-                    is_fallback=(provider != chosen_provider), is_reactive=is_reactive, **kwargs
+                    is_fallback=(provider != chosen_provider), is_reactive=is_reactive, **deepseek_kwargs
                 )
+                if reply and image_data_urls:
+                    ai_budget.record_images(len(image_data_urls))
             elif provider == "groq" and (provider == chosen_provider or self._is_groq_healthy()):
                 reply = await self._generate_groq_reply(
                     trigger, context, username, bot_name, image_description,
-                    is_fallback=(provider != chosen_provider), is_reactive=is_reactive, **kwargs
+                    is_fallback=(provider != chosen_provider), is_reactive=is_reactive, **other_kwargs
                 )
             elif provider == "gemini" and (provider == chosen_provider or self._is_gemini_healthy()):
                 reply = await self._generate_gemini_reply(
                     trigger, context, username, bot_name, image_description,
                     needs_web_search=needs_web_search, is_reactive=is_reactive,
-                    is_fallback=(provider != chosen_provider), **kwargs
+                    is_fallback=(provider != chosen_provider), **other_kwargs
                 )
             elif provider == "openrouter" and (provider == chosen_provider or self._is_openrouter_healthy()):
                 reply = await self._generate_openrouter_reply(
                     trigger, context, username, bot_name, image_description,
-                    is_fallback=(provider != chosen_provider), is_reactive=is_reactive, **kwargs
+                    is_fallback=(provider != chosen_provider), is_reactive=is_reactive, **other_kwargs
                 )
 
             if reply:
