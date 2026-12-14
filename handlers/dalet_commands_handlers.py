@@ -8,6 +8,7 @@ from ui.atoms import DaletAtoms
 from ui.molecules import DaletMolecules
 from ui.locales import t
 from services.feedback_service import FeedbackService
+from handlers.dalet_helpcommands_handlers import build_donate_embed, build_donate_view
 
 logger = logging.getLogger("dalet.handlers.general")
 
@@ -227,6 +228,12 @@ class CommandsHandler(commands.Cog, name="Comandos Generales"):
             embed.set_thumbnail(url=self.bot.user.display_avatar.url)
         DaletMolecules.add_standard_footer(embed, context_text=f"{DaletAtoms.VERSION} │ Litxe")
         await ctx.send(embed=embed)
+
+    @commands.command(name="donate", aliases=["kofi", "support", "donar", "apoyar"])
+    async def show_donate(self, ctx):
+        """Enlace de Ko-fi para quien quiera apoyar a Dalet (paridad con /donate)."""
+        lang = await self._resolve_lang(ctx)
+        await ctx.send(embed=build_donate_embed(self.bot, lang), view=build_donate_view(lang))
 
     @commands.command(name="changelog", aliases=["novedades", "changes", "updates"])
     async def show_changelog(self, ctx):

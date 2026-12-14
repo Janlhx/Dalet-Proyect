@@ -19,7 +19,7 @@ from services.feedback_service import FeedbackService
 from services.osu_service import OsuService, OsuUserNotFoundError
 from handlers.dalet_osu_presenter import OsuPresenter
 from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
-from handlers.dalet_helpcommands_handlers import build_help_pages, HelpPaginator
+from handlers.dalet_helpcommands_handlers import build_help_pages, HelpPaginator, build_donate_embed, build_donate_view
 
 logger = logging.getLogger("dalet.handlers.slash")
 
@@ -185,6 +185,15 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         pages, category_names = build_help_pages(self.bot, interaction.user, server_lang=server_lang)
         view = HelpPaginator(pages, category_names, lang=server_lang)
         await interaction.response.send_message(embed=pages[0], view=view, ephemeral=True)
+
+    @app_commands.command(name="donate", description="Shows Dalet's Ko-fi link, in case you want to support her. Everything stays free.")
+    async def slash_donate(self, interaction: discord.Interaction):
+        server_lang = await self._resolve_lang(interaction)
+        await interaction.response.send_message(
+            embed=build_donate_embed(self.bot, server_lang),
+            view=build_donate_view(server_lang),
+            ephemeral=True,
+        )
 
     @app_commands.command(name="feedback", description="Sends feedback, suggestions, or bug reports directly to the developer.")
     @app_commands.describe(message="Feedback, suggestion, or bug report to deliver")

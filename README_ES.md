@@ -163,6 +163,7 @@ Dalet es compatible tanto con comandos de barra diagonal (`/`) de Discord como c
 | `/info` | Slash / `d.info` | Muestra versión, estado e información del sistema de Dalet |
 | `/ping` | Slash / `d.ping`, `d.ms` | Consulta la latencia de respuesta y websocket en milisegundos |
 | `/feedback <mensaje>` | Slash / `d.feedback` | Envía sugerencias, ideas o reportes de fallos de forma privada al creador |
+| `/donate` | Slash / `d.donate`, `d.kofi` | Muestra el Ko-fi de Dalet, para quien quiera apoyarla. Nada queda bloqueado tras un pago |
 | `/privacy me` | Slash / `d.privacy` | Muestra qué guarda Dalet sobre ti (mensajes, recuerdos, perfil, vínculo osu!) |
 | `/privacy forget` | Slash / `d.forget` | Borra tus mensajes, recuerdos y perfil de personalidad (con confirmación) |
 | `/privacy optout` / `optin` | Slash / `d.privacy optout` | Detiene (o reactiva) el registro de mensajes y la memoria para ti |
@@ -278,6 +279,12 @@ Al iniciar por primera vez, ejecuta en un canal con permisos de administrador:
 ```
 d.sync here
 ```
+
+---
+
+## Apoyo
+
+Dalet es gratis y lo va a seguir siendo: ninguna función queda bloqueada tras un pago. Si quieres ayudar a cubrir los costos del hosting y la IA, puedes apoyar el proyecto en [Ko-fi](https://ko-fi.com/daletproyect).
 
 ---
 
