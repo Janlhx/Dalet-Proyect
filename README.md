@@ -13,8 +13,9 @@
 [![Groq](https://img.shields.io/badge/Groq-LPU%20Speed-F55036?style=for-the-badge&logo=fastapi&logoColor=white)](https://console.groq.com)
 [![Turso](https://img.shields.io/badge/Turso-libSQL%20Cloud-00E599?style=for-the-badge&logo=sqlite&logoColor=black)](https://turso.tech)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Dalet-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/daletproyect)
 
-[Features](#features) | [osu! Analytics](#osu-tracking-and-skill-breakdown) | [Conversational Brain and Cognitive Memory](#conversational-brain-and-cognitive-memory) | [Extras](#extras-light-moderation) | [Tech Stack](#tech-stack) | [Web Dashboard](#telemetry-dashboard) | [Getting Started](#getting-started) | [Commands](#commands) | [Architecture](#architecture)
+[Features](#features) | [osu! Analytics](#osu-tracking-and-skill-breakdown) | [Conversational Brain and Cognitive Memory](#conversational-brain-and-cognitive-memory) | [Extras](#extras-light-moderation) | [Tech Stack](#tech-stack) | [Web Dashboard](#telemetry-dashboard) | [Getting Started](#getting-started) | [Commands](#commands) | [Architecture](#architecture) | [Support](#support)
 
 **English** │ [Español](README_ES.md)
 
