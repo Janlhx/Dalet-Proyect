@@ -106,6 +106,11 @@ DASHBOARD_SECRET=your_random_secret
 | `AI_DAILY_TOKENS_PER_USER` | No | Daily AI token budget per user, total across all servers (`0` = unlimited) | `250000` |
 | `AI_REPLIES_PER_CHANNEL_PER_MINUTE` | No | Max chat replies per channel per minute | `8` |
 | `AI_UNLIMITED_SERVERS` | No | Comma-separated server IDs exempt from AI budgets | — |
+| `PROACTIVE_MIN_AUTHORS` | No | Distinct people (not bots) who must have written in the active window before proactive mode can speak (Spec-027) | `2` |
+| `PROACTIVE_ACTIVE_WINDOW_SEC` | No | Window, in seconds, used to count those people | `600` |
+| `PROACTIVE_BUDGET_SHARE` | No | Max share of each server's daily AI budget that proactive mode may use (pre-filter + replies). When used up, proactive stops for the day and mentions keep working. `0` = no own cap | `0.2` |
+| `PROACTIVE_MAX_MESSAGES_PER_CHANNEL_HOUR` | No | Max spoken proactive lines per channel in a rolling 60-minute window (in memory) | `6` |
+| `PROACTIVE_MAX_REACTIONS_PER_CHANNEL_HOUR` | No | Max proactive emoji reactions per channel in a rolling 60-minute window (in memory) | `12` |
 | `ALERT_WEBHOOK_URL` | No | Discord webhook of a private channel that receives error alerts and the startup health summary | — |
 | `MESSAGES_RETENTION_HOURS` | No | How long the local message log is kept (`0` = never purge) | `720` |
 | `OWNER_ID` | No | Your Discord ID, fallback recipient for `/feedback` | — |

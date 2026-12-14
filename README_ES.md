@@ -28,7 +28,7 @@ Dalet no es una asistente ni un centro de soporte. Es una más del chat, con voz
 
 - **Personalidad propia, no una asistente genérica**: Humor seco, opiniones firmes y un núcleo de carácter estable, con un tono que se adapta a cada persona (Spec-024). Con la gente que conoce es menos fría. Para hablarle basta con mencionar `@Dalet` o responderle; no hacen falta comandos. Su nombre también sirve cuando se lo dicen a ella ("dalet, qué opinas", "¿verdad dalet?"), pero no cuando solo hablan de ella (Spec-026). Los admins pueden limitarla a `@` y respuestas con `/reactive mode:mention`.
 - **Se acuerda de la gente (Pirámide Semántica L0–L3)**: Memoria jerárquica con buffer de canal en RAM (**L0**), recuerdos episódicos (**L1**), escenarios activos con decaimiento de 14 días (**L2**) y un perfil duradero por usuario (**L3**), más auto-calibración con `PersonaInsights`, enrutada por **TypeSafe Jev (System 1)** en sub-50ms.
-- **Modo proactivo (`/proactive`)**: Apagado por defecto. Si un admin lo activa en un canal, puede meterse sola en la conversación, reaccionar con emojis o quedarse callada (`[PASS]`), con límites por canal para no hacer spam.
+- **Modo proactivo (`/proactive`)**: Apagado por defecto. Si un admin lo activa en un canal, puede meterse sola en la conversación, reaccionar con emojis o quedarse callada (`[PASS]`). Límites (Spec-027): solo lo considera cuando hablan al menos 2 personas (una sola persona nunca la activa), como mucho 6 líneas y 12 reacciones por canal y por hora, una pregunta barata de sí/no antes de cada respuesta real, y como máximo el 20% del presupuesto diario de IA del servidor, así las menciones siguen funcionando.
 - **osu!, tomado demasiado en serio**: Desglose de habilidades en 5 dimensiones (`/skills`) en Aim, Speed, Accuracy, Stamina y Reading con re-ponderación de mods y su propio veredicto, además de `/recent`, `/top`, `/map`, `/compare` y más en Bancho, Akatsuki y Gatari.
 - **DeepSeek Native Web Search & Fetch + Load Balancer Multi-LLM**: Búsqueda web en tiempo real (`/v1/tools/search`) y lectura de páginas en Markdown (`/v1/tools/fetch`) integradas directamente en DeepSeek mediante Function Calling autónomo, sin depender de diccionarios rígidos ni de Gemini Grounding. Enrutamiento de alta velocidad con failover automático hacia Groq, Gemini y OpenRouter.
 - **Soporte Bilingüe Completo (i18n)**: Inglés por defecto para servidores globales, configurable a Español por servidor con caché en RAM de sub-milisegundo vía `/language`.
@@ -84,7 +84,7 @@ Dalet cuenta con una personalidad distintiva: rápida, irónica, conversacional 
   - **L3 (Semantic Dossier)**: Perfil psicológico consolidado de cada usuario actualizado automáticamente al acumular episodios.
   - **GuildCommunityLore (Memoria Ligera de Servidor)**: Registro atómico de memes, chistes locales y apodos de la comunidad en SQLite/Turso con caché $O(1)$ en memoria, inyectados contextualmente sin llamadas de IA extra.
   - **Auto-Calibración (`PersonaInsights`)**: Destilación *Single-Pass* en segundo plano que calibra continuamente el timing conversacional, el balance de sarcasmo y el tacto social de Dalet sin llamadas extra al LLM.
-- **Modo Proactivo y Reacciones Nativas**: Con `/proactive` activado en un canal, Dalet evalúa la conversación cada cierto número de mensajes significativos y decide autónomamente si meter cizaña (1 línea), reaccionar con un emoji al mensaje (`[REACTION: 💀]`, sujeto a un cooldown de 180s por canal), o guardar silencio (`[PASS]`).
+- **Modo Proactivo y Reacciones Nativas**: Con `/proactive` activado en un canal, Dalet evalúa la conversación cada cierto número de mensajes significativos de al menos dos personas distintas, pregunta a un juez barato de una letra si un amigo ingenioso se metería, y solo entonces decide autónomamente si meter cizaña (1 línea), reaccionar con un emoji al mensaje (`[REACTION: 💀]`, sujeto a un cooldown de 180s por canal), o guardar silencio (`[PASS]`).
 
 ---
 
@@ -147,7 +147,7 @@ Dalet es compatible tanto con comandos de barra diagonal (`/`) de Discord como c
 | :--- | :--- | :--- |
 | `/resumir [mensajes] [estilo]` | Slash / `d.summary` | Genera un resumen inteligente del chat (hasta 500 mensajes) en modo Serio o Dalet |
 | `/lore <tema>` | Slash / `d.lore` | Investiga los archivos del servidor y genera crónicas mordaces |
-| `/proactive` | Slash (Admin) | Activa o desactiva intervenciones espontáneas y reacciones de Dalet en el canal |
+| `/proactive` | Slash (Admin) / `d.proactive add\|remove\|list\|clear\|debug` | Activa o desactiva intervenciones espontáneas y reacciones de Dalet en el canal (opt-in, con tope por hora y su propia parte del presupuesto) |
 | `/reactive` | Slash / `d.reactive` (Admin) | Cuándo responde Dalet: `all` (por defecto: @Dalet, respuestas a sus mensajes o su nombre cuando le hablan a ella), `mention` (solo @Dalet o respuestas) u `off` (Spec-026) |
 | `/channelstatus` | Slash / `d.cs` | Muestra el estado actual del canal (bloqueo, modo de respuesta y proactivo) |
 

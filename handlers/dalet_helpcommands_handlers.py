@@ -28,7 +28,7 @@ SLASH_CATEGORIES_ES = {
             ("@Dalet / Dalet",    "Habla con Dalet (memoria L0–L3 + `PersonaInsights`) o busca en la web"),
             ("/resumir",          "Resumen rápido de lo hablado en el canal"),
             ("/lore",             "Busca momentos o temas pasados del chat"),
-            ("/proactive",        "`Admin` Activa respuestas espontáneas en el canal"),
+            ("/proactive",        "`Admin` Respuestas espontáneas en el canal: opt-in, solo con 2+ personas hablando, con tope por hora y su propia parte del presupuesto (`d.proactive`)"),
             ("/reactive",         "`Admin` Cuándo responde: `all`, `mention` (solo @ o respuestas) u `off` (`d.reactive`)"),
         ]
     },
@@ -111,7 +111,7 @@ SLASH_CATEGORIES_EN = {
             ("@Dalet / Dalet",    "Chat with Dalet (L0–L3 memory + `PersonaInsights`) or search the web"),
             ("/resumir",          "Quick summary of recent channel chat"),
             ("/lore",             "Search past topics and server moments"),
-            ("/proactive",        "`Admin` Toggle spontaneous replies in this channel"),
+            ("/proactive",        "`Admin` Spontaneous replies in this channel: opt-in, only with 2+ people talking, hourly caps and its own budget slice (`d.proactive`)"),
             ("/reactive",         "`Admin` When she answers: `all`, `mention` (only @ or replies) or `off` (`d.reactive`)"),
         ]
     },
