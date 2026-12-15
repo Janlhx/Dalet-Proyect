@@ -204,6 +204,19 @@ class EventsHandler(commands.Cog):
     # on_command_error
     # -------------------------------------------------------------------------
 
+    async def _safe_send(self, ctx, text: str):
+        """Respuesta de error que respeta la pausa global y no deja escapar un 429."""
+        from services.discord_guard import is_paused, pause_for_ip_block
+        if is_paused(self.bot):
+            return
+        try:
+            await ctx.send(text)
+        except discord.HTTPException as e:
+            if e.status == 429:
+                await pause_for_ip_block(self.bot, e, "command_error", origin="dalet_events")
+            else:
+                logger.debug(f"No se pudo responder al error de comando: {e}")
+
     @commands.Cog.listener()
     async def on_command_error(self, ctx, error):
         """Manejo global de errores de comandos."""
@@ -224,15 +237,15 @@ class EventsHandler(commands.Cog):
             # No responder a prefijos de otros bots
             if ctx.message.content.startswith(("!", "/", ".")):
                 return
-            await ctx.send("ese comando no lo tengo")
+            await self._safe_send(ctx, "ese comando no lo tengo")
 
         elif isinstance(error, commands.MissingRequiredArgument):
-            await ctx.send(
-                f"te faltan argumentos. revisa con `d.help {ctx.command.name}`"
+            await self._safe_send(
+                ctx, f"te faltan argumentos. revisa con `d.help {ctx.command.name}`"
             )
 
         elif isinstance(error, (commands.NotOwner, commands.MissingPermissions)):
-            await ctx.send("no tienes permisos para hacer eso")
+            await self._safe_send(ctx, "no tienes permisos para hacer eso")
 
         elif isinstance(error, commands.CheckFailure):
             # Cooldowns (Spec-016) y canales bloqueados: el check ya avisó al usuario o es silencioso a propósito
@@ -244,6 +257,8 @@ class EventsHandler(commands.Cog):
                 logger.warning(
                     f"Rate limit 429 en comando '{ctx.command}'. Throttle activo."
                 )
+                from services.discord_guard import pause_for_ip_block
+                await pause_for_ip_block(self.bot, original, f"command:{ctx.command}", origin="dalet_events")
                 return
             logger.error(f"Error en comando '{ctx.command}': {error}", exc_info=True)
 
