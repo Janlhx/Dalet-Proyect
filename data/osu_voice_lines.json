@@ -1,0 +1,115 @@
+{
+  "_help": "Spec-029. Frases gratis (sin IA) que Dalet pone en las tarjetas de /recent y /top. Cada bucket tiene 'es' y 'en'; se elige una al azar. Máx 140 caracteres, sin emojis. Reinicia el bot tras editar.",
+  "near_miss": {
+    "es": [
+      "tan cerca que hasta a mí me dolió.",
+      "el mapa ya se estaba despidiendo y te soltó en el último tramo.",
+      "eso no fue un fail, fue una tragedia en tres actos.",
+      "casi. y casi no da pp.",
+      "ibas tan bien que ya me estaba preparando para felicitarte. qué alivio.",
+      "el último tramo del mapa te tenía fichado.",
+      "respira, toma agua y vuelve. ese mapa ya es personal."
+    ],
+    "en": [
+      "so close that even i felt that one.",
+      "the map was waving goodbye and then pulled you down at the end.",
+      "that wasn't a fail, that was a three-act tragedy.",
+      "almost. almost doesn't give pp.",
+      "you were doing so well i was about to say something nice. close call.",
+      "the last part of that map had your name on it.",
+      "breathe, drink water, try again. it's personal now."
+    ]
+  },
+  "fail": {
+    "es": [
+      "fallido. al menos lo intentaste, supongo.",
+      "el mapa ganó esta ronda.",
+      "eso fue un calentamiento, ¿verdad? dime que sí.",
+      "retry y finjamos que esto no pasó.",
+      "no voy a decir nada. bueno, sí: fallaste."
+    ],
+    "en": [
+      "failed. at least you tried, i guess.",
+      "the map won this round.",
+      "that was a warm-up, right? tell me it was.",
+      "retry and we pretend this never happened.",
+      "i won't say anything. okay, one thing: you failed."
+    ]
+  },
+  "top_play": {
+    "es": [
+      "mira nada más. eso entra a tu top. no te acostumbres a que te felicite.",
+      "ok, esa sí. respeto.",
+      "eso fue limpio. casi sospechosamente limpio.",
+      "nuevo top play. voy a fingir que no estoy impresionada."
+    ],
+    "en": [
+      "look at that. that goes in your top. don't get used to me praising you.",
+      "okay, that one counts. respect.",
+      "that was clean. suspiciously clean.",
+      "new top play. i'll pretend i'm not impressed."
+    ]
+  },
+  "fc": {
+    "es": [
+      "fc y con esa acc. hoy dormiste, se nota.",
+      "cero misses. ¿quién eres y qué hiciste con el de siempre?",
+      "limpio. me quedo sin material para burlarme."
+    ],
+    "en": [
+      "fc with that acc. you actually slept, didn't you.",
+      "zero misses. who are you and what did you do with the usual you?",
+      "clean. you left me nothing to roast."
+    ]
+  },
+  "misses": {
+    "es": [
+      "pasaste, pero con tantos misses parece que jugaste con los ojos cerrados.",
+      "un pass es un pass. aunque este tenga más misses que combo.",
+      "los misses se cuentan solos, yo solo los miro."
+    ],
+    "en": [
+      "you passed, but with that many misses you played with your eyes closed.",
+      "a pass is a pass. even one with more misses than combo.",
+      "the misses speak for themselves. i'm just watching."
+    ]
+  },
+  "low_acc": {
+    "es": [
+      "esa acc tiene vida propia.",
+      "pasaste. la precisión se quedó en otro mapa.",
+      "aim sí, acc no. clásico."
+    ],
+    "en": [
+      "that acc has a mind of its own.",
+      "you passed. your accuracy stayed on another map.",
+      "aim yes, acc no. classic."
+    ]
+  },
+  "plain": {
+    "es": [
+      "jugada decente. nada que contarle a nadie, pero decente.",
+      "ni bien ni mal. un martes cualquiera en osu!.",
+      "otra más para la colección.",
+      "sigue así y algún día te digo algo bonito."
+    ],
+    "en": [
+      "decent play. nothing to tell anyone about, but decent.",
+      "not good, not bad. just a tuesday in osu!.",
+      "another one for the collection.",
+      "keep going and one day i'll say something nice."
+    ]
+  },
+  "top_card": {
+    "es": [
+      "un top respetable. no se lo digas a nadie que lo dije.",
+      "se nota quién pasa demasiadas horas aquí.",
+      "bonito top. ahora sal a tocar pasto un rato."
+    ],
+    "en": [
+      "a respectable top. don't tell anyone i said that.",
+      "you can tell who spends too many hours here.",
+      "nice top. now go touch some grass."
+    ]
+  }
+}

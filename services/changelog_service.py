@@ -20,6 +20,7 @@ class ChangelogService:
     REPO_URL = "https://github.com/Janlhx/Dalet-Proyect"
 
     _FALLBACK_COMMITS = [
+        ("spec-029", "feat(osu): she comments your /recent and /top in one short line (AI only for notable plays, cheap and capped, free lines otherwise), remembers your osu! milestones to bring them up later in chat, and d.rsm/d.topt/d.opc become aliases of d.rs/d.top/d.op (Spec-029)", "✦"),
         ("embedfix", "fix(changelog): /changelog no longer fails with Discord's 1024-character field limit; long sections are split across fields and every embed is kept under 6000 characters", "▪"),
         ("ipblock", "fix(chat): Discord 429s are treated as a temporary IP block; she pauses replies and 'dalet on' respects the pause instead of hammering the API", "▪"),
         ("kofi", "feat(support): /donate (d.donate, d.kofi) shows Dalet's Ko-fi link, also listed in /help, the join message and the READMEs; she only shares it when someone asks how to support her, and nothing is paywalled", "✦"),

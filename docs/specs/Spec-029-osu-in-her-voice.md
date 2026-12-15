@@ -1,6 +1,6 @@
 # Spec-029 · osu! in her voice: a line on every card, milestones she remembers
 
-**Status:** Approved by jan (2026-12-14), in progress · **Day:** Extra, Mon Dec 14 · **Owner:** Claude · **Branch:** `spec-029-osu-voice`
+**Status:** Implemented v1 (2026-12-14), pending dev-bot test · **Day:** Extra, Mon Dec 14 · **Owner:** Claude · **Branch:** `spec-029-osu-voice`
 
 ## Problem
 osu! is the most used part of Dalet (73 linked accounts on Dec 13) and the way most people meet her. But almost every osu! interaction is a card where she says nothing:
@@ -39,7 +39,7 @@ Each `/recent` and `/top` card gets **one short line in her voice**. The card is
 - `/top` → AI line only the first time we see that top 5 (key: user id + mode + id of the #1 score + sort). Otherwise the cached line.
 
 ### Cost controls
-1. **Cheapest model, tiny prompt.** A new branch inside `NLPService.generate_reply` (`quick_line=True`) runs **after** the existing budget check (so `ai_budget` and the AGENTS.md rule still apply) and then skips everything expensive: no Jev classification, no tools, no memory, no persona bible. It sends a ~150-token system prompt (her voice in 4 lines) plus ~100 tokens of play facts, `max_tokens 50`, `temperature 0.9`, 4 s timeout. Model order: Groq `qwen/qwen3.8-27b` (the Spec-026 judge model), then DeepSeek `deepseek-flash`. Tokens are recorded with `_record_telemetry_delta`, so they count against the server and user budget like every other call.
+1. **Cheapest model, tiny prompt.** A new branch inside `NLPService.generate_reply` (`quick_line=True`) runs **after** the existing budget check (so `ai_budget` and the AGENTS.md rule still apply) and then skips everything expensive: no Jev classification, no tools, no memory, no persona bible. It sends a ~150-token system prompt (her voice in 4 lines) plus ~100 tokens of play facts, `max_tokens 50`, `temperature 0.9`, 4 s timeout. Model order: DeepSeek `deepseek-flash` first (it does not spend tokens reasoning), then Groq `GROQ_JUDGE_MODEL` (the Spec-026 judge model) as backup. Tokens are recorded with `_record_telemetry_delta`, so they count against the server and user budget like every other call.
    - Estimate: ~300 tokens per AI line. With DeepSeek prices from Spec-028 ($0.15–0.30 per 1M input), 1,000 AI lines ≈ 300k tokens ≈ **$0.05–0.10**.
 2. **Daily caps, separate from chat** (in `services/ai_budget.py`, same in-memory counters + `AiUsageDaily` persistence as the Spec-028 image caps, new kinds `osu_user` / `osu_server`):
    - `AI_DAILY_OSU_LINES_PER_USER` (default `15`).
@@ -146,7 +146,7 @@ Rules:
 ## Acceptance criteria
 - `tests/test_osu_voice.py`:
   - classification: a top-10 pass, a 92% fail and a 98% FC on 6★ are `notable`; a 20-miss pass is `mild`; a normal pass is `plain`.
-  - an AI line is requested only for `notable`; with the user cap at 0 a free line is used and no provider is called.
+  - an AI line is requested only for `notable`; with the user cap reached a free line is used and no provider is called.
   - the same score id twice calls the provider once (cache).
   - timeout, error, emoji or >140 chars → free line; the embed is still sent.
   - `OSU_VOICE_ENABLED=0` → no field added, no call.

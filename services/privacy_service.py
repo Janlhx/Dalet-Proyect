@@ -127,7 +127,14 @@ class PrivacyService(BaseRepository):
         insights = await self.fetch_one("SELECT COUNT(*) FROM PersonaInsights WHERE UserID = ?", uid)
         osu = await self.fetch_one("SELECT COUNT(*) FROM OsuServerLinks WHERE UserID = ?", uid)
         osu_main = await self.fetch_one("SELECT COUNT(*) FROM OsuAccounts WHERE UserID = ?", uid)
+        milestones = 0
+        try:
+            from database.repositories.osu_milestone_repository import osu_milestones
+            milestones = await osu_milestones.count_for_user(uid)
+        except Exception:
+            pass
         return {
+            "osu_milestones": milestones,
             "messages": _count(msgs),
             "memories": _count(mems),
             "has_persona": persona is not None,
@@ -147,11 +154,18 @@ class PrivacyService(BaseRepository):
                 await SQLiteManager.execute(f"DELETE FROM {table} WHERE UserID = ?", uid)
             except Exception:
                 pass
+        # Spec-029: hitos de osu! (la tabla se crea si aún no existe)
+        try:
+            from database.repositories.osu_milestone_repository import osu_milestones
+            if await osu_milestones.ensure_schema():
+                await osu_milestones.delete_user(uid)
+        except Exception:
+            pass
         # Spec-017: contadores diarios de IA del usuario (la tabla se crea si aún no existe)
         try:
             from services.ai_budget_store import AiBudgetStore
             if await AiBudgetStore().ensure_schema():
-                await self.execute("DELETE FROM AiUsageDaily WHERE Kind IN ('user', 'img_user') AND EntityID = ?", uid)
+                await self.execute("DELETE FROM AiUsageDaily WHERE Kind IN ('user', 'img_user', 'osu_user') AND EntityID = ?", uid)
         except Exception:
             pass
         if unlink_osu:

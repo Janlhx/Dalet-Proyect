@@ -164,10 +164,10 @@ Dalet supports both native Discord Slash Commands (`/`) and the traditional `d.`
 | Command | Type | Description |
 | :--- | :--- | :--- |
 | `/skills [user] [mode] [mods] [server]` | Slash / `d.skills` | 5-dimension skill breakdown (`Aim`, `Speed`, `Acc`, `Stamina`, `Reading`) with level-aware AI verdict (`APEX`, `ALL-ROUNDER`, `SPECIALIST`) |
-| `/recent [user] [mode] [filter] [mods] [server]` | Slash / `d.rs`, `d.rsm`, `d.rp`, `d.or` | Displays latest play with Fail PP & `if FC` simulation, plus filters (`last`, `best` in 24h, `pass`, `+mods`, `-aka`, `-rx`, `-gatari`) |
-| `/top [user] [mode] [filter] [mods] [server]` | Slash / `d.top`, `d.topm`, `d.rb` | Shows top 5 scores with inline `if FC` PP, sorted by `pp`, `recent` (*Recent Best*), `acc`, `+mods`, or server |
+| `/recent [user] [mode] [filter] [mods] [server]` | Slash / `d.rs`, `d.rs mania`, `d.rp`, `d.or` | Displays latest play with Fail PP & `if FC` simulation and a short comment from Dalet, plus filters (`last`, `best` in 24h, `pass`, `+mods`, `-aka`, `-rx`, `-gatari`) |
+| `/top [user] [mode] [filter] [mods] [server]` | Slash / `d.top`, `d.top mania`, `d.rb` | Shows top 5 scores with inline `if FC` PP and Dalet's take, sorted by `pp`, `recent` (*Recent Best*), `acc`, `+mods`, or server |
 | `/map [query] [mods] [mode]` | Slash / `d.m`, `d.map`, `d.bm` | Beatmap technical stats (`SR`, `AR/OD/HP/CS`, `BPM`) and `95/98/99/100%` PP table (Reply, embeds, link/ID, or query) |
-| `/op [user] [mode] [server]` | Slash / `d.op`, `d.opm`, `d.opt`, `d.opc` | Displays complete osu! profile, rank, peak rank, accuracy, and grade history |
+| `/op [user] [mode] [server]` | Slash / `d.op`, `d.op mania` (old `d.opm/opt/opc` still work) | Displays complete osu! profile, rank, peak rank, accuracy, and grade history |
 | `/compare [user] [beatmap] [mods] [server]` | Slash / `d.c`, `d.compare`, `d.mapcompare`, `d.compareplay` | Compares your saved mod/NM scores on a beatmap (detects Reply or Bathbot/owo/Dalet embeds in chat) |
 | `/usercompare <user1> [user2] [mode] [server]` | Slash / `d.usercompare`, `d.vs`, `d.uc` | Compares two players head-to-head with shared top map duels and AI verdict |
 | `/progress [user]` | Slash / `d.prog` | Displays historical PP progress chart and delta |

@@ -151,6 +151,14 @@ class NLPService(
         from services.ai_budget import ai_budget, get_ai_scope, over_budget_message
         is_chat_turn = bool(kwargs.get("channel_id")) and not kwargs.get("system_prompt_override")
         budget_block = ai_budget.check(count_channel_reply=is_chat_turn)
+        if kwargs.get("quick_line"):
+            # Spec-029: frase corta y barata (sin Jev, sin herramientas, sin memoria). Sin presupuesto: nada.
+            if budget_block:
+                return None
+            return await self._quick_line(
+                trigger, system=kwargs.get("system_prompt_override") or "You are Dalet.",
+                max_tokens=int(kwargs.get("max_tokens_override") or 50),
+            )
         if budget_block:
             scope = get_ai_scope()
             logger.warning(

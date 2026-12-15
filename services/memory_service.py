@@ -463,6 +463,12 @@ class MemoryService:
             )
             final_parts.append(f"{header}\n\n{instruction}")
 
+        # Spec-029: hitos de osu! de quien habla (solo menciones directas; nunca en lo proactivo)
+        if check_user_memory:
+            osu_line = await self._osu_milestone_line(user_id, server_id, user_name, current_message)
+            if osu_line:
+                final_parts.append(osu_line)
+
         if history_section:
             final_parts.append("CHAT RECIENTE (L0):\n" + "\n".join(history_section))
 
@@ -497,6 +503,18 @@ class MemoryService:
             activity.get("total_messages", 0), activity.get("days_active", 0), persona_l3
         )
         return familiarity, persona_l3[:240]
+
+    @staticmethod
+    async def _osu_milestone_line(user_id: int, server_id, user_name: str, current_message: str) -> str | None:
+        try:
+            from services.nlp.tools import OSU_TRIGGER_KEYWORDS
+            from services.osu_milestones import get_milestone_service
+            lower = (current_message or "").lower()
+            is_osu = any(kw in lower for kw in OSU_TRIGGER_KEYWORDS)
+            return await get_milestone_service().context_line(user_id, server_id, user_name, is_osu)
+        except Exception as e:
+            logger.debug(f"Error obteniendo hitos de osu!: {e}")
+            return None
 
     @staticmethod
     async def _privacy_allows(user_id: int) -> bool:
