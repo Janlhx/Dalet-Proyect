@@ -253,7 +253,9 @@ class MemoryService:
         self.max_atoms_per_user = 20  # Tope de átomos L1 por usuario tras consolidar en L2/L3
         self._user_memory_cooldown: dict[int, float] = {}  # {user_id: last_analysis_timestamp}
         self._memory_injection_cooldown: dict[int, float] = {}  # {user_id: last_context_injection_ts}
-        self._last_flavor: dict = {}  # Spec-030: {(canal, usuario): {"moment", "opinion", "question"}}
+        # Spec-030: {(canal, usuario): {"moment", "opinion", "question"}}; caduca solo si no hubo respuesta
+        from cachetools import TTLCache
+        self._last_flavor = TTLCache(maxsize=2000, ttl=300)
 
     async def get_relevant_context(
         self,
