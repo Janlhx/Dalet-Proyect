@@ -1,6 +1,6 @@
 # Spec-030 · Inside jokes that come back and opinions she keeps
 
-**Status:** Draft (2026-12-14), waiting for jan's review · **Day:** Extra, Mon Dec 14 · **Owner:** Claude · **Branch:** `spec-030-inside-jokes`
+**Status:** Approved by jan (2026-12-14), implementation after Spec-029 · **Day:** Extra, Mon Dec 14 · **Owner:** Claude · **Branch:** `spec-030-inside-jokes`
 **Depends on:** Spec-027 (proactive hardening, not merged yet), Spec-029 (cheap `quick_line` path and osu! milestones)
 
 ## Problem
@@ -26,7 +26,11 @@ A **moment** is something Dalet said that **landed**: several different people l
   - they add a reaction to it from a small "laugh" set (😂 🤣 💀 😭 and custom emoji whose name contains `laugh`, `lol`, `kek`, `xd`, `jaja`), via `on_raw_reaction_add` (guild reactions are already in the default intents; no new privileged intent); or
   - they reply to it (Discord reply) with a laugh message (`jaja`, `jsjs`, `xd`, `lol`, `lmao`, `kkk`, `JAJA`… or only laugh emoji). A plain message in the channel that is not a reply does not count; we can't tell what they are laughing at.
 - Who does **not** count: bots, Dalet herself, users who opted out of memory (`privacy.can_store` false), and accounts that joined the server less than `MOMENT_MIN_MEMBER_DAYS` days ago (default `3`; blunts throwaway alts).
-- A message becomes a **moment candidate** when it has at least `MOMENT_MIN_PEOPLE` distinct laughers (default `3`). Only author ids are held in RAM, never their text.
+- A message becomes a **moment candidate** when it has enough distinct laughers. The threshold scales with the size of the server (decided by jan, Dec 14), and is **never 1**:
+  - **2 people** in a small server: fewer than `MOMENT_SMALL_SERVER_ACTIVE` (default `15`) distinct people wrote in the last 7 days;
+  - **3 people** otherwise (`MOMENT_MIN_PEOPLE`, default `3`).
+  - Active people are counted from the local `Messages` log (`COUNT(DISTINCT UserID)` for the server, last 7 days), cached 1 h per server. That log is wiped on every deploy, so if the server's oldest logged message is less than 3 days old the count is not trusted and the threshold is **3**. A deploy can't make a big server look small.
+- Only author ids are held in RAM, never their text.
 
 ### 2. Saving the moment (one tiny AI call, capped)
 - When a candidate appears, one call through `generate_reply(quick_line=True)` (Spec-029 path: budget check first, cheapest model, `max_tokens 60`) gets her line and the 4 messages before it (each cut to 160 chars, mentions replaced by `@user`) and must answer either:
@@ -131,7 +135,8 @@ CREATE TABLE IF NOT EXISTS ServerOpinionPushback (
 ## Settings
 | Variable | Default |
 | :--- | :--- |
-| `MOMENT_MIN_PEOPLE` | `3` |
+| `MOMENT_MIN_PEOPLE` | `3` (`2` in small servers, never `1`) |
+| `MOMENT_SMALL_SERVER_ACTIVE` | `15` |
 | `MOMENT_MIN_MEMBER_DAYS` | `3` |
 | `MOMENTS_PER_SERVER_DAY` | `3` |
 | `MOMENTS_MAX_PER_SERVER` | `20` |
@@ -154,7 +159,7 @@ CREATE TABLE IF NOT EXISTS ServerOpinionPushback (
 
 ## Acceptance criteria
 - `tests/test_moments.py`:
-  - 2 laughers → no candidate; 3 → candidate; the same person reacting and replying counts once; bots, opted-out users and members newer than 3 days don't count; a non-reply message in the channel doesn't count; after 15 min nothing counts.
+  - big server: 2 laughers → no candidate, 3 → candidate; small server (under 15 active in 7 days, log at least 3 days old): 2 → candidate, 1 → never; log younger than 3 days → threshold 3; the same person reacting and replying counts once; bots, opted-out users and members newer than 3 days don't count; a non-reply message in the channel doesn't count; after 15 min nothing counts.
   - the summarizer answer `SKIP`, malformed or error → nothing saved; a good answer → one row plus people rows.
   - daily save cap and per-server cap (lowest score dropped); 45-day expiry.
   - callback: injected only with keyword overlap; at most 1 per channel per 24 h; a moment not twice within 3 days; never in its first 24 h; never across servers; marked used only when her reply shares a keyword.
