@@ -1,0 +1,171 @@
+# Spec-030 · Inside jokes that come back and opinions she keeps
+
+**Status:** Draft (2026-12-14), waiting for jan's review · **Day:** Extra, Mon Dec 14 · **Owner:** Claude · **Branch:** `spec-030-inside-jokes`
+**Depends on:** Spec-027 (proactive hardening, not merged yet), Spec-029 (cheap `quick_line` path and osu! milestones)
+
+## Problem
+jan's goal is a companion in the style of Neuro-sama: she feels alive because she has **shared history** with her people and **opinions of her own**. Today Dalet has neither:
+
+- **No shared history at server level.** Her memory (L1–L3) is per person. `GuildCommunityLore` exists, but nothing ever writes to it (`record_guild_lore()` has no caller), and it lives in the local SQLite file, which is wiped on every Render deploy. So she never says "like the time you all…".
+- **No stable opinions.** Every reply is generated from scratch. If someone asks twice what she thinks of farm maps, she may answer two different things, or just agree with whoever asks. That is the "LLM that agrees with everyone" feeling jan wants to avoid.
+
+## Hard rules (jan, Dec 13)
+1. **Not disruptive.** A joke works because it is rare. Low caps everywhere.
+2. **Not exploitable.** Nothing can be triggered on demand. One person (or one troll with a friend) cannot create a joke or change an opinion.
+3. **Removable.** Admins can list and delete. A user can delete anything they are part of. `/privacy forget` deletes a user's contributions.
+4. **Cheap.** Callbacks and opinions add a few prompt lines, $0 extra calls. The only new AI call is a tiny one when a moment is saved, capped per server and counted in the server AI budget.
+
+## Part A: Moments (inside jokes)
+
+### Concept
+A **moment** is something Dalet said that **landed**: several different people laughed at it. That is the only way a moment is born. Nobody can ask her to "remember this joke", and the person a joke is about cannot be the only one laughing.
+
+### 1. Detecting that a line landed (no AI)
+- She keeps her own recent messages in RAM: `TTLCache` of 500 entries, 15 min, per message id: `{server_id, channel_id, text (first 200 chars), addressed_user_id, created_at, laughers: set()}`. This includes chat replies, proactive lines, and the osu! card line from Spec-029 (an osu! card whose line made people laugh is a great moment).
+- A person counts as a **laugher** for one of her messages when, within 15 minutes:
+  - they add a reaction to it from a small "laugh" set (😂 🤣 💀 😭 and custom emoji whose name contains `laugh`, `lol`, `kek`, `xd`, `jaja`), via `on_raw_reaction_add` (guild reactions are already in the default intents; no new privileged intent); or
+  - they reply to it (Discord reply) with a laugh message (`jaja`, `jsjs`, `xd`, `lol`, `lmao`, `kkk`, `JAJA`… or only laugh emoji). A plain message in the channel that is not a reply does not count; we can't tell what they are laughing at.
+- Who does **not** count: bots, Dalet herself, users who opted out of memory (`privacy.can_store` false), and accounts that joined the server less than `MOMENT_MIN_MEMBER_DAYS` days ago (default `3`; blunts throwaway alts).
+- A message becomes a **moment candidate** when it has at least `MOMENT_MIN_PEOPLE` distinct laughers (default `3`). Only author ids are held in RAM, never their text.
+
+### 2. Saving the moment (one tiny AI call, capped)
+- When a candidate appears, one call through `generate_reply(quick_line=True)` (Spec-029 path: budget check first, cheapest model, `max_tokens 60`) gets her line and the 4 messages before it (each cut to 160 chars, mentions replaced by `@user`) and must answer either:
+  - `SKIP`, if the joke **targets a person** for something sensitive (appearance, body, health, race, gender, sexuality, religion, family, money, a real-life mistake) or contains private information; or
+  - one line: `<keywords 1-3> | <neutral one-line summary of the joke>`. Example: `times new roman | Dalet said Ana's CV font was "Word 2003 office energy" and the chat lost it`.
+- Anything else (error, timeout, malformed, too long) → nothing is saved. When in doubt, no memory.
+- Caps: at most `MOMENTS_PER_SERVER_DAY` saves per server per UTC day (default `3`), at most `MOMENTS_MAX_PER_SERVER` stored (default `20`; when full, the one with the lowest score is dropped). Moments expire after `MOMENT_TTL_DAYS` (default `45`) without being used.
+- Server memory off (Spec-019) → nothing is detected or saved in that server.
+- Cost estimate: ~600 tokens per save, at most 3 per server per day → ≤ 1,800 tokens/day per server, under 0.1% of the 2M daily server budget.
+
+### 3. Storage (Turso, new tables; `GuildCommunityLore` is left as is)
+
+```sql
+CREATE TABLE IF NOT EXISTS ServerMoments (
+    MomentID     INTEGER PRIMARY KEY AUTOINCREMENT,
+    ServerID     INTEGER NOT NULL,
+    ChannelID    INTEGER,
+    Keywords     TEXT NOT NULL,     -- "times new roman" (lowercase, space separated)
+    Summary      TEXT NOT NULL,     -- one neutral line, <= 200 chars
+    DaletLine    TEXT,              -- what she said, <= 200 chars
+    MilestoneID  INTEGER,           -- set when the line was on a Spec-029 osu! card
+    Laughers     INTEGER NOT NULL,  -- how many distinct people laughed
+    CreatedAt    TEXT DEFAULT CURRENT_TIMESTAMP,
+    LastUsedAt   TEXT,
+    UseCount     INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS ServerMomentPeople (
+    MomentID INTEGER NOT NULL,
+    UserID   INTEGER NOT NULL,
+    Role     TEXT NOT NULL,         -- 'laughed' | 'addressed'
+    PRIMARY KEY (MomentID, UserID)
+);
+```
+
+`ServerMomentPeople` exists only so a person can delete what they are part of.
+
+### 4. Callbacks (bringing a joke back)
+- Where: in `MemoryService.get_relevant_context` (chat when she is addressed) and in the proactive prompt (only after Spec-027 is merged; proactive turns already passed its people/cap/pre-filter checks).
+- Which: at most **one** moment, chosen with the same $0 lexical gate as L1 memories: its keywords must overlap the meaningful words of the current message or the last 6 messages of the channel. No overlap, no callback. No random callbacks.
+- How rare:
+  - at most **1 callback per channel per 24 h** (`MOMENT_CALLBACKS_PER_CHANNEL_DAY`, default `1`);
+  - each moment at most once every **3 days** (`MOMENT_COOLDOWN_DAYS`);
+  - never in the first 24 h after it was created (it is not an inside joke yet, it is just the same conversation).
+- The prompt line, added to the context (not in `services/nlp/prompts.py`):
+  `[Chiste interno del servidor] <summary>. Puedes aludirlo de pasada si encaja natural; nunca lo expliques ni lo repitas literal.`
+- "Used" is decided without AI: if her reply shares at least one keyword with the moment, `UseCount += 1` and `LastUsedAt` is set. If she ignored it, the cooldown still applies (the injection itself counts for the per-channel limit), so it can't be farmed by repeating the keyword.
+- Score for keeping or dropping: `Laughers + 2 × UseCount − age_days / 10`.
+
+## Part B: Opinions she keeps
+
+### 1. Base opinions (jan writes them, $0)
+- New file `data/dalet_opinions.json`, edited by hand like `easter_eggs.json`. Each entry: `id`, `keywords` (ES + EN), `stance_es`, `stance_en`, `strength` (`1` mild, `2` firm, `3` hill she dies on). Example:
+  ```json
+  {"id": "farm_maps", "keywords": ["farm", "farmeo", "farm maps", "jump farm"],
+   "stance_es": "Los mapas de farm le aburren: respeta el pp, no la creatividad.",
+   "stance_en": "Farm maps bore her: she respects the pp, not the creativity.",
+   "strength": 2}
+  ```
+- I will draft about 15 from her canon (Times New Roman vs Comic Sans, sleeping 8 hours, farm maps, DT spam, Touhou, tactical shooters, "estoy estudiando" with Discord open…) and **jan reviews and edits the list** before merge. These never change from chat. Only jan changes them, by editing the file.
+- Injection: when a message matches the keywords (same lexical gate), at most **one** opinion line is added to the context:
+  `[Tu opinión, mantenla aunque te lleven la contraria] <stance>. Puedes matizar, no cambiar de bando.`
+
+### 2. Opinions she forms herself (per server, slow to change)
+- **Forming:** when someone asks her opinion (Jev already flags `is_opinion ≥ 0.5`) about something no base or learned opinion covers, and the message does not name or mention a server member, her reply is saved as a learned opinion: `Keywords` = up to 3 meaningful words of the question, `Stance` = the first sentence of her reply (≤ 160 chars), `Strength = 2`. $0, no extra call. From then on she gets it as the same kind of line, so next week she says the same thing.
+- **Opinions about people are never stored.** If the question mentions a user, a role or a member's name, nothing is saved.
+- **Changing (only by several people, over time):** the background memory analysis that already runs after each addressed reply (`analyze_and_record_memory`, DeepSeek, one JSON) gets one optional field, `opinion_pushback: true|false`, true when the user clearly argues against the opinion she just used. No extra call. A pushback counts only once per person per opinion per UTC day. Each counted pushback lowers `Strength` by 1, but only when **3 distinct people** (`OPINION_MIN_PEOPLE`) pushed back on **at least 2 different days** since the last change. At `Strength 0` the opinion is deleted and she can form a fresh one next time. One person insisting 20 times changes nothing.
+- Caps: `OPINIONS_MAX_PER_SERVER` (default `30`); unused ones expire after 90 days. Learned opinions are per server: what she thinks in server A doesn't leak to server B.
+
+```sql
+CREATE TABLE IF NOT EXISTS ServerOpinions (
+    OpinionID   INTEGER PRIMARY KEY AUTOINCREMENT,
+    ServerID    INTEGER NOT NULL,
+    Keywords    TEXT NOT NULL,
+    Stance      TEXT NOT NULL,
+    Strength    INTEGER NOT NULL DEFAULT 2,
+    FormedBy    INTEGER,            -- user who asked (for privacy deletion)
+    CreatedAt   TEXT DEFAULT CURRENT_TIMESTAMP,
+    LastUsedAt  TEXT
+);
+CREATE TABLE IF NOT EXISTS ServerOpinionPushback (
+    OpinionID INTEGER NOT NULL,
+    UserID    INTEGER NOT NULL,
+    Day       TEXT NOT NULL,        -- YYYY-MM-DD (UTC)
+    PRIMARY KEY (OpinionID, UserID, Day)
+);
+```
+
+## Part C: Controls and privacy
+- **`/moments`** (`d.moments`): `list` shows this server's moments with id, keywords, summary and age; `forget <id>` deletes one. Admins can delete any; any member can delete a moment they are part of (laughed or addressed).
+- **`/opinions`** (`d.opinions`): `list` shows base opinions that matched recently plus this server's learned ones; `forget <id>` deletes a learned one. Admin only.
+- `/privacy me` shows how many moments you are part of and how many opinions were formed from your questions.
+- `PrivacyService.forget_user()`: deletes every moment the user is part of (`ServerMomentPeople` → `ServerMoments`), their pushback rows, and learned opinions they formed. Tables added to the Turso user cleanup.
+- Server memory off: no detection, no saving, no callbacks, no learned opinions. Base opinions still apply (they are her personality, not stored data).
+- Glyph-only UI (`✦ ▸ ▫ │ ★ ✓ ✕`), EN + ES strings in `ui/locales.py`, slash and prefix twins, cooldown bucket in `services/cooldowns.py`.
+
+## How it connects to Spec-029
+- Spec-029 osu! milestones stay their own table (`OsuMilestones`). This spec reads them in two ways:
+  - when her line on an osu! card makes 3 people laugh, the moment stores `MilestoneID`, so the joke keeps the exact play ("the 97% fail on Blue Zenith");
+  - `OsuMilestoneRepository.recent_for_server()` is not injected on its own here; milestones become jokes only through laughs, never automatically.
+- Both specs add context lines in `memory_service.py`, never in `services/nlp/prompts.py`. Order of the extra blocks: osu! milestone (029), moment, opinion. At most one of each per reply.
+
+## Settings
+| Variable | Default |
+| :--- | :--- |
+| `MOMENT_MIN_PEOPLE` | `3` |
+| `MOMENT_MIN_MEMBER_DAYS` | `3` |
+| `MOMENTS_PER_SERVER_DAY` | `3` |
+| `MOMENTS_MAX_PER_SERVER` | `20` |
+| `MOMENT_TTL_DAYS` | `45` |
+| `MOMENT_CALLBACKS_PER_CHANNEL_DAY` | `1` |
+| `MOMENT_COOLDOWN_DAYS` | `3` |
+| `OPINION_MIN_PEOPLE` | `3` |
+| `OPINIONS_MAX_PER_SERVER` | `30` |
+| `INSIDE_JOKES_ENABLED` | `1` (kill switch for Part A) |
+
+## Out of scope
+- "Her day" (daily mood and things that happened to her) and named relationships: next specs.
+- Callbacks across servers. Never.
+- Moments from conversations she was not part of (people laughing at each other). Only her own lines.
+
+## Must not change
+- Proactive rules from Spec-027 (people, caps, budget slice, pre-filter).
+- Addressing cascade (Spec-026), adaptive tone (Spec-024).
+- `GuildCommunityLore` and `/lore` behavior. No table or column is dropped.
+
+## Acceptance criteria
+- `tests/test_moments.py`:
+  - 2 laughers → no candidate; 3 → candidate; the same person reacting and replying counts once; bots, opted-out users and members newer than 3 days don't count; a non-reply message in the channel doesn't count; after 15 min nothing counts.
+  - the summarizer answer `SKIP`, malformed or error → nothing saved; a good answer → one row plus people rows.
+  - daily save cap and per-server cap (lowest score dropped); 45-day expiry.
+  - callback: injected only with keyword overlap; at most 1 per channel per 24 h; a moment not twice within 3 days; never in its first 24 h; never across servers; marked used only when her reply shares a keyword.
+  - server memory off → no detection, no callbacks.
+- `tests/test_opinions.py`:
+  - base opinion matched by keyword → one line injected; never more than one.
+  - learned opinion formed on an opinion question; not formed when the question mentions a member.
+  - one user pushing back 20 times over 5 days → no change; 3 people over 2 days → strength −1; at 0 deleted.
+  - learned opinions don't cross servers.
+- `tests/test_privacy.py` (extended): `forget_user` removes moments the user is part of, their pushback rows and opinions they formed.
+- `/moments` and `/opinions` have `d.` twins, permissions as above.
+- Full `pytest tests/` passes.
+- On the dev bot: three accounts laugh at one of her replies → a moment appears in `dd.moments list`; the next day, mentioning the keyword gets an allusion at most once; asking "dalet, ¿qué opinas de los mapas de farm?" twice on different days gets the same stance; one account arguing repeatedly does not change it.
+- Docs sync (VibeWise): `/help` ES/EN, changelog, README, README_ES, privacy policy (new stored data), `graphify update .`.
