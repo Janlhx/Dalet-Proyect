@@ -183,6 +183,8 @@ Dalet supports both native Discord Slash Commands (`/`) and the traditional `d.`
 | :--- | :--- | :--- |
 | `/resumir [messages] [style]` | Slash / `d.summary` | Generates a smart AI digest of recent chat (up to 500 msgs) in Serious or Dalet mode |
 | `/lore <topic>` | Slash / `d.lore` | Researches server history and chat archives with cynical commentary |
+| `/moments list` / `forget <id>` | Slash / `d.moments` | Inside jokes: saved only when several different people laugh at something Dalet said; she brings one back rarely (at most once a day per channel). Admins, or anyone who is part of a joke, can delete it |
+| `/opinions list` / `forget <id>` | Slash / `d.opinions` | `Manage Server` Opinions she keeps: a fixed base set plus the ones she formed in this server (they only change when 3 people disagree on 2 different days) |
 | `/proactive` | Slash (Admin) | Enables or disables spontaneous AI interventions & emoji reactions in the channel |
 | `/reactive` | Slash / `d.reactive` (Admin) | When Dalet answers: `all` (default: @Dalet, replies to her, or her name used to address her), `mention` (only @Dalet or replies to her) or `off` (Spec-026) |
 | `/channelstatus` | Slash / `d.cs` | Shows the current channel lock, reply mode, and proactive AI state |

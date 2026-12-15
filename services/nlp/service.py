@@ -158,6 +158,7 @@ class NLPService(
             return await self._quick_line(
                 trigger, system=kwargs.get("system_prompt_override") or "You are Dalet.",
                 max_tokens=int(kwargs.get("max_tokens_override") or 50),
+                temperature=float(kwargs.get("quick_temperature", 0.9)),
             )
         if budget_block:
             scope = get_ai_scope()

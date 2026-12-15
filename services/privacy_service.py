@@ -139,7 +139,16 @@ class PrivacyService(BaseRepository):
             achievements = await osu_achievements.count_for_user(uid)
         except Exception:
             pass
+        moments = opinions = 0
+        try:
+            from database.repositories.moments_repository import moments_repo
+            moments = await moments_repo.count_user_moments(uid)
+            opinions = await moments_repo.count_user_opinions(uid)
+        except Exception:
+            pass
         return {
+            "moments": moments,
+            "opinions": opinions,
             "osu_milestones": milestones,
             "osu_achievements": achievements,
             "messages": _count(msgs),
@@ -173,6 +182,13 @@ class PrivacyService(BaseRepository):
             from database.repositories.osu_achievement_repository import osu_achievements
             if await osu_achievements.ensure_schema():
                 await osu_achievements.delete_user(uid)
+        except Exception:
+            pass
+        # Spec-030: bromas internas en las que aparece y opiniones formadas con sus preguntas
+        try:
+            from database.repositories.moments_repository import moments_repo
+            if await moments_repo.ensure_schema():
+                await moments_repo.delete_user(uid)
         except Exception:
             pass
         # Spec-017: contadores diarios de IA del usuario (la tabla se crea si aún no existe)

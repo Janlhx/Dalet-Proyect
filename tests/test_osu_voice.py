@@ -151,7 +151,7 @@ def test_quick_line_skips_jev_and_respects_budget(monkeypatch):
         called["jev"] += 1
         return {}
 
-    async def fake_quick(prompt, system, max_tokens=50, timeout=4.0):
+    async def fake_quick(prompt, system, max_tokens=50, timeout=4.0, temperature=0.9):
         called["quick"] += 1
         return "linea"
 

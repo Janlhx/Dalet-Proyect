@@ -107,6 +107,13 @@ DASHBOARD_SECRET=your_random_secret
 | `AI_DAILY_OSU_LINES_PER_USER` | No | Spec-029: AI lines on /recent and /top cards per user per day (`0` = unlimited); after the cap she uses a free hand-written line | `15` |
 | `AI_DAILY_OSU_LINES_PER_SERVER` | No | Spec-029: AI lines on osu! cards per server per day (`0` = unlimited) | `120` |
 | `OSU_VOICE_ENABLED` | No | Spec-029: `0` turns off her line on osu! cards (no AI, no free lines) | `1` |
+| `INSIDE_JOKES_ENABLED` | No | Spec-030: `0` turns off inside jokes (no detection, no callbacks) | `1` |
+| `MOMENT_MIN_PEOPLE` | No | Spec-030: distinct people who must laugh in a normal server (small servers need 2; never 1) | `3` |
+| `MOMENT_SMALL_SERVER_ACTIVE` | No | Spec-030: fewer distinct people than this in 7 days makes a server "small" | `15` |
+| `MOMENT_MIN_MEMBER_DAYS` | No | Spec-030: members newer than this don't count as laughers | `3` |
+| `MOMENTS_PER_SERVER_DAY` / `MOMENTS_MAX_PER_SERVER` / `MOMENT_TTL_DAYS` | No | Spec-030: new jokes per day, stored per server, days before an unused joke expires | `3` / `20` / `45` |
+| `MOMENT_CALLBACKS_PER_CHANNEL_DAY` / `MOMENT_COOLDOWN_DAYS` | No | Spec-030: callbacks per channel per day, days before the same joke can return | `1` / `3` |
+| `OPINION_MIN_PEOPLE` / `OPINIONS_MAX_PER_SERVER` | No | Spec-030: distinct people (on 2+ days) to weaken a learned opinion, learned opinions kept per server | `3` / `30` |
 | `AI_REPLIES_PER_CHANNEL_PER_MINUTE` | No | Max chat replies per channel per minute | `8` |
 | `AI_UNLIMITED_SERVERS` | No | Comma-separated server IDs exempt from AI budgets | — |
 | `ALERT_WEBHOOK_URL` | No | Discord webhook of a private channel that receives error alerts and the startup health summary | — |

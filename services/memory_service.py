@@ -253,6 +253,7 @@ class MemoryService:
         self.max_atoms_per_user = 20  # Tope de átomos L1 por usuario tras consolidar en L2/L3
         self._user_memory_cooldown: dict[int, float] = {}  # {user_id: last_analysis_timestamp}
         self._memory_injection_cooldown: dict[int, float] = {}  # {user_id: last_context_injection_ts}
+        self._last_flavor: dict = {}  # Spec-030: {(canal, usuario): {"moment", "opinion", "question"}}
 
     async def get_relevant_context(
         self,
@@ -463,6 +464,12 @@ class MemoryService:
             )
             final_parts.append(f"{header}\n\n{instruction}")
 
+        # Spec-030: chiste interno del servidor y su opinión (también en lo proactivo; nada personal)
+        if server_id:
+            history_text = " ".join(history_section[-6:])
+            for line in await self._server_flavor_lines(channel_id, user_id, server_id, current_message, history_text):
+                final_parts.append(line)
+
         # Spec-029: hitos de osu! de quien habla (solo menciones directas; nunca en lo proactivo)
         if check_user_memory:
             osu_line = await self._osu_milestone_line(user_id, server_id, user_name, current_message)
@@ -503,6 +510,42 @@ class MemoryService:
             activity.get("total_messages", 0), activity.get("days_active", 0), persona_l3
         )
         return familiarity, persona_l3[:240]
+
+    async def _server_flavor_lines(self, channel_id: int, user_id: int, server_id: int,
+                                   current_message: str, history_text: str) -> list[str]:
+        """Spec-030: como mucho un chiste interno y una opinión. Guarda lo elegido para `after_reply`."""
+        lines = []
+        picked = {"moment": None, "opinion": None, "question": current_message}
+        try:
+            from services.privacy_service import privacy
+            server_memory = await privacy.is_server_memory_enabled(server_id)
+        except Exception:
+            server_memory = False
+        try:
+            from services.persona.opinions import get_opinion_service
+            lang = "es" if re.search(r"\b(que|qué|de|el|la|es|por|pero|como|cómo)\b", (current_message or "").lower()) else "en"
+            opinion = await get_opinion_service().opinion_for(server_id if server_memory else None, current_message, lang)
+            if opinion:
+                lines.append(opinion["line"])
+                picked["opinion"] = opinion
+        except Exception as e:
+            logger.debug(f"Error eligiendo opinión: {e}")
+        if server_memory:
+            try:
+                from services.persona.moments import get_moment_service
+                words = _extract_meaningful_words(current_message) | _extract_meaningful_words(history_text)
+                moment = await get_moment_service().pick_callback(server_id, channel_id, words)
+                if moment:
+                    lines.append(get_moment_service().callback_line(moment))
+                    picked["moment"] = moment
+            except Exception as e:
+                logger.debug(f"Error eligiendo momento: {e}")
+        self._last_flavor[(channel_id, user_id)] = picked
+        return lines
+
+    def take_flavor(self, channel_id: int, user_id: int) -> dict:
+        """Lo que se inyectó en el último contexto de este usuario en este canal (y se olvida)."""
+        return self._last_flavor.pop((channel_id, user_id), None) or {}
 
     @staticmethod
     async def _osu_milestone_line(user_id: int, server_id, user_name: str, current_message: str) -> str | None:
@@ -555,6 +598,8 @@ class MemoryService:
         dalet_reply: str,
         nlp_service,
         server_id: int | None = None,
+        opinion_stance: str | None = None,
+        on_opinion_pushback=None,
     ):
         """
         Destilación Single-Pass en background (L0 -> L1 + L2 + L3 + PersonaInsights):
@@ -622,6 +667,13 @@ class MemoryService:
                 user_message=clean_msg[:300],
                 dalet_reply=dalet_reply[:300],
             )
+            if opinion_stance:
+                # Spec-030: una sola señal extra dentro de la misma llamada (sin costo de otra llamada)
+                prompt += (
+                    f"\n\nAdemás: en esta respuesta Dalet sostuvo esta opinión: \"{opinion_stance[:160]}\". "
+                    f"Agrega al JSON la clave \"opinion_pushback\": true si {user_name} le lleva claramente la "
+                    "contraria a esa opinión; si no, false."
+                )
 
             http_client = getattr(nlp_service, "_http_client", None)
             close_client = False
@@ -634,6 +686,12 @@ class MemoryService:
                 result = await self._call_memory_llm(http_client, prompt, nlp_service=nlp_service)
                 if not isinstance(result, dict):
                     return
+
+                if opinion_stance and on_opinion_pushback and result.get("opinion_pushback") is True:
+                    try:
+                        await on_opinion_pushback()
+                    except Exception as e:
+                        logger.debug(f"Error registrando desacuerdo con opinión: {e}")
 
                 thought = (
                     result.get("dalet_thought")

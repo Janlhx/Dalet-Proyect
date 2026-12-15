@@ -272,6 +272,46 @@ class DaletNLPChat(commands.Cog):
         dynamic_prob = BASE_RESPONSE_RATE + (1.0 - BASE_RESPONSE_RATE) * (progress * 0.5)
         return random.random() < dynamic_prob
 
+    async def _after_reply_flavor(self, message, sent_msg, reply: str, question: str, is_direct_mention: bool) -> dict:
+        """Spec-030: registra su mensaje para detectar risas y cierra chiste/opinión de este turno."""
+        flavor = {}
+        try:
+            from services.persona.moments import get_moment_service
+            from services.persona.opinions import get_opinion_service
+            moments = get_moment_service()
+            if sent_msg is not None and message.guild:
+                moments.tracker.register(
+                    sent_msg.id, message.guild.id, message.channel.id, reply,
+                    message.author.id if is_direct_mention else None, context=question,
+                )
+            ms = getattr(self.bot, "memory_service", None)
+            flavor = ms.take_flavor(message.channel.id, message.author.id) if ms and hasattr(ms, "take_flavor") else {}
+            if flavor.get("moment"):
+                await moments.note_reply(flavor["moment"], reply)
+            opinions = get_opinion_service()
+            if flavor.get("opinion"):
+                await opinions.note_used(flavor["opinion"])
+            elif is_direct_mention and message.guild:
+                mentions_member = bool([u for u in message.mentions if not (self.bot.user and u.id == self.bot.user.id)]) \
+                    or bool(message.role_mentions)
+                await opinions.maybe_form(
+                    message.guild.id, message.author.id, question, reply,
+                    mentions_member=mentions_member, already_matched=False,
+                )
+        except Exception as e:
+            logger.debug(f"[Spec-030] after_reply falló: {e}")
+        return flavor or {}
+
+    @staticmethod
+    def _pushback_callback(opinion, user_id, server_id):
+        if not opinion or opinion.get("kind") != "learned":
+            return None
+
+        async def _cb():
+            from services.persona.opinions import get_opinion_service
+            await get_opinion_service().record_pushback(opinion, user_id, server_id)
+        return _cb
+
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
         if message.author.bot or not message.guild:
@@ -774,7 +814,7 @@ class DaletNLPChat(commands.Cog):
                 reply = ""  # otro cog activó la pausa mientras se generaba la respuesta
             if reply:
                 try:
-                    await self._send_reply_chunks(message, reply)
+                    sent_msg = await self._send_reply_chunks(message, reply)
                     self.consecutive_429s = 0
                     self.bot.global_consecutive_429s = 0
 
@@ -803,8 +843,14 @@ class DaletNLPChat(commands.Cog):
                         )
                     )
 
+                    # Spec-030: seguir sus risas, chiste usado, opinión usada o formada
+                    flavor = await self._after_reply_flavor(
+                        message, sent_msg, reply.strip(), clean_content, is_direct_mention
+                    )
+
                     # Iniciar análisis reflexivo de recuerdos en segundo plano (asíncrono, 0 lag al usuario)
                     if hasattr(self.bot, "memory_service") and self.bot.memory_service:
+                        opinion = flavor.get("opinion")
                         asyncio.create_task(
                             self.bot.memory_service.analyze_and_record_memory(
                                 user_id=message.author.id,
@@ -813,6 +859,8 @@ class DaletNLPChat(commands.Cog):
                                 dalet_reply=reply.strip(),
                                 nlp_service=self.bot.nlp_service,
                                 server_id=server_id,
+                                opinion_stance=opinion["stance"] if opinion and opinion.get("kind") == "learned" else None,
+                                on_opinion_pushback=self._pushback_callback(opinion, message.author.id, server_id),
                             )
                         )
 
@@ -854,21 +902,22 @@ class DaletNLPChat(commands.Cog):
         mentions = discord.AllowedMentions(everyone=False, roles=False, users=True)
         chunks = split_message(reply)
         if not chunks:
-            return
+            return None
         first, rest = chunks[0], chunks[1:]
         if hasattr(message, "reply") and can_reply_with_reference(message):
             try:
-                await message.reply(first, mention_author=False, allowed_mentions=mentions)
+                sent = await message.reply(first, mention_author=False, allowed_mentions=mentions)
             except discord.HTTPException as e_rep:
                 if e_rep.status == 429:
                     raise
-                await message.channel.send(first, allowed_mentions=mentions)
+                sent = await message.channel.send(first, allowed_mentions=mentions)
         else:
-            await message.channel.send(first, allowed_mentions=mentions)
+            sent = await message.channel.send(first, allowed_mentions=mentions)
         for chunk in rest:
             if self._paused():
-                return
+                return sent
             await message.channel.send(chunk, allowed_mentions=mentions)
+        return sent  # Spec-030: el primer trozo, para seguir las risas
 
     async def _log_interaction(
         self, message: discord.Message, trigger_type: str, provider: str, reply: str

@@ -1,6 +1,6 @@
 # Spec-030 · Inside jokes that come back and opinions she keeps
 
-**Status:** Approved by jan (2026-12-14), implementation after Spec-029 · **Day:** Extra, Mon Dec 14 · **Owner:** Claude · **Branch:** `spec-030-inside-jokes`
+**Status:** Implemented v1 (2026-12-14), pending dev-bot test · **Day:** Extra, Mon Dec 14 · **Owner:** Claude · **Branch:** `spec-030-inside-jokes`
 **Depends on:** Spec-027 (proactive hardening, not merged yet), Spec-029 (cheap `quick_line` path and osu! milestones)
 
 ## Problem
@@ -33,7 +33,7 @@ A **moment** is something Dalet said that **landed**: several different people l
 - Only author ids are held in RAM, never their text.
 
 ### 2. Saving the moment (one tiny AI call, capped)
-- When a candidate appears, one call through `generate_reply(quick_line=True)` (Spec-029 path: budget check first, cheapest model, `max_tokens 60`) gets her line and the 4 messages before it (each cut to 160 chars, mentions replaced by `@user`) and must answer either:
+- When a candidate appears, one call through `generate_reply(quick_line=True)` (Spec-029 path: budget check first, cheapest model, `max_tokens 60`) gets her line and the message she was answering (for an osu! card line: the play, map and result), each cut to 200 chars, and must answer either:
   - `SKIP`, if the joke **targets a person** for something sensitive (appearance, body, health, race, gender, sexuality, religion, family, money, a real-life mistake) or contains private information; or
   - one line: `<keywords 1-3> | <neutral one-line summary of the joke>`. Example: `times new roman | Dalet said Ana's CV font was "Word 2003 office energy" and the chat lost it`.
 - Anything else (error, timeout, malformed, too long) → nothing is saved. When in doubt, no memory.
@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS ServerMomentPeople (
 `ServerMomentPeople` exists only so a person can delete what they are part of.
 
 ### 4. Callbacks (bringing a joke back)
-- Where: in `MemoryService.get_relevant_context` (chat when she is addressed) and in the proactive prompt (only after Spec-027 is merged; proactive turns already passed its people/cap/pre-filter checks).
+- Where: in `MemoryService.get_relevant_context`, which builds the context both for chat when she is addressed and for proactive turns. Nothing personal is injected (moments are server-level), so the same block serves both. Proactive turns only reach this point after the Spec-027 rules (people, caps, pre-filter) once that branch is merged.
 - Which: at most **one** moment, chosen with the same $0 lexical gate as L1 memories: its keywords must overlap the meaningful words of the current message or the last 6 messages of the channel. No overlap, no callback. No random callbacks.
 - How rare:
   - at most **1 callback per channel per 24 h** (`MOMENT_CALLBACKS_PER_CHANNEL_DAY`, default `1`);
@@ -124,11 +124,11 @@ CREATE TABLE IF NOT EXISTS ServerOpinionPushback (
 - `/privacy me` shows how many moments you are part of and how many opinions were formed from your questions.
 - `PrivacyService.forget_user()`: deletes every moment the user is part of (`ServerMomentPeople` → `ServerMoments`), their pushback rows, and learned opinions they formed. Tables added to the Turso user cleanup.
 - Server memory off: no detection, no saving, no callbacks, no learned opinions. Base opinions still apply (they are her personality, not stored data).
-- Glyph-only UI (`✦ ▸ ▫ │ ★ ✓ ✕`), EN + ES strings in `ui/locales.py`, slash and prefix twins, cooldown bucket in `services/cooldowns.py`.
+- Glyph-only UI (`✦ ▸ ▫ │ ★ ✓ ✕`), EN + ES strings in `ui/locales.py`, slash and prefix twins. No cooldown bucket: `services/cooldowns.py` is for osu! API commands, and these are cheap reads.
 
 ## How it connects to Spec-029
 - Spec-029 osu! milestones stay their own table (`OsuMilestones`). This spec reads them in two ways:
-  - when her line on an osu! card makes 3 people laugh, the moment stores `MilestoneID`, so the joke keeps the exact play ("the 97% fail on Blue Zenith");
+  - when her line on an osu! card makes enough people laugh, the summary is written from the play itself (map, mods, result), so the joke keeps the exact play ("the 97% fail on Blue Zenith"). The `MilestoneID` column exists for a direct link but v1 leaves it empty;
   - `OsuMilestoneRepository.recent_for_server()` is not injected on its own here; milestones become jokes only through laughs, never automatically.
 - Both specs add context lines in `memory_service.py`, never in `services/nlp/prompts.py`. Order of the extra blocks: osu! milestone (029), moment, opinion. At most one of each per reply.
 

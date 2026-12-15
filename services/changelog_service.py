@@ -21,6 +21,7 @@ class ChangelogService:
 
     _FALLBACK_COMMITS = [
         ("spec-032", "feat(osu): /achievements (d.logros, d.ach) collects your osu! achievements from official data only (pp and rank marks, first FCs by stars with mods, big plays, the 'Almost' fail streak and a few secrets), checks your past top plays once, shows rarity among linked players, and /progress shows your latest three (Spec-032)", "✦"),
+        ("spec-030", "feat(persona): inside jokes that come back (saved only when several people laugh at something she said, brought back rarely) and opinions she keeps (a fixed base set plus server opinions that only change when 3 people disagree on 2 days); /moments and /opinions to see and delete them (Spec-030)", "✦"),
         ("spec-029", "feat(osu): she comments your /recent and /top in one short line (AI only for notable plays, cheap and capped, free lines otherwise), remembers your osu! milestones to bring them up later in chat, and d.rsm/d.topt/d.opc become aliases of d.rs/d.top/d.op (Spec-029)", "✦"),
         ("sendguard", "fix(chat): replies over 2000 characters are split instead of failing, every module stays quiet during a Discord IP block, she checks channel permissions before writing, and Discord API requests are counted per route on the dashboard", "▪"),
         ("embedfix", "fix(changelog): /changelog no longer fails with Discord's 1024-character field limit; long sections are split across fields and every embed is kept under 6000 characters", "▪"),
