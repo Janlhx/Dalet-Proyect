@@ -8,14 +8,14 @@ class DaletAtomsMeta(type):
             from services.changelog_service import ChangelogService
             return ChangelogService.get_version()
         except Exception:
-            return "v4.0.0"
+            return "v5.0.0"
 
 
 class DaletAtoms(metaclass=DaletAtomsMeta):
     """Design Tokens e Identidad Visual de Dalet."""
 
     # --- Versión de Dalet (Fallback estático) ---
-    VERSION = "v4.0.0"
+    VERSION = "v5.0.0"
 
     # --- Apoyo (Ko-fi): solo se muestra si alguien lo busca, nada queda tras un pago ---
     KOFI_URL = "https://ko-fi.com/daletproyect"

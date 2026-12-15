@@ -12,19 +12,25 @@ class ChangelogService:
     Calcula versiones semánticas automáticamente y lee los últimos commits desde Git.
     """
 
-    BASE_VERSION = "v4.0"
-    # Commit base del hito v4.0 (Pirámide Semántica L0-L3, DeepSeek Web Search/Fetch, Proactive AI & SHA-256 Guard)
-    BASE_MILESTONE_COMMIT = "4815b25"
-    FALLBACK_PATCH = 17
+    BASE_VERSION = "v5.0"
+    # Commit base del hito v5.0 (merge de #41, 2026-12-14): Dalet centrada en su personalidad.
+    # El parche cuenta los PRs mergeados a main desde aquí (v5.0.0, v5.0.1, ...).
+    BASE_MILESTONE_COMMIT = "863626f"
+    FALLBACK_PATCH = 0
     REPO_URL = "https://github.com/Janlhx/Dalet-Proyect"
 
     _FALLBACK_COMMITS = [
+        ("embedfix", "fix(changelog): /changelog no longer fails with Discord's 1024-character field limit; long sections are split across fields and every embed is kept under 6000 characters", "▪"),
+        ("ipblock", "fix(chat): Discord 429s are treated as a temporary IP block; she pauses replies and 'dalet on' respects the pause instead of hammering the API", "▪"),
         ("kofi", "feat(support): /donate (d.donate, d.kofi) shows Dalet's Ko-fi link, also listed in /help, the join message and the READMEs; she only shares it when someone asks how to support her, and nothing is paywalled", "✦"),
         ("spec-028", "feat(vision): she sees images you send her when you talk to her, read by DeepSeek in the same request (low detail, 1 image per message, daily caps per user and server, never in proactive mode); the unused Gemini caption step is gone (Spec-028)", "✦"),
         ("spec-026c", "fix(chat): her name only counts as talking to her when it is vocative (first word, or at the end after a comma or before a ?); after a/con/to/the it goes to the AI judge, and a recent chat is now a hint for the judge instead of an automatic yes (Spec-026)", "✦"),
         ("spec-026b", "feat(chat): she answers when you talk TO her, not when people talk ABOUT her (whole-word name at the start or end, recent context, a tiny AI judge only for doubtful cases), @everyone no longer triggers her, and /reactive gains a mention-only mode (Spec-026)", "✦"),
+        ("budget", "feat(ai): the daily AI budget survives restarts, limits per server are realistic, and the dashboard shows the top users (Spec-017)", "✦"),
         ("spec-026", "refactor(focus): her own voice when joining a server, lighter moderation (no ban, no paid image scan), reminders and /say removed, and command usage telemetry on the dashboard (Spec-026)", "✦"),
         ("memfix", "fix(memory): distill L1-L3 memories and PersonaInsights with DeepSeek first, a current Groq model as fallback, optional Gemini, and an hourly alert if all fail", "✦"),
+        ("deps", "chore(deps): security updates for pinned dependencies", "▫"),
+        ("spec-022", "fix(main): back off on Cloudflare 429 at login instead of retrying in a loop (Spec-022)", "▪"),
         ("spec-025", "feat(dashboard): redesign the web dashboard with real provider health, 24h service history, per-server AI budgets and a conversation feed (Spec-025)", "✦"),
         ("spec-024", "feat(persona): adaptive tone dial per user, server-scoped style lessons, fresh chat context, and anti-repeat replies (Spec-024)", "✦"),
         ("spec-020", "refactor(nlp): split nlp_service.py into the services/nlp/ package with no behavior change (Spec-020)", "✦"),
@@ -55,32 +61,22 @@ class ChangelogService:
     ]
 
     _MILESTONES_ES = {
-        "v4": (
-            "Hito v4.0: Compare por Mapas (`d.c`), Motor rosu-pp, Multi-Servidor osu!, UI en Glifos & Seguridad",
-            "▫ **Auto-Calibración Bidireccional & Persistencia Cloud (Spec-011)**: `MemoryService` ahora usa cascada Multi-LLM (DeepSeek → Groq `MEMORY_GROQ_MODEL` → Gemini opcional) y aprende tanto de química positiva (`[Acierto]`) como de fricción implícita (`[Calibración]`), `OsuHistory` persiste en Turso Cloud para `/progress` (`d.prog`), y los emojis de modos (`mode_*.png`) se recortaron al emblema limpio 112x112.\n"
-            "▫ **Application Emojis & Reacciones Custom de Dalet (Spec-010)**: Auto-carga de Application Emojis (`fetch_application_emojis`) para rangos (`SS`, `S`, `A`...) y modos de osu! con fallback seguro, además de emojis propios (`dalet_stare`, `dalet_meh`) usables en chat o como respuesta muda.\n"
-            "▫ **Compare por Mapas (`d.c` / `/compare`) & Lectura de Otros Bots (Spec-008)**: Compara todas tus mejores jugadas guardadas (con mods o `+NM`) en un mapa leyendo Reply directo o embeds recientes de Bathbot, owo y Dalet en el canal (`d.c` y `d.m`); duelos 1v1 ahora en `/usercompare` (`d.vs`, `d.uc`).\n"
-            "▫ **Simulación Exacta rosu-pp & Comando `/map` (`d.m`) (Spec-007)**: Cálculo real de PP alcanzado en fails/unranked (`passed_objects`), proyección `if FC` visible en todas las jugadas con fallos o chokes (`/recent`, `/top`, `/firsts`), atributos escalados a mods y ficha `/map` (`d.m`) con tabla `95/98/99/100% SS`.\n"
-            "▫ **Modernización Legacy & UI en Glifos (Spec-006)**: Estandarización total de Discord UI con glifos tipográficos (cero emojis), bloqueo anti-ping en `/say` (`d.say`), paridad `/channelstatus` (`d.cs`), unificación `d.ping` (`d.ms`), cascada híbrida de idioma y retiro de comandos obsoletos (`d.memories`, `d.chatlog`, `d.ver_resumenes`).\n"
-            "▫ **Endurecimiento de Seguridad & Suite Automatizada (Spec-005)**: Guardia SSRF en `web_fetch`, comparación *constant-time* (`hmac.compare_digest`), cabeceras HTTP OWASP, allowlist/límites en Dashboard y suite `test_security_and_moderation.py`.\n"
-            "▫ **Soporte Multi-Servidor & Prefijos Bathbot/owo (Spec-004)**: Soporte completo para `Bancho`, `Akatsuki` (Vanilla/Relax/Autopilot) y `Gatari`, vinculación independiente por servidor (`/link`, `d.link -aka -rx -gatari`) y atajos rápidos (`d.opm`, `d.rsm`, `d.topm`).\n"
-            "▫ **Tarjetas Espaciadas, Veredictos Conscientes de Nivel & Cascada de Idioma**: Tarjetas con aire visual y enlaces clickables, arquetipos `APEX_TITAN` / `ALL_ROUNDER` / `SPECIALIST` / `RISING_GRINDER` en `/skills`, e idioma híbrido `Usuario > Servidor > Default` (`/language`, `d.lang`).\n"
-            "▫ **Exactitud Total en osu! & Pirámide L0–L3 (Spec-001..003)**: Radar 5D anclado a PP, duelos de mapas en común en `/compare`, `/progress`, `/firsts`, y memoria `L0–L3` con `PersonaInsights`."
+        "v5": (
+            "Hito v5.0: Dalet primero es Dalet",
+            "▫ **Tono que se adapta a cada persona** y lecciones de estilo por servidor; ya no repite respuestas (Spec-024).\n"
+            "▫ **Sabe cuándo le hablan a ella** y no cuando hablan de ella, con un modo solo-menciones en `/reactive` (Spec-026).\n"
+            "▫ **Memoria L1–L3 que funciona de verdad**, con DeepSeek primero y Groq de respaldo, más privacidad (`/privacy`) y presupuesto de IA que sobrevive reinicios (Spec-017/019).\n"
+            "▫ **Ve las imágenes** que le mandas cuando le hablas (Spec-028), y si quieres apoyarla, `/donate` (nada queda tras un pago)."
         )
     }
 
     _MILESTONES_EN = {
-        "v4": (
-            "Milestone v4.0: Beatmap Compare (`d.c`), rosu-pp Engine, Multi-Server osu!, Glyph UI & Security",
-            "▫ **Beatmap Score Compare (`d.c` / `/compare`) & Cross-Bot Embed Detection (Spec-008)**: Compares your saved mod/NM scores on a beatmap directly from a Reply or recent channel embeds by Bathbot, owo, or Dalet (reused in `d.m`); 1v1 player comparison moved cleanly to `/usercompare` (`d.vs`, `d.uc`).\n"
-            "▫ **Exact rosu-pp Simulation & `/map` (`d.m`) Command (Spec-007)**: Real PP achieved on failed/unranked scores (`passed_objects`), inline `if FC` estimates across every play card (`/recent`, `/top`, `/firsts`), mod-scaled map attributes, and `/map` (`d.m`) with `95/98/99/100% SS` PP table.\n"
-            "▫ **Application Emojis & Dalet Custom Chat Emojis (Spec-010)**: Automatic `fetch_application_emojis()` loading for osu! grades and modes with safe badge fallbacks, plus Dalet's own custom emojis (`dalet_stare`, `dalet_meh`) usable inline or as standalone sticker-like replies.\n"
-            "▫ **Bidirectional PersonaInsights & Cloud Persistence (Spec-011)**: Multi-LLM fallback cascade (DeepSeek → Groq `MEMORY_GROQ_MODEL` → optional Gemini) in `MemoryService`, learning from both positive rapport (`[Acierto]`) and implicit friction (`[Calibración]`), Turso Cloud persistence for `OsuHistory`, and crisp cropped `mode_*.png` emblems.\n"
-            "▫ **Legacy Cleanup & Glyph UI Standardization (Spec-006)**: Pure typographic glyph UI across all Discord embeds/views (zero emojis), mention-safe `/say` (`d.say`), `/channelstatus` (`d.cs`) parity, `d.ping` (`d.ms`) unification, hybrid language cascade, and removal of deprecated commands (`d.memories`, `d.chatlog`, `d.ver_resumenes`).\n"
-            "▫ **Security Hardening & Automated Test Suite (Spec-005)**: SSRF guard on `web_fetch`, constant-time auth (`hmac.compare_digest`), OWASP HTTP security headers, Dashboard allowlist/clamping, and `test_security_and_moderation.py`.\n"
-            "▫ **Multi-Server Support & Bathbot/owo Prefix Ergonomics (Spec-004)**: Full support for `Bancho`, `Akatsuki` (Vanilla/Relax/Autopilot), and `Gatari`, per-server account linking (`/link`, `d.link -aka -rx -gatari`), and mode shortcuts (`d.opm`, `d.rsm`, `d.topm`).\n"
-            "▫ **Spacious Cards, Level-Aware Verdicts & Language Cascade**: Spacious clickable cards, `APEX_TITAN` / `ALL_ROUNDER` / `SPECIALIST` / `RISING_GRINDER` archetypes in `/skills`, and `User > Server > Default` language cascade (`/language`, `d.lang`).\n"
-            "▫ **osu! Data Accuracy & L0–L3 Pyramid (Spec-001..003)**: PP-anchored 5D radar, shared top map duels in `/compare`, `/progress`, `/firsts`, and `L0–L3` memory with `PersonaInsights`."
+        "v5": (
+            "Milestone v5.0: Dalet comes first",
+            "▫ **A tone that adapts to each person** plus per-server style lessons; no more repeated replies (Spec-024).\n"
+            "▫ **She knows when you talk TO her** and not ABOUT her, with a mention-only mode in `/reactive` (Spec-026).\n"
+            "▫ **L1–L3 memory that actually works**, DeepSeek first with Groq as fallback, plus privacy controls (`/privacy`) and an AI budget that survives restarts (Spec-017/019).\n"
+            "▫ **She sees the images** you send when you talk to her (Spec-028), and if you want to support her, `/donate` (nothing is paywalled)."
         )
     }
 
@@ -91,17 +87,17 @@ class ChangelogService:
 
     @classmethod
     def get_version(cls) -> str:
-        """Calcula dinámicamente la versión semántica (v4.0.<patch>) a partir de los commits."""
+        """Calcula la versión (v5.0.<patch>), donde el parche es el número de PRs mergeados desde el hito."""
         now = time.time()
         if cls._cached_version and (now - cls._last_cache_time < cls._CACHE_TTL):
             return cls._cached_version
 
         patch_number = cls.FALLBACK_PATCH
         try:
-            cmd = ["git", "rev-list", "--count", f"{cls.BASE_MILESTONE_COMMIT}..HEAD"]
+            cmd = ["git", "rev-list", "--count", "--first-parent", f"{cls.BASE_MILESTONE_COMMIT}..HEAD"]
             res = subprocess.run(cmd, capture_output=True, text=True, timeout=3.0)
             if res.returncode == 0 and res.stdout.strip().isdigit():
-                patch_number = max(0, int(res.stdout.strip()) - 1)
+                patch_number = max(0, int(res.stdout.strip()))
         except Exception as e:
             logger.debug(f"No se pudo consultar conteo de git: {e}")
 
@@ -119,15 +115,22 @@ class ChangelogService:
 
         commits = []
         try:
-            cmd = ["git", "log", f"-n", str(limit), "--pretty=format:%h|%s|%cd", "--date=short"]
+            # --first-parent: solo un commit por PR mergeado (sin los commits internos de la rama).
+            # %x1f separa campos y %x1e separa commits, porque el cuerpo puede tener saltos de línea.
+            cmd = ["git", "log", "--first-parent", "-n", str(limit), "--pretty=format:%h%x1f%s%x1f%cd%x1f%b%x1e", "--date=short"]
             res = subprocess.run(cmd, capture_output=True, text=True, timeout=3.0)
             if res.returncode == 0 and res.stdout.strip():
-                for line in res.stdout.strip().split("\n"):
-                    parts = line.split("|", 2)
+                for record in res.stdout.split("\x1e"):
+                    parts = record.strip().split("\x1f")
                     if len(parts) >= 2:
                         chash = parts[0].strip()
                         raw_msg = parts[1].strip()
                         date_str = parts[2].strip() if len(parts) > 2 else ""
+                        body = parts[3].strip() if len(parts) > 3 else ""
+                        # En un merge de GitHub el asunto es "Merge pull request #N from ..."
+                        # y el título real del PR es la primera línea del cuerpo.
+                        if raw_msg.startswith("Merge pull request") and body:
+                            raw_msg = body.splitlines()[0].strip()
 
                         lower_msg = raw_msg.lower()
                         if lower_msg.startswith("feat"):
@@ -191,6 +194,7 @@ class ChangelogService:
         import discord
         from ui.atoms import DaletAtoms
         from ui.molecules import DaletMolecules
+        from ui.embed_limits import add_long_field, fit_embed, truncate, DESCRIPTION_MAX
 
         version = cls.get_version()
         commits = cls.get_recent_commits(limit=6)
@@ -200,21 +204,22 @@ class ChangelogService:
         embed = discord.Embed(title=title, color=DaletAtoms.COLOR_PRIMARY)
 
         if custom_banner:
-            embed.description = f'> *"{custom_banner}"*\n'
+            embed.description = truncate(f'> *"{custom_banner}"*\n', DESCRIPTION_MAX)
 
-        # Sección del Hito Mayor (v4.0)
+        # Sección del Hito Mayor (v5.0)
         if is_es:
-            m_title, m_desc = cls._MILESTONES_ES["v4"]
+            m_title, m_desc = cls._MILESTONES_ES["v5"]
             milestone_title = f"{DaletAtoms.GLYPH_POINTER} {m_title}"
             milestone_desc = m_desc
             commits_header = f"{DaletAtoms.GLYPH_POINTER} Últimos Cambios (Git Commits)"
         else:
-            m_title, m_desc = cls._MILESTONES_EN["v4"]
+            m_title, m_desc = cls._MILESTONES_EN["v5"]
             milestone_title = f"{DaletAtoms.GLYPH_POINTER} {m_title}"
             milestone_desc = m_desc
             commits_header = f"{DaletAtoms.GLYPH_POINTER} Recent Commits & Patches"
 
-        embed.add_field(name=milestone_title, value=milestone_desc, inline=False)
+        # Discord limita cada field a 1024 caracteres: el hito se reparte en varios fields.
+        add_long_field(embed, milestone_title, milestone_desc)
 
         commit_lines = []
         for c in commits:
@@ -222,8 +227,8 @@ class ChangelogService:
             commit_lines.append(f"{glyph} [`{c['hash']}`]({c['url']}) {c['message']}")
 
         if commit_lines:
-            embed.add_field(name=commits_header, value="\n".join(commit_lines), inline=False)
+            add_long_field(embed, commits_header, "\n".join(commit_lines))
 
         footer_text = f"Dalet {version} {DaletAtoms.GLYPH_PIPE} github.com/Janlhx/Dalet-Proyect"
         DaletMolecules.add_standard_footer(embed, context_text=footer_text)
-        return embed
+        return fit_embed(embed)
