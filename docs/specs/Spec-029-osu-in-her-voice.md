@@ -1,6 +1,6 @@
 # Spec-029 · osu! in her voice: a line on every card, milestones she remembers
 
-**Status:** Draft (2026-12-14), waiting for jan's review · **Day:** Extra, Mon Dec 14 · **Owner:** Claude · **Branch:** `spec-029-osu-voice`
+**Status:** Approved by jan (2026-12-14), in progress · **Day:** Extra, Mon Dec 14 · **Owner:** Claude · **Branch:** `spec-029-osu-voice`
 
 ## Problem
 osu! is the most used part of Dalet (73 linked accounts on Dec 13) and the way most people meet her. But almost every osu! interaction is a card where she says nothing:
