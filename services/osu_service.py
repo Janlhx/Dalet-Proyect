@@ -163,6 +163,39 @@ def decode_mods_bitmask(mods_val) -> list[str]:
     return mods
 
 
+_DEFAULT_SPEED = {"DT": 1.5, "NC": 1.5, "HT": 0.75, "DC": 0.75}
+
+
+def mods_text(mods_val, empty: str = "None") -> str:
+    """Mods como texto compacto ("HDDT", "DT(1.2x)HD") para el chat y las herramientas de la IA.
+
+    Acepta el formato lazer de la API v2 ({"acronym": "DT", "settings": {"speed_change": 1.2}}),
+    acrónimos sueltos y el bitmask de Akatsuki/Gatari. Omite CL (Classic), que no aporta nada.
+    """
+    if not isinstance(mods_val, list):
+        acronyms = decode_mods_bitmask(mods_val)
+        return "".join(a for a in acronyms if a != "CL") or empty
+    parts = []
+    for m in mods_val:
+        if not m:
+            continue
+        acr = decode_mods_bitmask([m])
+        acr = acr[0].strip().upper() if acr else ""
+        if not acr or acr == "CL":
+            continue
+        settings = m.get("settings") if isinstance(m, dict) else None
+        speed = settings.get("speed_change") if isinstance(settings, dict) else None
+        if speed is not None and acr in _DEFAULT_SPEED:
+            try:
+                speed = float(speed)
+                if abs(speed - _DEFAULT_SPEED[acr]) >= 0.005:
+                    acr = f"{acr}({speed:g}x)"
+            except (TypeError, ValueError):
+                pass
+        parts.append(acr)
+    return "".join(parts) or empty
+
+
 def parse_song_name(song_name: str) -> tuple[str, str, str]:
     """Separa 'Artist - Title [Version]' de Akatsuki/Gatari en (artist, title, version)."""
     s = (song_name or "Unknown - Unknown [Normal]").strip()
