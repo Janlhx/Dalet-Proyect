@@ -23,7 +23,12 @@ To provide core functionality, Dalet collects and processes minimal data:
    - When you ask her opinion about a general topic, her own answer may be saved as her opinion, the same in every server, with your ID as the person who asked. Your words are not saved, and nothing is saved when the question names a person, a role, a channel or something specific to your server.
    - Nothing is saved if you opted out or the server turned memory off. `/privacy forget` deletes every joke you are part of and the opinions formed from your questions; `/moments forget` and `/opinions forget` delete single entries.
 
-4. **Message Context (AI Interactions)**:
+4. **Ko-fi supporters (optional)**:
+   - If you become a supporter on Ko-fi and connect your Discord there, the Ko-fi bot gives you a role in Dalet's support server. Dalet only checks whether your account has that role and stores your User ID, whether you are an active supporter, and dates (since when, last check). She never receives or stores your email, your Ko-fi name or how much you paid.
+   - She thanks you once and, unless you opted out of memory, remembers that you support her. She does not bring it up in public unless you do.
+   - `/privacy forget` deletes this record (perks come back at the next check if you still have the role).
+
+5. **Message Context (AI Interactions)**:
    - Dalet keeps a short local log of recent messages in servers where she is present (default 30 days, then deleted automatically) so she can follow the conversation, write `/resumir` summaries, and answer `/lore` searches. Messages that start with a bot command prefix are not logged.
    - When you talk with Dalet, she may save short **memories** about you (for example, your name or things you told her) and a **personality profile** that helps her reply in a consistent way. She may also save **style lessons** drawn from a conversation to improve her replies.
    - When you mention @Dalet or use AI commands, your message and relevant chat history are sent in real time to an AI provider to generate the reply.

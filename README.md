@@ -201,6 +201,7 @@ Dalet supports both native Discord Slash Commands (`/`) and the traditional `d.`
 | `/ping` | Slash / `d.ping`, `d.ms` | Checks bot response and websocket latency in milliseconds |
 | `/feedback <message>` | Slash / `d.feedback` | Privately sends feedback, suggestions, or bug reports directly to the developer |
 | `/donate` | Slash / `d.donate`, `d.kofi` | Shows Dalet's Ko-fi link, for anyone who wants to support her. Nothing is paywalled |
+| `/supporter` | Slash / `d.supporter` | Ko-fi supporter status, or what the membership includes and how to link it. Free limits stay the same |
 | `/privacy me` | Slash / `d.privacy` | Shows what Dalet stores about you (messages, memories, profile, osu! link) |
 | `/privacy forget` | Slash / `d.forget` | Deletes your stored messages, memories and personality profile (with confirmation) |
 | `/privacy optout` / `optin` | Slash / `d.privacy optout` | Stops (or resumes) message logging and memory for you |
@@ -356,7 +357,7 @@ Dalet-Proyect/
 
 ## Support
 
-Dalet is free and will stay free: no feature is locked behind a payment. If you want to help cover the hosting and AI costs, you can support the project on [Ko-fi](https://ko-fi.com/daletproyect).
+Dalet is free and will stay free: no feature is locked behind a payment. If you want to help cover the hosting and AI costs, you can support the project on [Ko-fi](https://ko-fi.com/daletproyect). The 3 USD/month membership doubles your daily chat and image limits with her and gives you the Supporter role in her [support server](https://discord.gg/J6UTSP8gz); the extra comes from a separate pool, so free limits never go down (`/supporter`).
 
 ---
 

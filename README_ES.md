@@ -169,6 +169,7 @@ Dalet es compatible tanto con comandos de barra diagonal (`/`) de Discord como c
 | `/ping` | Slash / `d.ping`, `d.ms` | Consulta la latencia de respuesta y websocket en milisegundos |
 | `/feedback <mensaje>` | Slash / `d.feedback` | Envía sugerencias, ideas o reportes de fallos de forma privada al creador |
 | `/donate` | Slash / `d.donate`, `d.kofi` | Muestra el Ko-fi de Dalet, para quien quiera apoyarla. Nada queda bloqueado tras un pago |
+| `/supporter` | Slash / `d.supporter` | Estado de supporter de Ko-fi, o qué incluye la membresía y cómo vincularla. Los topes gratis no cambian |
 | `/privacy me` | Slash / `d.privacy` | Muestra qué guarda Dalet sobre ti (mensajes, recuerdos, perfil, vínculo osu!) |
 | `/privacy forget` | Slash / `d.forget` | Borra tus mensajes, recuerdos y perfil de personalidad (con confirmación) |
 | `/privacy optout` / `optin` | Slash / `d.privacy optout` | Detiene (o reactiva) el registro de mensajes y la memoria para ti |
@@ -289,7 +290,7 @@ d.sync here
 
 ## Apoyo
 
-Dalet es gratis y lo va a seguir siendo: ninguna función queda bloqueada tras un pago. Si quieres ayudar a cubrir los costos del hosting y la IA, puedes apoyar el proyecto en [Ko-fi](https://ko-fi.com/daletproyect).
+Dalet es gratis y lo va a seguir siendo: ninguna función queda bloqueada tras un pago. Si quieres ayudar a cubrir los costos del hosting y la IA, puedes apoyar el proyecto en [Ko-fi](https://ko-fi.com/daletproyect). La membresía de 3 USD/mes duplica tus topes diarios de charla e imágenes con ella y te da el rol de Supporter en su [servidor de soporte](https://discord.gg/J6UTSP8gz); el extra sale de una bolsa aparte, así que los topes gratis nunca bajan (`/supporter`).
 
 ---
 

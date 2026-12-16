@@ -621,6 +621,11 @@ class DaletNLPChat(commands.Cog):
         from services.ai_budget import AiScope, ai_budget
         budget_scope = AiScope(message.guild.id if message.guild else None, user_id, message.channel.id)
         budget_block = ai_budget.check(budget_scope)
+        if budget_block == "user":
+            # Spec-031: quizá es supporter de Ko-fi y aún no lo sabíamos (máx. 1 verificación cada pocas horas)
+            from services.supporters import supporters
+            if await supporters.maybe_recheck(self.bot, user_id):
+                budget_block = ai_budget.check(budget_scope)
         if budget_block:
             if is_direct_mention:
                 await self._send_budget_notice(message, budget_block)
