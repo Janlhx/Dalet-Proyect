@@ -49,3 +49,21 @@ def test_voice_edit_keeps_chart_inside_embed():
     asyncio.run(osu_card_voice._apply(msg, discord.Embed(), [], "buena esa.", "es"))
     edited = msg.edit.await_args.kwargs["embed"]
     assert edited.image.url == "attachment://pp_distribution.png"
+    # Discord solo enlaza attachment:// con un adjunto que viene en la edición
+    assert msg.edit.await_args.kwargs["attachments"] == msg.attachments
+
+
+def test_edit_kwargs_without_attachments_sends_only_embed():
+    from ui.embed_edit import edit_kwargs
+    e = discord.Embed()
+    assert edit_kwargs(SimpleNamespace(attachments=[]), e) == {"embed": e}
+
+
+def test_voice_edit_uses_sent_attachment_even_if_cdn_url_is_unknown():
+    """Aunque Discord devuelva una URL rara, se usa la imagen attachment:// que se envió."""
+    msg = _sent_message()
+    msg.embeds[0].set_image(url="https://media.discordapp.net/otra/cosa.png")
+    sent = discord.Embed()
+    sent.set_image(url="attachment://pp_distribution.png")
+    asyncio.run(osu_card_voice._apply(msg, sent, [], "buena esa.", "es"))
+    assert msg.edit.await_args.kwargs["embed"].image.url == "attachment://pp_distribution.png"

@@ -14,7 +14,7 @@ from handlers.modules.osu_achievements_view import add_unlocked_field
 from services.osu_achievements import get_achievement_service
 from services.osu_milestones import get_milestone_service
 from services.osu_voice import add_line_field, osu_voice
-from ui.embed_edit import reattach_embed_images
+from ui.embed_edit import edit_kwargs
 
 logger = logging.getLogger("dalet.handlers.osu_card_voice")
 
@@ -35,11 +35,18 @@ async def _apply(message, embed, codes: list, line: str | None, lang: str):
         return
     try:
         current = _editable_embed(message, embed)
+        # La imagen que mandamos (attachment://...) manda sobre la URL del CDN que devuelve Discord.
+        sent_image = getattr(getattr(embed, "image", None), "url", None) or ""
+        seen_image = getattr(getattr(current, "image", None), "url", None)
+        if current is not embed and str(sent_image).startswith("attachment://"):
+            current.set_image(url=sent_image)
+        logger.info(f"[card-edit] imagen vista={seen_image!r} enviada={sent_image!r} "
+                    f"adjuntos={[getattr(a, 'filename', '?') for a in getattr(message, 'attachments', []) or []]}")
         if codes:
             add_unlocked_field(current, codes, lang)
         if line:
             add_line_field(current, line)
-        await message.edit(embed=reattach_embed_images(message, current))
+        await message.edit(**edit_kwargs(message, current))
     except Exception as e:
         logger.debug(f"[Spec-032] no se pudo editar la tarjeta: {e}")
 
