@@ -18,6 +18,7 @@ Goal of the week: put best practices in place before Dalet grows to more servers
 | [Spec-025](Spec-025-dashboard-redesign.md) | Dashboard redesign: real health data, service history, server budgets | Extra, Sun 13 | 017, 020 |
 | [Spec-026](Spec-026-focus-cleanup.md) | Focus cleanup: her voice on join, lighter moderation, no reminders or /say, command telemetry | Extra, Sun 13 | 018, 019, 025 |
 | [Spec-028](Spec-028-image-vision.md) | She sees images: cheap DeepSeek vision only when addressed, with daily caps | Extra, Mon 14 | 017, 019, 026 |
+| [Spec-029](Spec-029-osu-in-her-voice.md) | osu! in her voice: a line on /recent and /top, milestones she remembers, one prefix command per action | Extra, Mon 14 | 016, 017, 019, 026 |
 
 
 ## How we work each spec

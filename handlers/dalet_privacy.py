@@ -92,6 +92,7 @@ class PrivacyCog(commands.Cog, name="Privacy"):
             f"{P} {t('privacy.row_persona', lang)}: **{yes if s['has_persona'] else no}**",
             f"{P} {t('privacy.row_insights', lang)}: **{s['insights']}**",
             f"{P} {t('privacy.row_osu', lang)}: **{yes if s['osu_linked'] else no}**",
+            f"{P} {t('privacy.row_osu_milestones', lang)}: **{s.get('osu_milestones', 0)}**",
             "",
             f"{DaletAtoms.GLYPH_SUB} {t('privacy.status_optout' if s['opted_out'] else 'privacy.status_optin', lang)}",
             f"{DaletAtoms.GLYPH_SUB} {t('privacy.how_to', lang)}",

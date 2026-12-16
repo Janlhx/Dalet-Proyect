@@ -231,6 +231,16 @@ class OsuRepository(BaseRepository):
         """
         return await self.execute(query, osu_username, pp, global_rank, country_rank, accuracy, user_id, mode)
 
+    async def get_cached_stats(self, user_id: int, mode: str = "osu") -> dict | None:
+        """Spec-029: pp y rank cacheados (del último /op) para detectar saltos de rank y marcas de pp."""
+        row = await self.fetch_one(
+            "SELECT PP, GlobalRank FROM OsuAccounts WHERE UserID = ? AND (PlayMode = ? OR PlayMode IS NULL)",
+            user_id, mode,
+        )
+        if not row:
+            return None
+        return {"pp": row[0], "global_rank": row[1]}
+
     async def get_ranking(self, mode: str = "osu", limit: int = 500) -> list[dict]:
         """Obtiene las cuentas vinculadas ordenadas por PP descendente para el ranking del servidor."""
         mode_clean = (mode or "osu").lower().strip()

@@ -104,6 +104,9 @@ DASHBOARD_SECRET=your_random_secret
 | `OSU_API_MAX_PER_MINUTE` / `OSU_API_BURST` | No | Global limiter for osu! API v2 requests | `60` / `20` |
 | `AI_DAILY_TOKENS_PER_SERVER` | No | Daily AI token budget per server (`0` = unlimited) | `2000000` |
 | `AI_DAILY_TOKENS_PER_USER` | No | Daily AI token budget per user, total across all servers (`0` = unlimited) | `250000` |
+| `AI_DAILY_OSU_LINES_PER_USER` | No | Spec-029: AI lines on /recent and /top cards per user per day (`0` = unlimited); after the cap she uses a free hand-written line | `15` |
+| `AI_DAILY_OSU_LINES_PER_SERVER` | No | Spec-029: AI lines on osu! cards per server per day (`0` = unlimited) | `120` |
+| `OSU_VOICE_ENABLED` | No | Spec-029: `0` turns off her line on osu! cards (no AI, no free lines) | `1` |
 | `AI_REPLIES_PER_CHANNEL_PER_MINUTE` | No | Max chat replies per channel per minute | `8` |
 | `AI_UNLIMITED_SERVERS` | No | Comma-separated server IDs exempt from AI budgets | — |
 | `ALERT_WEBHOOK_URL` | No | Discord webhook of a private channel that receives error alerts and the startup health summary | — |

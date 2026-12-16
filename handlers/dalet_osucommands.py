@@ -10,8 +10,32 @@ from ui.locales import t
 from services.osu_service import OsuService, OsuUserNotFoundError
 from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
 from handlers.dalet_osu_presenter import OsuPresenter
+from handlers.modules.osu_card_voice import finish_recent_card, finish_top_card
 
 logger = logging.getLogger("dalet.handlers.osu")
+
+# Spec-029: un comando por acción. Los atajos por modo (d.rsm, d.topt, d.opc...) son alias
+# del comando principal; el alias que escribiste decide el modo por defecto.
+RECENT_MODE_ALIASES = {
+    "rsm": "mania", "rsmania": "mania", "recentmania": "mania", "rm": "mania",
+    "rst": "taiko", "rstaiko": "taiko", "recenttaiko": "taiko", "rt": "taiko",
+    "rsc": "fruits", "rsctb": "fruits", "recentctb": "fruits", "rc": "fruits",
+}
+TOP_MODE_ALIASES = {
+    "topm": "mania", "topmania": "mania", "otopm": "mania",
+    "topt": "taiko", "toptaiko": "taiko", "otopt": "taiko",
+    "topc": "fruits", "topctb": "fruits", "otopc": "fruits",
+}
+PROFILE_MODE_ALIASES = {
+    "opm": "mania", "opmania": "mania", "mania": "mania",
+    "opt": "taiko", "optaiko": "taiko", "taiko": "taiko",
+    "opc": "fruits", "opctb": "fruits", "ctb": "fruits", "catch": "fruits",
+}
+
+
+def mode_from_alias(invoked_with: str | None, table: dict, default: str = "osu") -> str:
+    return table.get((invoked_with or "").lower(), default)
+
 
 # Modos de juego válidos
 VALID_MODES = {"osu", "taiko", "fruits", "mania"}
@@ -450,25 +474,10 @@ class OsuHandler(commands.Cog, name="osu!"):
             srv_label = OsuPresenter.server_title(server)
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} no pude obtener el perfil de '{username}' en {srv_label}.")
 
-    @commands.command(name="op", aliases=["osuProfile", "profile", "o"])
+    @commands.command(name="op", aliases=["osuProfile", "profile", "o", *PROFILE_MODE_ALIASES])
     async def osu_profile(self, ctx, *, args: str = None):
-        """Muestra el perfil completo de osu! de un jugador."""
-        await self._run_profile(ctx, args, default_mode="osu")
-
-    @commands.command(name="opm", aliases=["opmania", "mania"])
-    async def osu_profile_mania(self, ctx, *, args: str = None):
-        """Atajo directo de perfil para osu!mania (d.opm)."""
-        await self._run_profile(ctx, args, default_mode="mania")
-
-    @commands.command(name="opt", aliases=["optaiko", "taiko"])
-    async def osu_profile_taiko(self, ctx, *, args: str = None):
-        """Atajo directo de perfil para osu!taiko (d.opt)."""
-        await self._run_profile(ctx, args, default_mode="taiko")
-
-    @commands.command(name="opc", aliases=["opctb", "ctb", "catch"])
-    async def osu_profile_ctb(self, ctx, *, args: str = None):
-        """Atajo directo de perfil para osu!catch (d.opc)."""
-        await self._run_profile(ctx, args, default_mode="fruits")
+        """Muestra el perfil completo de osu! de un jugador (d.op mania, o los atajos d.opm/d.opt/d.opc)."""
+        await self._run_profile(ctx, args, default_mode=mode_from_alias(ctx.invoked_with, PROFILE_MODE_ALIASES))
 
     # ------------------------------------------------------------------
     # d.orecent / d.or / d.rs / d.rp — Jugadas recientes con filtros y atajos de modo
@@ -522,31 +531,23 @@ class OsuHandler(commands.Cog, name="osu!"):
                 filter_by=filter_by,
                 mods_filter=mods_filter,
             )
-            await ctx.send(embed=embed)
+            msg = await ctx.send(embed=embed)
+            # Spec-029: hitos + línea de Dalet (edita el mensaje ya enviado)
+            await finish_recent_card(
+                self.bot, msg, embed, discord_id=ctx.author.id,
+                server_id=ctx.guild.id if ctx.guild else None, queried_username=username, server=server,
+                mode=mode, play=target_list[0], user_data=user, lang=server_lang,
+            )
 
         except Exception as e:
             logger.error(f"Error en orecent ({server}): {e}")
             await ctx.send(f"{DaletAtoms.GLYPH_POINTER} error obteniendo jugada reciente de '{username}'.")
 
-    @commands.command(name="orecent", aliases=["or", "rs", "recent", "r"])
+    @commands.command(name="orecent", aliases=["or", "rs", "recent", "r", *RECENT_MODE_ALIASES])
     async def osu_recent(self, ctx, *, args: str = None):
         """Muestra tu última jugada de osu! (soporta filtros: best, pass, +mods, -modo, -aka/-rx/-gatari)."""
-        await self._run_recent(ctx, args, default_mode="osu", default_filter="last")
-
-    @commands.command(name="rsm", aliases=["rsmania", "recentmania", "rm"])
-    async def osu_recent_mania(self, ctx, *, args: str = None):
-        """Atajo directo de jugada reciente en osu!mania (d.rsm)."""
-        await self._run_recent(ctx, args, default_mode="mania", default_filter="last")
-
-    @commands.command(name="rst", aliases=["rstaiko", "recenttaiko", "rt"])
-    async def osu_recent_taiko(self, ctx, *, args: str = None):
-        """Atajo directo de jugada reciente en osu!taiko (d.rst)."""
-        await self._run_recent(ctx, args, default_mode="taiko", default_filter="last")
-
-    @commands.command(name="rsc", aliases=["rsctb", "recentctb", "rc"])
-    async def osu_recent_ctb(self, ctx, *, args: str = None):
-        """Atajo directo de jugada reciente en osu!catch (d.rsc)."""
-        await self._run_recent(ctx, args, default_mode="fruits", default_filter="last")
+        mode = mode_from_alias(ctx.invoked_with, RECENT_MODE_ALIASES)
+        await self._run_recent(ctx, args, default_mode=mode, default_filter="last")
 
     @commands.command(name="recentpass", aliases=["rp"])
     async def osu_recent_pass(self, ctx, *, args: str = None):
@@ -599,33 +600,25 @@ class OsuHandler(commands.Cog, name="osu!"):
             chart_file = OsuPresenter.generate_pp_chart(username, filtered_best, lang=server_lang)
             if chart_file:
                 embed.set_image(url="attachment://pp_distribution.png")
-                await ctx.send(embed=embed, file=chart_file)
+                msg = await ctx.send(embed=embed, file=chart_file)
             else:
-                await ctx.send(embed=embed)
+                msg = await ctx.send(embed=embed)
+            # Spec-029: hitos + línea de Dalet (edita el mensaje ya enviado)
+            await finish_top_card(
+                self.bot, msg, embed, discord_id=ctx.author.id,
+                server_id=ctx.guild.id if ctx.guild else None, queried_username=username, server=server,
+                mode=mode, scores=best, shown=filtered_best, user_data=user, lang=server_lang, sort_by=sort_by,
+            )
 
         except Exception as e:
             logger.error(f"Error en otop ({server}): {e}")
             await ctx.send(f"{DaletAtoms.GLYPH_POINTER} error obteniendo top plays de '{username}'.")
 
-    @commands.command(name="otop", aliases=["top", "osutop", "topplays"])
+    @commands.command(name="otop", aliases=["top", "osutop", "topplays", *TOP_MODE_ALIASES])
     async def osu_top(self, ctx, *, args: str = None):
         """Muestra tus mejores plays (soporta filtros: recent/rb/-r, acc/-a, +mods, -modo, -aka/-rx/-gatari)."""
-        await self._run_top(ctx, args, default_mode="osu", default_sort="pp")
-
-    @commands.command(name="topm", aliases=["topmania", "otopm"])
-    async def osu_top_mania(self, ctx, *, args: str = None):
-        """Atajo directo de top plays en osu!mania (d.topm)."""
-        await self._run_top(ctx, args, default_mode="mania", default_sort="pp")
-
-    @commands.command(name="topt", aliases=["toptaiko", "otopt"])
-    async def osu_top_taiko(self, ctx, *, args: str = None):
-        """Atajo directo de top plays en osu!taiko (d.topt)."""
-        await self._run_top(ctx, args, default_mode="taiko", default_sort="pp")
-
-    @commands.command(name="topc", aliases=["topctb", "otopc"])
-    async def osu_top_ctb(self, ctx, *, args: str = None):
-        """Atajo directo de top plays en osu!catch (d.topc)."""
-        await self._run_top(ctx, args, default_mode="fruits", default_sort="pp")
+        mode = mode_from_alias(ctx.invoked_with, TOP_MODE_ALIASES)
+        await self._run_top(ctx, args, default_mode=mode, default_sort="pp")
 
     @commands.command(name="recentbest", aliases=["rb"])
     async def osu_recent_best(self, ctx, *, args: str = None):

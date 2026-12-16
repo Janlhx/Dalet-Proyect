@@ -16,6 +16,8 @@ Spec-017: presupuesto diario de IA por servidor y por usuario + límite de respu
     AI_UNLIMITED_SERVERS       (IDs separados por coma, sin límites)
     AI_DAILY_IMAGES_PER_USER   (default 10, Spec-028: imágenes que Dalet lee por usuario al día)
     AI_DAILY_IMAGES_PER_SERVER (default 40, Spec-028: imágenes que Dalet lee por servidor al día)
+    AI_DAILY_OSU_LINES_PER_USER   (default 15, Spec-029: líneas de IA en tarjetas de osu! por usuario al día)
+    AI_DAILY_OSU_LINES_PER_SERVER (default 120, Spec-029: líneas de IA en tarjetas de osu! por servidor al día)
 - Cada respuesta del chat cuesta varios miles de tokens (persona + memoria + historial + análisis de
   memoria en segundo plano), así que los límites se miden pensando en ~5-8k tokens por mensaje.
 """
@@ -63,6 +65,8 @@ class AiBudget:
         self.channel_rpm = _env_int("AI_REPLIES_PER_CHANNEL_PER_MINUTE", 8)
         self.image_user_limit = _env_int("AI_DAILY_IMAGES_PER_USER", 10)
         self.image_server_limit = _env_int("AI_DAILY_IMAGES_PER_SERVER", 40)
+        self.osu_user_limit = _env_int("AI_DAILY_OSU_LINES_PER_USER", 15)
+        self.osu_server_limit = _env_int("AI_DAILY_OSU_LINES_PER_SERVER", 120)
         raw = os.getenv("AI_UNLIMITED_SERVERS") or ""
         self.unlimited_servers = {int(x) for x in raw.replace(" ", "").split(",") if x.isdigit()}
         self._day = self._today()
@@ -74,6 +78,9 @@ class AiBudget:
         # Spec-028: imágenes leídas hoy (se guardan en AiUsageDaily como Kind 'img_server' / 'img_user')
         self.server_images: dict[int, int] = defaultdict(int)
         self.user_images: dict[int, int] = defaultdict(int)
+        # Spec-029: líneas de IA en tarjetas de osu! (Kind 'osu_server' / 'osu_user' en AiUsageDaily)
+        self.server_osu_lines: dict[int, int] = defaultdict(int)
+        self.user_osu_lines: dict[int, int] = defaultdict(int)
         # Uso aún no guardado en la BD: (día, "server"|"user", id) -> [tokens, peticiones]
         self._pending: dict[tuple[str, str, int], list[int]] = {}
         self._channel_hits: dict[int, deque] = defaultdict(deque)
@@ -92,6 +99,8 @@ class AiBudget:
             self.user_requests.clear()
             self.server_images.clear()
             self.user_images.clear()
+            self.server_osu_lines.clear()
+            self.user_osu_lines.clear()
 
     @property
     def day(self) -> str:
@@ -163,6 +172,30 @@ class AiBudget:
             self.user_images[scope.user_id] += count
             self._add_pending(self._day, "img_user", scope.user_id, 0, count)
 
+    # -- Spec-029: líneas de osu! ------------------------------------------
+    def osu_line_allowed(self, scope: AiScope | None = None) -> bool:
+        """True si hoy aún se puede pedir una línea de IA para una tarjeta de osu!."""
+        scope = scope or get_ai_scope()
+        self._roll_day()
+        if scope.server_id and scope.server_id in self.unlimited_servers:
+            return True
+        if scope.user_id and self.osu_user_limit > 0 and self.user_osu_lines.get(scope.user_id, 0) >= self.osu_user_limit:
+            return False
+        if scope.server_id and self.osu_server_limit > 0 and self.server_osu_lines.get(scope.server_id, 0) >= self.osu_server_limit:
+            return False
+        return True
+
+    def record_osu_line(self, scope: AiScope | None = None) -> None:
+        """Cuenta una línea de IA de osu! (solo cuando el proveedor respondió de verdad)."""
+        scope = scope or get_ai_scope()
+        self._roll_day()
+        if scope.server_id:
+            self.server_osu_lines[scope.server_id] += 1
+            self._add_pending(self._day, "osu_server", scope.server_id, 0, 1)
+        if scope.user_id:
+            self.user_osu_lines[scope.user_id] += 1
+            self._add_pending(self._day, "osu_user", scope.user_id, 0, 1)
+
     # -- persistencia (la usa services/ai_budget_store.py) -------------------
     def _add_pending(self, day: str, kind: str, entity_id: int, tokens: int, requests: int) -> None:
         row = self._pending.setdefault((day, kind, int(entity_id)), [0, 0])
@@ -197,6 +230,10 @@ class AiBudget:
                 self.server_images[entity_id] += requests
             elif kind == "img_user":
                 self.user_images[entity_id] += requests
+            elif kind == "osu_server":
+                self.server_osu_lines[entity_id] += requests
+            elif kind == "osu_user":
+                self.user_osu_lines[entity_id] += requests
 
     def top_users(self, limit: int = 10) -> list[dict]:
         self._roll_day()

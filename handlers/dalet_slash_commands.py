@@ -18,6 +18,7 @@ from ui.locales import t
 from services.feedback_service import FeedbackService
 from services.osu_service import OsuService, OsuUserNotFoundError
 from handlers.dalet_osu_presenter import OsuPresenter
+from handlers.modules.osu_card_voice import finish_recent_card, finish_top_card
 from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
 from handlers.dalet_helpcommands_handlers import build_help_pages, HelpPaginator, build_donate_embed, build_donate_view
 
@@ -607,7 +608,13 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                 filter_by=filter,
                 mods_filter=mods,
             )
-            await interaction.followup.send(embed=embed)
+            msg = await interaction.followup.send(embed=embed, wait=True)
+            # Spec-029: hitos + línea de Dalet (edita el mensaje ya enviado)
+            await finish_recent_card(
+                self.bot, msg, embed, discord_id=interaction.user.id, server_id=interaction.guild_id,
+                queried_username=uname, server=server, mode=mode, play=target_list[0], user_data=user,
+                lang=server_lang,
+            )
 
         except Exception as e:
             logger.error(f"Error en /recent: {e}")
@@ -682,9 +689,15 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             chart_file = OsuPresenter.generate_pp_chart(user.get("username", uname), filtered_best, lang=server_lang)
             if chart_file:
                 embed.set_image(url="attachment://pp_distribution.png")
-                await interaction.followup.send(embed=embed, file=chart_file)
+                msg = await interaction.followup.send(embed=embed, file=chart_file, wait=True)
             else:
-                await interaction.followup.send(embed=embed)
+                msg = await interaction.followup.send(embed=embed, wait=True)
+            # Spec-029: hitos + línea de Dalet (edita el mensaje ya enviado)
+            await finish_top_card(
+                self.bot, msg, embed, discord_id=interaction.user.id, server_id=interaction.guild_id,
+                queried_username=uname, server=server, mode=mode, scores=best, shown=filtered_best,
+                user_data=user, lang=server_lang, sort_by=filter,
+            )
         except Exception as e:
             logger.error(f"Error en /top: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_POINTER} error obteniendo top plays.", ephemeral=True)

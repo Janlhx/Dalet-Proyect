@@ -132,10 +132,10 @@ Dalet es compatible tanto con comandos de barra diagonal (`/`) de Discord como c
 | Comando | Tipo | Descripción |
 | :--- | :--- | :--- |
 | `/skills [usuario] [modo] [mods] [server]` | Slash / `d.skills` | Desglose de habilidades 5D (Aim, Speed, Acc, Stamina, Reading) con veredicto consciente de nivel (`APEX`, `ALL-ROUNDER`, `SPECIALIST`) |
-| `/recent [usuario] [modo] [filtro] [mods] [server]` | Slash / `d.rs`, `d.rsm`, `d.rp`, `d.or` | Muestra tu jugada reciente con PP en fails, `if FC` y filtros (`last`, `best` 24h, `pass`, `+mods`, `-aka`, `-rx`, `-gatari`) |
-| `/top [usuario] [modo] [filtro] [mods] [server]` | Slash / `d.top`, `d.topm`, `d.rb` | Muestra tu Top 5 con `if FC`, ordenado por `pp`, `recent` (*Recent Best*), `acc`, `+mods` o servidor |
+| `/recent [usuario] [modo] [filtro] [mods] [server]` | Slash / `d.rs`, `d.rs mania`, `d.rp`, `d.or` | Muestra tu jugada reciente con PP en fails, `if FC`, un comentario de Dalet y filtros (`last`, `best` 24h, `pass`, `+mods`, `-aka`, `-rx`, `-gatari`) |
+| `/top [usuario] [modo] [filtro] [mods] [server]` | Slash / `d.top`, `d.top mania`, `d.rb` | Muestra tu Top 5 con `if FC` y la opinión de Dalet, ordenado por `pp`, `recent` (*Recent Best*), `acc`, `+mods` o servidor |
 | `/map [búsqueda] [mods] [modo]` | Slash / `d.m`, `d.map`, `d.bm` | Info técnica de beatmap (`SR`, `AR/OD/HP/CS`, `BPM`) y tabla PP `95/98/99/100%` (Reply, embeds, link o búsqueda) |
-| `/op [usuario] [modo] [server]` | Slash / `d.op`, `d.opm`, `d.opt`, `d.opc` | Muestra el perfil completo de osu!, rango, Peak Rank, precisión e historial de notas |
+| `/op [usuario] [modo] [server]` | Slash / `d.op`, `d.op mania` (los viejos `d.opm/opt/opc` siguen funcionando) | Muestra el perfil completo de osu!, rango, Peak Rank, precisión e historial de notas |
 | `/compare [usuario] [mapa] [mods] [server]` | Slash / `d.c`, `d.compare`, `d.mapcompare`, `d.compareplay` | Compara tus jugadas guardadas con mods o `+NM` en un mapa (lee Reply o embeds de Bathbot/owo/Dalet) |
 | `/usercompare <user1> [user2] [modo] [server]` | Slash / `d.usercompare`, `d.vs`, `d.uc` | Compara dos jugadores cara a cara con duelo de mapas en común y veredicto IA |
 | `/progress [usuario]` | Slash / `d.prog` | Muestra el gráfico histórico de progreso de PP y delta |

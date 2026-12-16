@@ -17,6 +17,7 @@ To provide core functionality, Dalet collects and processes minimal data:
 2. **osu! Account Data**:
    - When you link your account using /link, we store your public osu! username and User ID.
    - We query public statistics (PP, rank, accuracy, best scores) directly from the official public osu! API (Bancho).
+   - When you look up your own linked account, Dalet may save short osu! milestones (a new top play, a rank or pp mark, a fail close to the end) so she can mention them later. They are kept for at most 60 days, are not saved if you opted out or the server turned memory off, and `/privacy forget` deletes them.
 
 3. **Message Context (AI Interactions)**:
    - Dalet keeps a short local log of recent messages in servers where she is present (default 30 days, then deleted automatically) so she can follow the conversation, write `/resumir` summaries, and answer `/lore` searches. Messages that start with a bot command prefix are not logged.
