@@ -35,6 +35,13 @@ async def _apply(message, embed, codes: list, line: str | None, lang: str):
         return
     try:
         current = _editable_embed(message, embed)
+        # La imagen que mandamos (attachment://...) manda sobre la URL del CDN que devuelve Discord.
+        sent_image = getattr(getattr(embed, "image", None), "url", None) or ""
+        seen_image = getattr(getattr(current, "image", None), "url", None)
+        if current is not embed and str(sent_image).startswith("attachment://"):
+            current.set_image(url=sent_image)
+        logger.info(f"[card-edit] imagen vista={seen_image!r} enviada={sent_image!r} "
+                    f"adjuntos={[getattr(a, 'filename', '?') for a in getattr(message, 'attachments', []) or []]}")
         if codes:
             add_unlocked_field(current, codes, lang)
         if line:
