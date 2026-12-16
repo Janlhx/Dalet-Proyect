@@ -7,6 +7,7 @@ Lo que se calcula y por qué:
   desplazados hacia arriba a la izquierda. Sin esto, el cursor parecería "fuera" en los stacks.
 - Mods de dificultad: HR (OD/CS/AR ×1.4/×1.3, volteo vertical) y EZ (÷2).
 """
+import bisect
 import math
 from dataclasses import dataclass
 
@@ -36,6 +37,7 @@ class SliderData:
     velocity: float  # osu!px por ms
     tick_distance: float
     span_duration: float
+    cum: list | None = None  # distancias acumuladas del recorrido (se llena al primer uso)
 
 
 @dataclass
@@ -169,20 +171,29 @@ def path_length(path: list) -> float:
     return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(path, path[1:]))
 
 
-def point_at(path: list, progress: float) -> tuple[float, float]:
-    """Punto a `progress` (0..1) de la longitud del recorrido."""
+def _cumulative(path: list) -> list:
+    out, acc = [0.0], 0.0
+    for a, b in zip(path, path[1:]):
+        acc += math.hypot(b[0] - a[0], b[1] - a[1])
+        out.append(acc)
+    return out
+
+
+def point_at(path: list, progress: float, cum: list | None = None) -> tuple[float, float]:
+    """Punto a `progress` (0..1) de la longitud del recorrido. `cum`: distancias acumuladas (caché)."""
     if len(path) < 2:
         return path[0]
-    total = path_length(path)
-    target = max(0.0, min(1.0, progress)) * total
-    acc = 0.0
-    for a, b in zip(path, path[1:]):
-        d = math.hypot(b[0] - a[0], b[1] - a[1])
-        if acc + d >= target and d > 0:
-            u = (target - acc) / d
-            return (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)
-        acc += d
-    return path[-1]
+    cum = cum or _cumulative(path)
+    target = max(0.0, min(1.0, progress)) * cum[-1]
+    k = bisect.bisect_left(cum, target)
+    if k <= 0:
+        return path[0]
+    if k >= len(path):
+        return path[-1]
+    d = cum[k] - cum[k - 1]
+    u = (target - cum[k - 1]) / d if d > 0 else 0.0
+    a, b = path[k - 1], path[k]
+    return (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)
 
 
 LEGACY_LAST_TICK_OFFSET = -36.0
@@ -238,7 +249,9 @@ def ball_at(o: HitObject, t: float) -> tuple[float, float]:
     frac = prog - span
     if span % 2 == 1:
         frac = 1 - frac
-    return point_at(s.path, frac)
+    if s.cum is None:
+        s.cum = _cumulative(s.path)
+    return point_at(s.path, frac, s.cum)
 
 
 # -- parseo ------------------------------------------------------------------------------

@@ -281,3 +281,73 @@ callback: si quien toca no es quien abrió el comando, le responde en privado (`
 tras 120 s sin uso, discord.py llama a `on_timeout`, que deshabilita los controles y edita el mensaje
 para que se vean grises (si el mensaje ya no existe, el error se ignora). Tras un reinicio del bot los
 controles viejos tampoco responderían, por eso es mejor apagarlos que dejarlos "vivos" de mentira.
+
+## 9. Juez de stable: sliders, ticks y cómo juzga stable
+
+El juez mínimo de la fase 0 cuadraba en lazer (98% de las jugadas pasadas) pero en stable no acertaba ni una. La razón
+es que en stable **un slider no se juzga por la cabeza**, sino por cuánto del slider seguiste. Esto es lo que ahora
+simula `tools/replay_lab/judge_stable.py`.
+
+### 9.1 Partes de un slider
+
+- **Recorrido:** sale de los puntos del `.osu` según el tipo de curva: `L` (línea), `P` (arco de círculo que pasa por
+  3 puntos), `B` (Bézier; un punto repetido, el "ancla roja", corta la curva en tramos) y `C` (Catmull). Se recorta a
+  la longitud que dice el `.osu` (`beatmap.slider_path`).
+- **Velocidad:** `100 × SliderMultiplier × SV / duración_del_beat` en px por ms. El SV sale del punto de timing heredado
+  (`-100 / valor`, entre 0.1 y 10). Duración = repeticiones × longitud / velocidad.
+- **Ticks:** cada `100 × SliderMultiplier × SV / SliderTickRate` px, menos los que caen a menos de 10 ms del final del
+  tramo. En los tramos de vuelta van al revés.
+- **Repeticiones:** la flecha al final de cada tramo menos el último.
+- **Cola "legacy":** stable no mira el final exacto, sino **36 ms antes** (nunca antes de la mitad del slider). Por eso
+  soltar justo al final no rompe nada.
+
+Todo esto lo hace `beatmap.slider_events`, copiando `SliderEventGenerator` de lazer. Con los replays de lazer se puede
+comprobar: la cantidad de ticks generados coincide exacto con lo que lazer guarda en `maximum_statistics`.
+
+### 9.2 Seguir la bola
+
+En cada frame del replay (y en cada tick) se mira si estás **siguiendo**: alguna tecla apretada y el cursor cerca de la
+bola. "Cerca" cambia: para **empezar** a seguir tienes que estar dentro del círculo (1× el radio); una vez que sigues,
+vale todo el **follow circle** (2.4× el radio). Si sueltas o te sales, vuelves a necesitar 1×.
+
+### 9.3 La nota del slider en stable
+
+Se cuentan las partes tocadas: cabeza + ticks + repeticiones + cola.
+
+| Partes tocadas | Nota |
+| :--- | :--- |
+| todas | 300 |
+| al menos la mitad | 100 |
+| alguna | 50 |
+| ninguna | miss |
+
+La precisión de la cabeza **no importa** en stable (solo si la tocaste dentro de la ventana de 50). Es la gran diferencia
+con lazer, donde la cabeza tiene su propio 300/100/50.
+
+### 9.4 Combo y slider breaks
+
+Cabeza, ticks, repeticiones y cola suman 1 al combo cada uno. Fallar la cabeza, un tick o una repetición **rompe el
+combo** (eso es un *slider break*, aunque el slider termine en 100). Fallar la cola no lo rompe: solo no suma.
+
+### 9.5 Notelock
+
+En stable solo se puede tocar el **primer objeto sin juzgar**. Si tocas el siguiente mientras el anterior todavía está en
+su ventana de 50, el toque se ignora (el círculo "tiembla"). Probé también la regla de lazer ("vale si ya pasó el
+inicio del anterior"), y con los replays de stable la de stable cuadra mejor en misses.
+
+### 9.6 Resultados (58 replays de jan)
+
+| Motor | stable exactos | Diferencia media en stable | Combo stable igual | lazer pasadas exactas |
+| :--- | ---: | ---: | ---: | ---: |
+| Juez mínimo (antes) | 0 / 8 | 15.3 objetos | — | 43 / 44 |
+| Juez de stable (ahora) | 0 / 8 | 5.2 objetos | 4 / 8 | 43 / 44 (lazer sigue con el mínimo) |
+
+Ningún replay de stable cuadra exacto todavía, pero el error bajó de ~2% a ~0.7% de los objetos. Lo que falta está en
+`Dalet-replays/report.md`: frecuencia con la que stable mira el cursor, excepciones del notelock en stacks, vueltas de
+spinner y ScoreV2.
+
+**osu-replay-judge (Rust)** no se pudo medir: no publica binarios y compilarlo pide instalar Rust (1–1.5 GB) en un disco
+con 0.58 GB libres. El lab ya lo soporta: `REPLAY_JUDGE_BIN=<binario>` y se suma a la tabla.
+
+**Conclusión para el coach:** los 300/100/50 ya vienen en la cabecera del replay; el simulador sirve para decir *dónde*
+pasó cada fallo y con qué timing. Para eso el juez de Python alcanza y corre en Render sin binarios.

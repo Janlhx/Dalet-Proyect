@@ -31,6 +31,7 @@ class JudgeResult:
     notelocks: int = 0
     objects: int = 0
     timed_heads: bool = False
+    max_combo: int | None = None
 
     @property
     def ur(self) -> float | None:
