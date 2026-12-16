@@ -24,6 +24,18 @@ class HitObject:
     end_y: float
     stack: int = 0
     new_combo: bool = False
+    slider: "SliderData | None" = None
+
+
+@dataclass
+class SliderData:
+    """Lo que hace falta para simular un slider como en stable (Spec-032, juez de stable)."""
+    path: list  # puntos del recorrido ya recortado a `length` (coordenadas del .osu)
+    length: float
+    slides: int
+    velocity: float  # osu!px por ms
+    tick_distance: float
+    span_duration: float
 
 
 @dataclass
@@ -153,6 +165,82 @@ def slider_path(curve_type: str, points: list, length: float) -> list:
     return out
 
 
+def path_length(path: list) -> float:
+    return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(path, path[1:]))
+
+
+def point_at(path: list, progress: float) -> tuple[float, float]:
+    """Punto a `progress` (0..1) de la longitud del recorrido."""
+    if len(path) < 2:
+        return path[0]
+    total = path_length(path)
+    target = max(0.0, min(1.0, progress)) * total
+    acc = 0.0
+    for a, b in zip(path, path[1:]):
+        d = math.hypot(b[0] - a[0], b[1] - a[1])
+        if acc + d >= target and d > 0:
+            u = (target - acc) / d
+            return (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)
+        acc += d
+    return path[-1]
+
+
+LEGACY_LAST_TICK_OFFSET = -36.0
+
+
+def slider_events(o: HitObject) -> list[tuple[float, str, float]]:
+    """(tiempo, tipo, progreso en el recorrido) de ticks, repeticiones y la cola "legacy".
+
+    Igual que `SliderEventGenerator` de lazer: ticks cada `tick_distance` salvo los que caen a menos de
+    10 ms del final del tramo; en los tramos de vuelta los ticks van al revés. La cola de stable se
+    juzga 36 ms antes del final (pero nunca antes de la mitad del slider).
+    """
+    s = o.slider
+    if s is None:
+        return []
+    out = []
+    length = min(100000.0, s.length)
+    tick_d = max(0.0, min(length, s.tick_distance))
+    min_from_end = s.velocity * 10
+    for span in range(s.slides):
+        start = o.time + span * s.span_duration
+        rev = span % 2 == 1
+        ticks = []
+        if tick_d > 0 and length > 0:
+            d = tick_d
+            while d <= length:
+                if d >= length - min_from_end:
+                    break
+                prog = d / length
+                tp = 1 - prog if rev else prog
+                ticks.append((start + tp * s.span_duration, "tick", prog))
+                d += tick_d
+        if rev:
+            ticks.reverse()
+        out += ticks
+        if span < s.slides - 1:
+            out.append((start + s.span_duration, "repeat", 0.0 if rev else 1.0))
+    total = s.slides * s.span_duration
+    final_start = o.time + (s.slides - 1) * s.span_duration
+    tail_t = max(o.time + total / 2, final_start + s.span_duration + LEGACY_LAST_TICK_OFFSET)
+    out.append((tail_t, "tail", 1.0 if s.slides % 2 == 1 else 0.0))
+    return out
+
+
+def ball_at(o: HitObject, t: float) -> tuple[float, float]:
+    """Posición de la bola del slider en el tiempo t (coordenadas del .osu, sin mods ni stack)."""
+    s = o.slider
+    if s is None or s.span_duration <= 0:
+        return (o.x, o.y)
+    prog = (t - o.time) / s.span_duration
+    prog = max(0.0, min(float(s.slides), prog))
+    span = min(int(prog), s.slides - 1)
+    frac = prog - span
+    if span % 2 == 1:
+        frac = 1 - frac
+    return point_at(s.path, frac)
+
+
 # -- parseo ------------------------------------------------------------------------------
 def parse(text: str) -> Beatmap:
     first = text.lstrip("﻿").splitlines()[0] if text else ""
@@ -168,13 +256,17 @@ def parse(text: str) -> Beatmap:
         hp=float(diff.get("HPDrainRate", 5)), stack_leniency=float(general.get("StackLeniency", 0.7)), objects=[],
     )
     slider_mult = float(diff.get("SliderMultiplier", 1.4))
+    tick_rate = float(diff.get("SliderTickRate", 1))
     timing = []  # (time, beat_length, uninherited)
     for line in sec.get("TimingPoints", []):
         p = line.split(",")
         if len(p) < 2:
             continue
         uninherited = len(p) < 7 or p[6].strip() == "1"
-        timing.append((float(p[0]), float(p[1]), uninherited))
+        beat_len = float(p[1])
+        if uninherited:
+            beat_len = min(60000.0, max(6.0, beat_len))
+        timing.append((float(p[0]), beat_len, uninherited))
     timing.sort(key=lambda x: x[0])
 
     def timing_at(t):
@@ -201,11 +293,17 @@ def parse(text: str) -> Beatmap:
             slides = max(1, int(p[6]))
             length = float(p[7])
             path = slider_path(ctype, pts, length)
+            if length <= 0 and path:  # sin longitud en el .osu: la del recorrido
+                length = path_length(path)
             beat, sv = timing_at(t)
-            velocity = 100.0 * slider_mult * sv / beat if beat > 0 else 1.0
+            scoring = 100.0 * slider_mult * sv
+            velocity = scoring / beat if beat > 0 else 1.0
             duration = slides * length / velocity if velocity > 0 else 0.0
+            tick_mult = 1.0 / sv if version < 8 else 1.0
+            tick_distance = scoring / tick_rate * tick_mult if tick_rate > 0 else 0.0
             ex, ey = (path[-1] if slides % 2 == 1 else (x, y)) if path else (x, y)
-            bm.objects.append(HitObject("slider", x, y, t, t + duration, ex, ey, new_combo=nc))
+            data = SliderData(path or [(x, y)], length, slides, velocity, tick_distance, duration / slides)
+            bm.objects.append(HitObject("slider", x, y, t, t + duration, ex, ey, new_combo=nc, slider=data))
         elif typ & 8:
             end = float(p[5]) if len(p) > 5 and p[5].strip().lstrip("-").isdigit() else t
             bm.objects.append(HitObject("spinner", 256, 192, t, end, 256, 192, new_combo=nc))
