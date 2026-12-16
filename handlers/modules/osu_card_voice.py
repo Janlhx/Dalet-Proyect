@@ -1,13 +1,17 @@
 """Spec-029: lo que pasa DESPUÉS de enviar una tarjeta de /recent o /top (slash y prefijo).
 
 1. Se guardan los hitos de osu! (solo si la cuenta es tuya y la privacidad lo permite).
-2. Se pide la línea de Dalet (frase gratis o de IA barata) y se edita el mensaje para agregarla.
+2. Spec-032: se revisan los logros con los mismos datos; si hay uno nuevo, la tarjeta gana una línea
+   "Logro: <nombre>".
+3. Se pide la línea de Dalet (frase gratis o de IA barata) y se edita el mensaje UNA vez con todo.
 
 La tarjeta ya se envió antes de llamar a esto, así que nunca se vuelve más lenta.
 Cualquier error aquí se ignora: la tarjeta ya está en el canal.
 """
 import logging
 
+from handlers.modules.osu_achievements_view import add_unlocked_field
+from services.osu_achievements import get_achievement_service
 from services.osu_milestones import get_milestone_service
 from services.osu_voice import add_line_field, osu_voice
 
@@ -22,6 +26,21 @@ def _editable_embed(message, fallback):
     except Exception:
         pass
     return fallback
+
+
+async def _apply(message, embed, codes: list, line: str | None, lang: str):
+    """Edita el mensaje una sola vez: primero la línea del logro, después la de Dalet."""
+    if not codes and not line:
+        return
+    try:
+        current = _editable_embed(message, embed)
+        if codes:
+            add_unlocked_field(current, codes, lang)
+        if line:
+            add_line_field(current, line)
+        await message.edit(embed=current)
+    except Exception as e:
+        logger.debug(f"[Spec-032] no se pudo editar la tarjeta: {e}")
 
 
 async def finish_recent_card(
@@ -39,16 +58,23 @@ async def finish_recent_card(
         )
     except Exception as e:
         logger.debug(f"[Spec-029] hitos de /recent fallaron: {e}")
+    codes = []
+    try:
+        codes = await get_achievement_service().observe_play(
+            getattr(bot, "osu_repo", None), discord_id, server_id, queried_username, server, mode, play, user_data,
+        )
+    except Exception as e:
+        logger.debug(f"[Spec-032] logros de /recent fallaron: {e}")
+    line = None
     try:
         total_pp = float(((user_data or {}).get("statistics") or {}).get("pp") or 0.0) or None
         line = await osu_voice.line_for_recent(
             getattr(bot, "nlp_service", None), play, mode, lang,
             (user_data or {}).get("username") or queried_username, osu_user_id=osu_user_id, total_pp=total_pp,
         )
-        if line:
-            await message.edit(embed=add_line_field(_editable_embed(message, embed), line))
     except Exception as e:
         logger.debug(f"[Spec-029] línea de /recent falló: {e}")
+    await _apply(message, embed, codes, line, lang)
 
 
 async def finish_top_card(
@@ -68,12 +94,36 @@ async def finish_top_card(
         )
     except Exception as e:
         logger.debug(f"[Spec-029] hitos de /top fallaron: {e}")
+    codes = []
+    try:
+        codes = await get_achievement_service().observe_top(
+            getattr(bot, "osu_repo", None), discord_id, server_id, queried_username, server, mode, scores, user_data,
+        )
+    except Exception as e:
+        logger.debug(f"[Spec-032] logros de /top fallaron: {e}")
+    line = None
     try:
         line = await osu_voice.line_for_top(
             getattr(bot, "nlp_service", None), shown, mode, lang,
             (user_data or {}).get("username") or queried_username, osu_user_id=osu_user_id, sort_by=sort_by,
         )
-        if line:
-            await message.edit(embed=add_line_field(_editable_embed(message, embed), line))
     except Exception as e:
         logger.debug(f"[Spec-029] línea de /top falló: {e}")
+    await _apply(message, embed, codes, line, lang)
+
+
+async def finish_profile_card(
+    bot, message, embed, *, discord_id: int, server_id, queried_username: str, server: str, mode: str,
+    user_data: dict, lang: str,
+):
+    """Spec-032: /op solo revisa logros de perfil (pp total y rank global). Sin línea de Dalet."""
+    if message is None:
+        return
+    codes = []
+    try:
+        codes = await get_achievement_service().observe_stats(
+            getattr(bot, "osu_repo", None), discord_id, server_id, queried_username, server, mode, user_data,
+        )
+    except Exception as e:
+        logger.debug(f"[Spec-032] logros de /op fallaron: {e}")
+    await _apply(message, embed, codes, None, lang)

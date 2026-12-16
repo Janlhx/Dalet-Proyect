@@ -65,6 +65,7 @@ Evalúa los mejores 50 a 100 puntajes de un jugador mediante heurísticas estad�
 - **`/compare` (`d.c` / `d.compare` / `d.mapcompare` / `d.compareplay`)**: Compara tus mejores jugadas guardadas en un mapa (con mods o `+NM`), detectando automáticamente el mapa desde un Reply o embeds recientes de **Bathbot**, **owo** o **Dalet** con enriquecimiento `rosu-pp` (`if FC`).
 - **`/usercompare` (`d.usercompare` / `d.vs` / `d.uc`)**: Duelo cara a cara 1v1 entre dos jugadores con estadísticas comparadas, **duelo de mapas en común en el Top** y veredicto con IA.
 - **`/progress` (`d.prog`)**: Gráfico histórico de progreso de PP a lo largo del tiempo con diseño tipográfico y sin emojis.
+- **`/achievements` (`d.achievements` / `d.logros` / `d.ach`)**: Colección permanente de logros de osu! verificados solo con datos oficiales de la API (marcas de pp y rank, primeros FC de 5/6/7★ con estrellas con mods, jugadas de 100/200/300pp, la racha de fails "Casi" y ocultos que se ven como `???`), con fecha, rareza entre los jugadores vinculados y una revisión retroactiva única de tus top plays. Los logros nuevos aparecen como una línea en `/recent`, `/top` y `/op`.
 - **`/firsts` (`d.op1s`)**: Vitrina de récords #1 globales del jugador con enlaces a los mapas, precisión, mods y soporte para mapas Loved.
 - **`/rank` (`d.rank`)**: Ranking del servidor filtrable por modo con sincronización en tiempo real.
 - **`/link` & `/unlink`**: Vinculación y desvinculación de cuenta con snapshots iniciales automáticos.
@@ -139,6 +140,7 @@ Dalet es compatible tanto con comandos de barra diagonal (`/`) de Discord como c
 | `/compare [usuario] [mapa] [mods] [server]` | Slash / `d.c`, `d.compare`, `d.mapcompare`, `d.compareplay` | Compara tus jugadas guardadas con mods o `+NM` en un mapa (lee Reply o embeds de Bathbot/owo/Dalet) |
 | `/usercompare <user1> [user2] [modo] [server]` | Slash / `d.usercompare`, `d.vs`, `d.uc` | Compara dos jugadores cara a cara con duelo de mapas en común y veredicto IA |
 | `/progress [usuario]` | Slash / `d.prog` | Muestra el gráfico histórico de progreso de PP y delta |
+| `/achievements [usuario] [modo]` | Slash / `d.achievements`, `d.logros`, `d.ach` | Muestra los logros de osu! que Dalet ha juntado para un jugador |
 | `/firsts [usuario] [modo] [server]` | Slash / `d.op1s` | Muestra los récords #1 globales del jugador |
 | `/rank [modo]` | Slash / `d.rank` | Muestra el ranking osu! del servidor filtrable por modo |
 | `/link <usuario> [server]` | Slash / `d.link` | Vincula tu cuenta de Discord por servidor (`-bancho`, `-aka`, `-rx`, `-gatari`) |

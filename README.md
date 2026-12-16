@@ -65,6 +65,7 @@ Evaluates a player's top 50/100 plays through mathematical heuristics with PP an
 - **`/compare` (`d.c` / `d.compare` / `d.mapcompare` / `d.compareplay`)**: Compares your (or another player's) saved scores on a beatmap (with mods or `+NM`), detecting beatmaps directly from a Reply or recent channel embeds by **Bathbot**, **owo**, or **Dalet** (with `rosu-pp` Fail / `if FC` enrichment).
 - **`/usercompare` (`d.usercompare` / `d.vs` / `d.uc`)**: Direct head-to-head comparison between two players displaying PP differentials, stat leads, **shared top map duels**, and Dalet's AI duel verdict.
 - **`/progress` (`d.prog`)**: Historical PP progress chart tracking growth over time with clean typographic styling and zero emojis.
+- **`/achievements` (`d.achievements` / `d.logros` / `d.ach`)**: A permanent collection of osu! achievements verified with official API data only (pp and rank marks, first 5/6/7★ FCs with mod-adjusted stars, 100/200/300pp plays, the "Almost" fail streak, and hidden ones shown as `???`), with unlock dates, rarity among linked players, and a one-time backfill from your top plays. New unlocks show up as one line on `/recent`, `/top` and `/op`.
 - **`/firsts` (`d.op1s`)**: Global #1 scores showcase displaying ranks, accuracy, mods, and beatmap links (with graceful Loved map support).
 - **`/rank` (`d.rank`)**: Server leaderboard with live PP/accuracy sync and mode filtering.
 - **`/link` & `/unlink`**: Link or unlink your osu! account with automatic initial snapshots.
@@ -171,6 +172,7 @@ Dalet supports both native Discord Slash Commands (`/`) and the traditional `d.`
 | `/compare [user] [beatmap] [mods] [server]` | Slash / `d.c`, `d.compare`, `d.mapcompare`, `d.compareplay` | Compares your saved mod/NM scores on a beatmap (detects Reply or Bathbot/owo/Dalet embeds in chat) |
 | `/usercompare <user1> [user2] [mode] [server]` | Slash / `d.usercompare`, `d.vs`, `d.uc` | Compares two players head-to-head with shared top map duels and AI verdict |
 | `/progress [user]` | Slash / `d.prog` | Displays historical PP progress chart and delta |
+| `/achievements [user] [mode]` | Slash / `d.achievements`, `d.logros`, `d.ach` | Shows the osu! achievements Dalet has collected for a player |
 | `/firsts [user] [mode] [server]` | Slash / `d.op1s` | Displays global #1 scores for a player |
 | `/rank [mode]` | Slash / `d.rank` | Displays the server osu! leaderboard filterable by mode |
 | `/link <username> [server]` | Slash / `d.link` | Links your Discord account to your osu! profile per server (`-bancho`, `-aka`, `-rx`, `-gatari`) |

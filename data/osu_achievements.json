@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "categories": ["progress", "plays", "coach", "dalet"],
+  "achievements": [
+    {"code": "pp_1k",  "category": "progress", "source": "api", "hidden": false, "rule": {"type": "total_pp", "min": 1000}},
+    {"code": "pp_2k",  "category": "progress", "source": "api", "hidden": false, "rule": {"type": "total_pp", "min": 2000}},
+    {"code": "pp_5k",  "category": "progress", "source": "api", "hidden": false, "rule": {"type": "total_pp", "min": 5000}},
+    {"code": "pp_10k", "category": "progress", "source": "api", "hidden": false, "rule": {"type": "total_pp", "min": 10000}},
+    {"code": "rank_100k", "category": "progress", "source": "api", "hidden": false, "rule": {"type": "global_rank", "max": 99999}},
+    {"code": "rank_10k",  "category": "progress", "source": "api", "hidden": false, "rule": {"type": "global_rank", "max": 9999}},
+    {"code": "rank_1k",   "category": "progress", "source": "api", "hidden": false, "rule": {"type": "global_rank", "max": 999}},
+
+    {"code": "fc_5star", "category": "plays", "source": "api", "hidden": false, "rule": {"type": "fc_stars", "min_stars": 5.0}},
+    {"code": "fc_6star", "category": "plays", "source": "api", "hidden": false, "rule": {"type": "fc_stars", "min_stars": 6.0}},
+    {"code": "fc_7star", "category": "plays", "source": "api", "hidden": false, "rule": {"type": "fc_stars", "min_stars": 7.0}},
+    {"code": "top_100pp", "category": "plays", "source": "api", "hidden": false, "rule": {"type": "play_pp", "min": 100}},
+    {"code": "top_200pp", "category": "plays", "source": "api", "hidden": false, "rule": {"type": "play_pp", "min": 200}},
+    {"code": "top_300pp", "category": "plays", "source": "api", "hidden": false, "rule": {"type": "play_pp", "min": 300}},
+    {"code": "almost", "category": "plays", "source": "api", "hidden": false, "rule": {"type": "near_fail_count", "count": 5, "min_completion": 95.0, "min_stars": 4.0}},
+
+    {"code": "coach_first",     "category": "coach", "source": "replay", "hidden": false, "rule": {"type": "coach_first"}},
+    {"code": "coach_metronome", "category": "coach", "source": "replay", "hidden": false, "rule": {"type": "coach_ur_below", "max_ur": 100, "min_stars": 4.0, "min_hits": 300}},
+    {"code": "coach_ur_record", "category": "coach", "source": "replay", "hidden": false, "rule": {"type": "coach_ur_record", "band_stars": 0.75, "min_previous": 3, "min_hits": 300}},
+    {"code": "coach_no_bias",   "category": "coach", "source": "replay", "hidden": false, "rule": {"type": "coach_no_bias", "max_abs_ci_ms": 2.0, "min_hits": 300}},
+    {"code": "coach_two_fingers", "category": "coach", "source": "replay", "hidden": false, "rule": {"type": "coach_alternation", "min_ratio": 0.9, "min_stream_notes": 100}},
+    {"code": "coach_corrected", "category": "coach", "source": "replay", "hidden": false, "rule": {"type": "coach_aim_over_halved", "window": 5}},
+
+    {"code": "wysi",      "category": "dalet", "source": "api", "hidden": true, "rule": {"type": "combo_exact", "value": 727}},
+    {"code": "last_note", "category": "dalet", "source": "api", "hidden": true, "rule": {"type": "fail_completion", "min_completion": 99.0, "min_stars": 3.0}},
+    {"code": "collector", "category": "dalet", "source": "api", "hidden": true, "rule": {"type": "unlocked_count", "min": 10}}
+  ]
+}
