@@ -92,6 +92,56 @@ async def pause_for_ip_block(bot, exception, source: str = "unknown", origin: st
 # Permisos del canal (no-op en DMs)
 # ---------------------------------------------------------------------------
 
+# Canales donde Discord respondió 403 (50013, Missing Permissions) al escribir: no se vuelve a
+# intentar durante NO_SEND_BACKOFF_S aunque la caché de permisos diga que sí (overrides recién
+# cambiados, timeout del bot, hilo bloqueado...). Cada 403 cuenta como petición inválida.
+NO_SEND_BACKOFF_S = 600.0
+MISSING_PERMISSIONS = 50013
+_no_send_until: dict[int, float] = {}
+
+
+def mark_no_send(channel_id, seconds: float = NO_SEND_BACKOFF_S, now: float | None = None) -> None:
+    if channel_id is None:
+        return
+    now = time.time() if now is None else now
+    if len(_no_send_until) > 5000:
+        for cid in [c for c, until in _no_send_until.items() if until <= now]:
+            del _no_send_until[cid]
+    _no_send_until[int(channel_id)] = now + seconds
+
+
+def is_send_blocked(channel_id, now: float | None = None) -> bool:
+    if channel_id is None:
+        return False
+    until = _no_send_until.get(int(channel_id))
+    if until is None:
+        return False
+    if (time.time() if now is None else now) >= until:
+        _no_send_until.pop(int(channel_id), None)
+        return False
+    return True
+
+
+def handle_send_forbidden(exception, channel, source: str = "send") -> bool:
+    """Si la excepción es un 403 de Discord, lo registra como WARNING con el canal y devuelve True.
+
+    Con el código 50013 (Missing Permissions) el canal queda sin envíos durante 10 min.
+    """
+    if getattr(exception, "status", None) != 403:
+        return False
+    channel_id = getattr(channel, "id", None)
+    code = getattr(exception, "code", None)
+    if code == MISSING_PERMISSIONS:
+        mark_no_send(channel_id)
+        logger.warning(
+            f"403 sin permisos (50013) en {source}, canal {channel_id}: "
+            f"no se escribe ahí durante {int(NO_SEND_BACKOFF_S // 60)} min."
+        )
+    else:
+        logger.warning(f"403 de Discord (código {code}) en {source}, canal {channel_id}: {exception}")
+    return True
+
+
 def _perms(message):
     guild = getattr(message, "guild", None)
     if guild is None:
@@ -106,10 +156,15 @@ def _perms(message):
 
 
 def can_send(message) -> bool:
+    if is_send_blocked(getattr(getattr(message, "channel", None), "id", None)):
+        return False
     perms = _perms(message)
     if perms is None:
         return True
     if isinstance(message.channel, discord.Thread):
+        # Un hilo bloqueado solo admite mensajes de quien puede gestionar hilos
+        if getattr(message.channel, "locked", False) and not getattr(perms, "manage_threads", False):
+            return False
         return bool(getattr(perms, "send_messages_in_threads", False))
     return bool(getattr(perms, "send_messages", False))
 

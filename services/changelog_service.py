@@ -20,6 +20,7 @@ class ChangelogService:
     REPO_URL = "https://github.com/Janlhx/Dalet-Proyect"
 
     _FALLBACK_COMMITS = [
+        ("noperm403", "fix(chat): after Discord refuses a message for missing permissions she stops writing in that channel for 10 minutes, never retries the same message another way, and also respects locked threads", "▪"),
         ("lazermods", "fix(nlp): asking her about a recent or top osu! play no longer fails when the score uses lazer mods; rate changes show up as DT(1.2x)", "▪"),
         ("noticespam", "fix(chat): budget, cooldown and repeat notices are sent once instead of on every message; after that she reacts at most once every 5 minutes and otherwise stays quiet, with a few in-character variants in English and Spanish", "▪"),
         ("sendguard", "fix(chat): replies over 2000 characters are split instead of failing, every module stays quiet during a Discord IP block, she checks channel permissions before writing, and Discord API requests are counted per route on the dashboard", "▪"),

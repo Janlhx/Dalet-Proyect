@@ -20,7 +20,7 @@ from services.persona.tone import RecentReplies, is_too_similar, pick_non_repeat
 from services.persona import addressing
 from services.nlp.vision import collect_image_urls, max_images_per_message
 from services.discord_guard import (
-    can_react, can_reply_with_reference, can_send, is_paused, pause_for_ip_block,
+    can_react, can_reply_with_reference, can_send, handle_send_forbidden, is_paused, pause_for_ip_block,
 )
 from services.message_split import split_message
 from services.notice_throttle import NoticeThrottle, NOTICE_REACTION, SEND, REACT
@@ -211,6 +211,8 @@ class DaletNLPChat(commands.Cog):
         except discord.HTTPException as e:
             if e.status == 429:
                 await self._handle_429(e, f"notice_{kind}")
+            elif decision == SEND and handle_send_forbidden(e, message.channel, f"notice_{kind}"):
+                pass
             else:
                 logger.debug(f"No se pudo mandar el aviso '{kind}': {e}")
         except Exception as e:
@@ -356,9 +358,10 @@ class DaletNLPChat(commands.Cog):
             try:
                 await message.channel.send("estoy on")
             except discord.HTTPException as e:
-                logger.error(f"Error respondiendo 'dalet on': {e}")
                 if e.status == 429:
                     await self._handle_429(e, "dalet_on")
+                elif not handle_send_forbidden(e, message.channel, "dalet_on"):
+                    logger.error(f"Error respondiendo 'dalet on': {e}")
             return
 
         # Ignorar comandos del bot y prefijos comunes de otros bots
@@ -768,6 +771,8 @@ class DaletNLPChat(commands.Cog):
                     if e.status == 429:
                         await self._handle_429(e, "typing")
                         return
+                    if handle_send_forbidden(e, message.channel, "typing"):
+                        allowed_send = False
                     try:
                         raw_reply = await _ask_llm()
                     except Exception as e:
@@ -820,7 +825,8 @@ class DaletNLPChat(commands.Cog):
                     logger.debug(f"Error aplicando reacción '{reaction_emoji}': {e}")
 
             # 2. Enviar respuesta de texto si hay contenido verbal (usando Reply nativo sin @ping)
-            if reply and not allowed_send:
+            # Se vuelve a mirar: los permisos pueden cambiar mientras el LLM responde (o hubo un 403 reciente)
+            if reply and not (allowed_send and can_send(message)):
                 logger.info(f"Sin permiso para escribir en el canal {message.channel.id}; respuesta descartada.")
                 reply = ""
             if reply and self._paused():
@@ -872,7 +878,7 @@ class DaletNLPChat(commands.Cog):
                 except discord.HTTPException as e:
                     if e.status == 429:
                         await self._handle_429(e, "send_message")
-                    else:
+                    elif not handle_send_forbidden(e, message.channel, "send_message"):
                         logger.error(f"Error HTTP enviando mensaje: {e}")
 
             if not is_direct_mention:
@@ -913,13 +919,14 @@ class DaletNLPChat(commands.Cog):
             try:
                 await message.reply(first, mention_author=False, allowed_mentions=mentions)
             except discord.HTTPException as e_rep:
-                if e_rep.status == 429:
+                # 429 o 403: reenviar con channel.send solo sumaría otra petición rechazada
+                if e_rep.status in (429, 403):
                     raise
                 await message.channel.send(first, allowed_mentions=mentions)
         else:
             await message.channel.send(first, allowed_mentions=mentions)
         for chunk in rest:
-            if self._paused():
+            if self._paused() or not can_send(message):
                 return
             await message.channel.send(chunk, allowed_mentions=mentions)
 
