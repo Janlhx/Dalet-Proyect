@@ -3,6 +3,9 @@
 - `OsuAchievements`: un logro desbloqueado por fila, permanente. Clave (UserID, Mode, Code): no se
   puede desbloquear dos veces. `UnlockedAt` = fecha del puntaje; `Evidence` = JSON con el porqué.
 - `OsuAchievementState`: contadores y banderas por usuario/modo (contador de 'Casi', retroactivo hecho).
+- `DaletUsageStats`: logros "Con Dalet". Por usuario y clave ('any', 'chat', 'cmd:<comando>') guarda
+  días distintos, racha actual, mejor racha y último día UTC. Vive en Turso porque CommandUsage es
+  SQLite local y se borra en cada deploy de Render. Los logros de uso se guardan con Mode = 'dalet'.
 
 Solo `CREATE TABLE IF NOT EXISTS`: no se migra ninguna tabla existente.
 """
@@ -15,7 +18,8 @@ logger = logging.getLogger("dalet.repository.osu_achievements")
 
 _COLUMNS = "UserID, Mode, Code, Value, Evidence, Source, ServerID, UnlockedAt"
 _KEYS = ("user_id", "mode", "code", "value", "evidence", "source", "server_id", "unlocked_at")
-SOURCES = ("api", "replay", "retro")
+SOURCES = ("api", "replay", "retro", "usage")
+USAGE_MODE = "dalet"  # pseudo-modo de los logros "Con Dalet" (no dependen del modo de juego)
 
 
 def _row_to_dict(row) -> dict:
@@ -47,6 +51,12 @@ class OsuAchievementRepository(BaseRepository):
             "CREATE TABLE IF NOT EXISTS OsuAchievementState ("
             "UserID INTEGER NOT NULL, Mode TEXT NOT NULL, StateKey TEXT NOT NULL, StateValue TEXT, "
             "UpdatedAt TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (UserID, Mode, StateKey))"
+        )
+        await self.execute(
+            "CREATE TABLE IF NOT EXISTS DaletUsageStats ("
+            "UserID INTEGER NOT NULL, Key TEXT NOT NULL, Days INTEGER NOT NULL DEFAULT 0, "
+            "Streak INTEGER NOT NULL DEFAULT 0, BestStreak INTEGER NOT NULL DEFAULT 0, LastDay TEXT, FirstAt TEXT, "
+            "PRIMARY KEY (UserID, Key))"
         )
         self._schema_ready = True
         return True
@@ -132,9 +142,62 @@ class OsuAchievementRepository(BaseRepository):
             int(user_id), mode, key, str(value)[:2000],
         )
 
+    # -- "Con Dalet": DaletUsageStats -------------------------------------------------
+    async def get_usage(self, user_id: int, key: str) -> dict | None:
+        if not await self.ensure_schema():
+            return None
+        rows = await self.fetch_all(
+            "SELECT Days, Streak, BestStreak, LastDay, FirstAt FROM DaletUsageStats WHERE UserID = ? AND Key = ?",
+            int(user_id), key,
+        )
+        if not rows:
+            return None
+        r = rows[0]
+        return {"days": int(r[0] or 0), "streak": int(r[1] or 0), "best": int(r[2] or 0),
+                "last_day": r[3], "first_at": r[4]}
+
+    async def set_usage(self, user_id: int, key: str, row: dict) -> None:
+        if not await self.ensure_schema():
+            return
+        await self.execute(
+            "INSERT OR REPLACE INTO DaletUsageStats (UserID, Key, Days, Streak, BestStreak, LastDay, FirstAt) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            int(user_id), key, int(row["days"]), int(row["streak"]), int(row["best"]), row["last_day"], row["first_at"],
+        )
+
+    async def count_usage_keys(self, user_id: int, prefix: str) -> int:
+        if not await self.ensure_schema():
+            return 0
+        rows = await self.fetch_all(
+            "SELECT COUNT(*) FROM DaletUsageStats WHERE UserID = ? AND Key LIKE ?", int(user_id), f"{prefix}%"
+        )
+        return int(rows[0][0]) if rows else 0
+
+    async def usage_users(self) -> int:
+        """Personas con algún uso registrado (denominador de la rareza de "Con Dalet")."""
+        if not await self.ensure_schema():
+            return 0
+        rows = await self.fetch_all("SELECT COUNT(*) FROM DaletUsageStats WHERE Key = 'any'")
+        return int(rows[0][0]) if rows else 0
+
+    async def has_bancho_link(self, user_id: int) -> bool:
+        rows = await self.fetch_all("SELECT 1 FROM OsuAccounts WHERE UserID = ? LIMIT 1", int(user_id))
+        return bool(rows)
+
+    async def has_chat_history(self, user_id: int) -> bool:
+        """¿Ya habló con ella antes? (tiene perfil L2/L3 o átomos L1 guardados en Turso)."""
+        for q in ("SELECT 1 FROM UserPersonas WHERE UserID = ? LIMIT 1", "SELECT 1 FROM UserMemories WHERE UserID = ? LIMIT 1"):
+            try:
+                if await self.fetch_all(q, int(user_id)):
+                    return True
+            except Exception:
+                continue
+        return False
+
     async def delete_user(self, user_id: int) -> None:
         await self.execute("DELETE FROM OsuAchievements WHERE UserID = ?", int(user_id))
         await self.execute("DELETE FROM OsuAchievementState WHERE UserID = ?", int(user_id))
+        await self.execute("DELETE FROM DaletUsageStats WHERE UserID = ?", int(user_id))
 
 
 osu_achievements = OsuAchievementRepository()

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "categories": ["progress", "plays", "coach", "dalet"],
+  "categories": ["progress", "plays", "coach", "dalet_use", "dalet"],
   "achievements": [
     {"code": "pp_1k",  "category": "progress", "source": "api", "hidden": false, "rule": {"type": "total_pp", "min": 1000}},
     {"code": "pp_2k",  "category": "progress", "source": "api", "hidden": false, "rule": {"type": "total_pp", "min": 2000}},
@@ -24,6 +24,20 @@
     {"code": "coach_no_bias",   "category": "coach", "source": "replay", "hidden": false, "rule": {"type": "coach_no_bias", "max_abs_ci_ms": 2.0, "min_hits": 300}},
     {"code": "coach_two_fingers", "category": "coach", "source": "replay", "hidden": false, "rule": {"type": "coach_alternation", "min_ratio": 0.9, "min_stream_notes": 100}},
     {"code": "coach_corrected", "category": "coach", "source": "replay", "hidden": false, "rule": {"type": "coach_aim_over_halved", "window": 5}},
+
+    {"code": "use_recent",       "category": "dalet_use", "source": "usage", "hidden": false, "rule": {"type": "usage_first", "key": "cmd:recent"}},
+    {"code": "use_top",          "category": "dalet_use", "source": "usage", "hidden": false, "rule": {"type": "usage_first", "key": "cmd:top"}},
+    {"code": "use_op",           "category": "dalet_use", "source": "usage", "hidden": false, "rule": {"type": "usage_first", "key": "cmd:op"}},
+    {"code": "use_usercompare",  "category": "dalet_use", "source": "usage", "hidden": false, "rule": {"type": "usage_first", "key": "cmd:usercompare"}},
+    {"code": "use_skills",       "category": "dalet_use", "source": "usage", "hidden": false, "rule": {"type": "usage_first", "key": "cmd:skills"}},
+    {"code": "linked",           "category": "dalet_use", "source": "usage", "hidden": false, "rule": {"type": "linked"}},
+    {"code": "first_chat",       "category": "dalet_use", "source": "usage", "hidden": false, "rule": {"type": "usage_first", "key": "chat"}},
+    {"code": "explorer",         "category": "dalet_use", "source": "usage", "hidden": false, "rule": {"type": "usage_distinct", "prefix": "cmd:", "min": 5}},
+    {"code": "regular",          "category": "dalet_use", "source": "usage", "hidden": false, "rule": {"type": "usage_days", "key": "any", "min": 7}},
+    {"code": "streak_progress",  "category": "dalet_use", "source": "usage", "hidden": false, "rule": {"type": "usage_streak", "key": "cmd:progress", "min": 5}},
+    {"code": "streak_recent",    "category": "dalet_use", "source": "usage", "hidden": false, "rule": {"type": "usage_streak", "key": "cmd:recent", "min": 7}},
+    {"code": "streak_chat",      "category": "dalet_use", "source": "usage", "hidden": false, "rule": {"type": "usage_streak", "key": "chat", "min": 3}},
+    {"code": "veteran",          "category": "dalet_use", "source": "usage", "hidden": false, "rule": {"type": "usage_days", "key": "any", "min": 30}},
 
     {"code": "wysi",      "category": "dalet", "source": "api", "hidden": true, "rule": {"type": "combo_exact", "value": 727}},
     {"code": "last_note", "category": "dalet", "source": "api", "hidden": true, "rule": {"type": "fail_completion", "min_completion": 99.0, "min_stars": 3.0}},

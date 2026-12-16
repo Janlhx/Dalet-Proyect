@@ -317,6 +317,8 @@ def format_value(code: str, value, catalog: dict | None = None) -> str:
             return f"{float(value):.2f}★"
         if t in ("near_fail_count", "fail_completion"):
             return f"{float(value):.1f}%" if t == "fail_completion" else f"{int(value)}"
+        if t in ("usage_days", "usage_streak", "usage_distinct"):
+            return f"{int(value)}"
         return f"{value}"
     except (TypeError, ValueError):
         return ""
@@ -325,6 +327,8 @@ def format_value(code: str, value, catalog: dict | None = None) -> str:
 # -- con BD -------------------------------------------------------------------
 class OsuAchievementService:
     def __init__(self, repo=None, milestone_repo=None, catalog: dict | None = None):
+        self._custom_repo = repo is not None
+        self._usage = None
         if repo is None:
             from database.repositories.osu_achievement_repository import osu_achievements
             repo = osu_achievements
@@ -339,6 +343,17 @@ class OsuAchievementService:
             from database.repositories.osu_milestone_repository import osu_milestones
             self._milestone_repo = osu_milestones
         return self._milestone_repo
+
+    @property
+    def usage(self):
+        """Logros "Con Dalet" (comparten tabla; con un repo inyectado, usan ese mismo repo)."""
+        if self._usage is None:
+            from services.dalet_usage import DaletUsageService, get_usage_service
+            self._usage = (
+                DaletUsageService(repo=self.repo, milestone_repo=self._milestone_repo, catalog=self.catalog)
+                if self._custom_repo else get_usage_service()
+            )
+        return self._usage
 
     @staticmethod
     async def _allowed(user_id: int, server_id) -> bool:
@@ -486,18 +501,27 @@ class OsuAchievementService:
         self._rarity[mode] = out
         return out
 
-    async def summary(self, user_id: int, mode: str) -> dict:
-        """Lo que necesita la tarjeta de /achievements."""
-        rows = await self.repo.list_for_user(user_id, mode)
-        unlocked = {r["code"]: r for r in rows}
-        visible = active_achievements(self.catalog)
+    async def summary(self, user_id: int, mode: str | None, include_osu: bool = True) -> dict:
+        """Lo que necesita la tarjeta de /achievements: los de osu! del modo + los de "Con Dalet".
+
+        `include_osu=False` (sin cuenta vinculada): solo la categoría "Con Dalet".
+        """
+        from services.dalet_usage import usage_achievements
+        usage = self.usage
+        rows = await self.repo.list_for_user(user_id, mode) if include_osu else []
+        usage_rows = await usage.rows(user_id)
+        all_rows = rows + usage_rows
+        unlocked = {r["code"]: r for r in all_rows}
+        visible = (active_achievements(self.catalog) if include_osu else []) + usage_achievements(self.catalog)
+        rarity = dict(await self.rarity(mode)) if include_osu else {}
+        rarity.update(await usage.rarity())
         return {
             "unlocked": unlocked,
             "visible": visible,
             "total": len(visible),
             "count": sum(1 for a in visible if a["code"] in unlocked),
-            "latest": max(rows, key=lambda r: r["unlocked_at"]) if rows else None,
-            "rarity": await self.rarity(mode),
+            "latest": max(all_rows, key=lambda r: r["unlocked_at"]) if all_rows else None,
+            "rarity": rarity,
         }
 
 
