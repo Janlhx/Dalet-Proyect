@@ -1,5 +1,8 @@
 """Proveedor Groq (Spec-020: extraído de nlp_service.py sin cambios de lógica)."""
 from services.nlp._base import *  # noqa: F401,F403
+from services.nlp.groq_limits import CHAT_SHARE, estimate_tokens, groq_request_budget, keep_tail
+
+_MIN_COMPLETION_TOKENS = 600
 
 
 class GroqMixin:
@@ -44,6 +47,26 @@ class GroqMixin:
         user_msg = self._format_user_prompt_with_context(trigger, context, username, image_description, **kwargs)
         max_tokens = kwargs.get("max_tokens") or kwargs.get("max_tokens_override") or 1500
 
+        # Plan gratis de Groq: prompt + max_tokens no puede pasar el TPM (GROQ_TPM_LIMIT) o devuelve 413.
+        budget = groq_request_budget(CHAT_SHARE)
+        prompt_tokens = estimate_tokens(groq_system, user_msg)
+        if prompt_tokens + max_tokens > budget:
+            # 1) Menos tokens de respuesta (sin bajar de un mínimo razonable)
+            max_tokens = max(min(max_tokens, _MIN_COMPLETION_TOKENS), min(max_tokens, budget - prompt_tokens))
+            overflow = prompt_tokens + max_tokens - budget
+            # 2) Recortar el historial del canal quedándose con lo más reciente
+            if overflow > 0 and context:
+                context = keep_tail(context, estimate_tokens(context) - overflow - 16)
+                user_msg = self._format_user_prompt_with_context(trigger, context, username, image_description, **kwargs)
+                prompt_tokens = estimate_tokens(groq_system, user_msg)
+            if prompt_tokens + max_tokens > budget:
+                logger.info(
+                    f"Groq omitido: petición estimada en {prompt_tokens + max_tokens} tokens "
+                    f"(presupuesto {budget}); se pasa al siguiente proveedor."
+                )
+                return None
+            logger.info(f"Groq: petición recortada a ~{prompt_tokens + max_tokens} tokens (presupuesto {budget}).")
+
         for model_name in groq_models_to_try:
             t0 = time.time()
             data = {
@@ -63,6 +86,14 @@ class GroqMixin:
                 if response.status_code == 429:
                     logger.warning(f"Groq 429 Rate Limit en {model_name}. Circuit Breaker abierto por 60s.")
                     self._groq_cooldown_until = time.time() + 60
+                    self.telemetry["groq"]["errors"] += 1
+                    return None
+
+                if response.status_code == 413:
+                    # Petición demasiado grande para el TPM: mandar lo mismo a otro modelo no sirve
+                    logger.warning(
+                        f"Groq 413 (petición demasiado grande) en {model_name}; se pasa al siguiente proveedor."
+                    )
                     self.telemetry["groq"]["errors"] += 1
                     return None
 
