@@ -94,11 +94,29 @@ def _tier(a: dict) -> float | None:
     return None
 
 
+# Peso de dificultad por categoría, antes del orden del catálogo: usar Dalet ("Con Dalet") nunca le gana a
+# un logro de osu!, y los secretos van arriba. Categorías desconocidas cuentan como osu!.
+CATEGORY_WEIGHT = {"dalet_use": 0, "progress": 1, "plays": 1, "coach": 1, "dalet": 2}
+
+
+def category_weight(a: dict) -> int:
+    return CATEGORY_WEIGHT.get(a.get("category"), 1)
+
+
+def without_usage(achievements: list[dict]) -> list[dict]:
+    """Quita los de "Con Dalet" si hay alguno de otra categoría; si solo hay de uso, los deja."""
+    other = [a for a in achievements if a.get("category") != "dalet_use"]
+    return other or list(achievements)
+
+
 def pick_hardest(achievements: list[dict], catalog: dict | None = None) -> dict | None:
-    """El más difícil de una lista: en la misma cadena gana el escalón más alto; entre cadenas, el que va
-    más tarde en el catálogo (orden estable)."""
+    """El más difícil de una lista: primero la categoría con más peso (los de "Con Dalet" solo si no hay
+    otra cosa); en la misma cadena gana el escalón más alto; entre cadenas, el que va más tarde en el
+    catálogo (orden estable)."""
     if not achievements:
         return None
+    top = max(category_weight(a) for a in achievements)
+    achievements = [a for a in achievements if category_weight(a) == top]
     order = {a["code"]: i for i, a in enumerate((catalog or load_catalog())["achievements"])}
     keep = [
         a for a in achievements
