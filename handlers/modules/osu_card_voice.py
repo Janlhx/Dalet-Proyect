@@ -14,7 +14,7 @@ from handlers.modules.osu_achievements_view import add_unlocked_field
 from services.osu_achievements import get_achievement_service
 from services.osu_milestones import get_milestone_service
 from services.osu_voice import add_line_field, osu_voice
-from ui.embed_edit import reattach_embed_images
+from ui.embed_edit import edit_kwargs
 
 logger = logging.getLogger("dalet.handlers.osu_card_voice")
 
@@ -39,7 +39,7 @@ async def _apply(message, embed, codes: list, line: str | None, lang: str):
             add_unlocked_field(current, codes, lang)
         if line:
             add_line_field(current, line)
-        await message.edit(embed=reattach_embed_images(message, current))
+        await message.edit(**edit_kwargs(message, current))
     except Exception as e:
         logger.debug(f"[Spec-032] no se pudo editar la tarjeta: {e}")
 

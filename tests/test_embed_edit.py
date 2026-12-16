@@ -49,3 +49,11 @@ def test_voice_edit_keeps_chart_inside_embed():
     asyncio.run(osu_card_voice._apply(msg, discord.Embed(), [], "buena esa.", "es"))
     edited = msg.edit.await_args.kwargs["embed"]
     assert edited.image.url == "attachment://pp_distribution.png"
+    # Discord solo enlaza attachment:// con un adjunto que viene en la edición
+    assert msg.edit.await_args.kwargs["attachments"] == msg.attachments
+
+
+def test_edit_kwargs_without_attachments_sends_only_embed():
+    from ui.embed_edit import edit_kwargs
+    e = discord.Embed()
+    assert edit_kwargs(SimpleNamespace(attachments=[]), e) == {"embed": e}

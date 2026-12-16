@@ -50,3 +50,17 @@ def reattach_embed_images(message, embed):
     except Exception:
         pass
     return embed
+
+
+def edit_kwargs(message, embed) -> dict:
+    """Argumentos para `message.edit` que conservan la gráfica dentro del embed.
+
+    Además de volver a apuntar la imagen a `attachment://`, se mandan los adjuntos actuales en
+    `attachments=`: sin esa lista Discord no vuelve a enlazar el `attachment://` con el archivo que
+    ya existe y lo deja suelto encima del embed.
+    """
+    kwargs = {"embed": reattach_embed_images(message, embed)}
+    attachments = list(getattr(message, "attachments", None) or [])
+    if attachments:
+        kwargs["attachments"] = attachments
+    return kwargs
