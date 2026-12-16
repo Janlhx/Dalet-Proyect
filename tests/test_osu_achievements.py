@@ -336,6 +336,78 @@ def test_summary_page_counts_order_and_rarest():
     assert "???" in secrets and oa.name("wysi", "en") not in secrets
 
 
+def _rarest_summary(unlocked_codes, rarity, population=None):
+    from services.dalet_usage import usage_achievements
+
+    cat = oa.load_catalog()
+    visible = oa.active_achievements(cat) + usage_achievements(cat)
+    unlocked = {c: {"code": c, "value": 1, "unlocked_at": f"2025-01-0{i + 1} 00:00:00"}
+                for i, c in enumerate(unlocked_codes)}
+    out = {"unlocked": unlocked, "visible": visible, "total": len(visible), "count": len(unlocked),
+           "latest": unlocked[unlocked_codes[-1]], "rarity": rarity}
+    if population is not None:
+        out["rarity_population"] = population
+    return out
+
+
+def test_pick_hardest_tiers_and_catalog_order():
+    by = oa.by_code()
+    # misma cadena: gana el escalón más alto, sin importar el orden de entrada
+    assert oa.pick_hardest([by["pp_5k"], by["pp_1k"], by["pp_2k"]])["code"] == "pp_5k"
+    assert oa.pick_hardest([by["rank_1k"], by["rank_100k"]])["code"] == "rank_1k"
+    assert oa.pick_hardest([by["streak_chat"], by["regular"], by["veteran"]])["code"] == "veteran"
+    # cadenas distintas: el que va más tarde en el catálogo
+    assert oa.pick_hardest([by["fc_7star"], by["pp_1k"]])["code"] == "fc_7star"
+    assert oa.pick_hardest([]) is None
+
+
+def test_rarest_tie_break_prefers_harder_tier():
+    from handlers.modules.osu_achievements_view import build_achievement_pages
+
+    # Todos al 100%: antes salía "1,000 total pp"; ahora gana el escalón más alto de la cadena.
+    summary = _rarest_summary(["pp_1k", "pp_5k", "pp_2k"], {"pp_1k": 100.0, "pp_2k": 100.0, "pp_5k": 100.0},
+                              {"api": 25, "usage": 25})
+    text = _page_text(build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True), "summary")
+    assert "Rarest you have: **5,000 total pp** · 100% of linked players" in text
+    # cadenas distintas empatadas: top 10,000 (le gana a top 100,000 en su cadena) va después de los pp
+    summary = _rarest_summary(["pp_5k", "rank_100k", "rank_10k"],
+                              {"pp_5k": 50.0, "rank_100k": 50.0, "rank_10k": 50.0}, {"api": 25})
+    text = _page_text(build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True), "summary")
+    assert f"Rarest you have: **{oa.name('rank_10k', 'en')}**" in text
+    # un % más bajo sigue mandando aunque sea un escalón menor
+    summary = _rarest_summary(["pp_1k", "pp_5k"], {"pp_1k": 4.0, "pp_5k": 20.0}, {"api": 25})
+    text = _page_text(build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True), "summary")
+    assert "Rarest you have: **1,000 total pp** · 4% of linked players" in text
+
+
+def test_rarest_minimum_population_hides_percentages(monkeypatch):
+    from handlers.modules.osu_achievements_view import build_achievement_pages
+
+    monkeypatch.setattr(oa, "ACH_RARITY_MIN_POPULATION", 10)
+    summary = _rarest_summary(["pp_1k", "pp_5k"], {"pp_1k": 100.0, "pp_5k": 100.0}, {"api": 3, "usage": 3})
+    for lang, label in (("en", "Hardest you have"), ("es", "El más difícil que tienes")):
+        pages = build_achievement_pages("jan", "osu!", summary, lang, viewer_is_owner=True)
+        text = _page_text(pages, "summary")
+        assert f"{label}: **{oa.name('pp_5k', lang)}**" in text
+        assert "100%" not in text and "100%" not in _page_text(pages, "progress")
+    # osu! sin base suficiente pero "Con Dalet" sí: el % de uso se ve y es el que cuenta como el más raro
+    summary = _rarest_summary(["pp_5k", "use_recent"], {"pp_5k": 100.0, "use_recent": 40.0}, {"api": 3, "usage": 50})
+    pages = build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True)
+    assert "Rarest you have: **" in _page_text(pages, "summary") and "40% of Dalet users" in _page_text(pages, "summary")
+    assert "% of linked players" not in _page_text(pages, "progress")
+    # el umbral es configurable
+    monkeypatch.setattr(oa, "ACH_RARITY_MIN_POPULATION", 3)
+    pages = build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True)
+    assert "100% of linked players" in _page_text(pages, "progress")
+
+
+def test_summary_reports_rarity_population(svc):
+    for uid in (1, 2, 3, 4):
+        svc._db.conn.execute("INSERT INTO OsuAccounts (UserID, OsuUsername) VALUES (?, 'x')", (uid,))
+    run(svc.repo.unlock(1, "osu", "pp_1k", 1000, {}, "api", 5, "2025-01-01 00:00:00"))
+    assert run(svc.summary(1, "osu"))["rarity_population"]["api"] == 4
+
+
 def test_category_args():
     from handlers.modules.osu_achievements_view import achievement_args, parse_category
 
