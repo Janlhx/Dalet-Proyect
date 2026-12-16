@@ -133,8 +133,15 @@ class PrivacyService(BaseRepository):
             milestones = await osu_milestones.count_for_user(uid)
         except Exception:
             pass
+        achievements = 0
+        try:
+            from database.repositories.osu_achievement_repository import osu_achievements
+            achievements = await osu_achievements.count_for_user(uid)
+        except Exception:
+            pass
         return {
             "osu_milestones": milestones,
+            "osu_achievements": achievements,
             "messages": _count(msgs),
             "memories": _count(mems),
             "has_persona": persona is not None,
@@ -159,6 +166,13 @@ class PrivacyService(BaseRepository):
             from database.repositories.osu_milestone_repository import osu_milestones
             if await osu_milestones.ensure_schema():
                 await osu_milestones.delete_user(uid)
+        except Exception:
+            pass
+        # Spec-032: logros de osu! y su estado (contador de 'Casi', retroactivo hecho)
+        try:
+            from database.repositories.osu_achievement_repository import osu_achievements
+            if await osu_achievements.ensure_schema():
+                await osu_achievements.delete_user(uid)
         except Exception:
             pass
         # Spec-017: contadores diarios de IA del usuario (la tabla se crea si aún no existe)

@@ -20,6 +20,7 @@ class ChangelogService:
     REPO_URL = "https://github.com/Janlhx/Dalet-Proyect"
 
     _FALLBACK_COMMITS = [
+        ("spec-032", "feat(osu): /achievements (d.logros, d.ach) collects your osu! achievements from official data only (pp and rank marks, first FCs by stars with mods, big plays, the 'Almost' fail streak and a few secrets), checks your past top plays once, shows rarity among linked players, and /progress shows your latest three (Spec-032)", "✦"),
         ("spec-029", "feat(osu): she comments your /recent and /top in one short line (AI only for notable plays, cheap and capped, free lines otherwise), remembers your osu! milestones to bring them up later in chat, and d.rsm/d.topt/d.opc become aliases of d.rs/d.top/d.op (Spec-029)", "✦"),
         ("embedfix", "fix(changelog): /changelog no longer fails with Discord's 1024-character field limit; long sections are split across fields and every embed is kept under 6000 characters", "▪"),
         ("ipblock", "fix(chat): Discord 429s are treated as a temporary IP block; she pauses replies and 'dalet on' respects the pause instead of hammering the API", "▪"),

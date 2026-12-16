@@ -10,7 +10,10 @@ from ui.locales import t
 from services.osu_service import OsuService, OsuUserNotFoundError
 from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
 from handlers.dalet_osu_presenter import OsuPresenter
-from handlers.modules.osu_card_voice import finish_recent_card, finish_top_card
+from handlers.modules.osu_achievements_view import (
+    achievements_response, add_teaser_field, clean_mode as clean_achievement_mode, teaser_rows,
+)
+from handlers.modules.osu_card_voice import finish_profile_card, finish_recent_card, finish_top_card
 
 logger = logging.getLogger("dalet.handlers.osu")
 
@@ -466,8 +469,14 @@ class OsuHandler(commands.Cog, name="osu!"):
                 user = await self.osu.get_user(username, mode, server=server)
 
             embed = OsuPresenter.build_profile_card(user, mode, lang=server_lang)
-            await ctx.send(embed=embed)
+            msg = await ctx.send(embed=embed)
             await self._maybe_snapshot(ctx.author.id, username, user, mode=mode, server=server)
+            # Spec-032: logros de perfil (pp total, rank) si es tu cuenta vinculada
+            await finish_profile_card(
+                self.bot, msg, embed, discord_id=ctx.author.id,
+                server_id=ctx.guild.id if ctx.guild else None, queried_username=username, server=server,
+                mode=mode, user_data=user, lang=server_lang,
+            )
 
         except Exception as e:
             logger.error(f"Error en op para {username} ({server}): {e}")
@@ -890,6 +899,9 @@ class OsuHandler(commands.Cog, name="osu!"):
                 inline=False
             )
 
+            # Spec-032: adelanto de los 3 últimos logros
+            add_teaser_field(embed, await teaser_rows(member.id, mode_clean), server_lang)
+
             if chart_file:
                 embed.set_image(url="attachment://progress.png")
                 await ctx.send(embed=embed, file=chart_file)
@@ -899,6 +911,30 @@ class OsuHandler(commands.Cog, name="osu!"):
         except Exception as e:
             logger.error(f"Error en progress: {e}")
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} error generando el gráfico de progreso.")
+
+    # ------------------------------------------------------------------
+    # d.achievements — Spec-032: logros de osu! (gemelo de /achievements)
+    # ------------------------------------------------------------------
+
+    @commands.command(name="achievements", aliases=["logros", "ach"])
+    async def osu_achievements(self, ctx, member: discord.Member = None, mode: str = "osu"):
+        """Muestra los logros de osu! que Dalet ha juntado (d.ach @alguien mania)."""
+        member = member or ctx.author
+        server_lang = await self._resolve_lang(ctx)
+        mode_clean = clean_achievement_mode(mode)
+        try:
+            async with ctx.typing():
+                embed, text = await achievements_response(
+                    self.bot, target_id=member.id, target_name=member.display_name, caller_id=ctx.author.id,
+                    server_id=ctx.guild.id if ctx.guild else None, mode=mode_clean, lang=server_lang,
+                    mode_title=OsuPresenter.mode_title(mode_clean),
+                )
+            if text:
+                return await ctx.send(text)
+            await ctx.send(embed=embed)
+        except Exception as e:
+            logger.error(f"Error en d.achievements: {e}", exc_info=e)
+            await ctx.send(f"{DaletAtoms.GLYPH_CROSS} {t('errors.generic', server_lang)}")
 
     # ------------------------------------------------------------------
     # d.op1s — #1s del usuario

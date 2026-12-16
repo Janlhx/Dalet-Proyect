@@ -16,7 +16,7 @@ from database.repositories.base_repository import BaseRepository
 
 logger = logging.getLogger("dalet.repository.osu_milestones")
 
-KINDS = ("top_play", "pp_record", "rank_jump", "pp_mark", "near_miss")
+KINDS = ("top_play", "pp_record", "rank_jump", "pp_mark", "near_miss", "achievement")  # achievement: Spec-032
 MAX_PER_USER = 30
 KEEP_DAYS = 60
 

@@ -18,7 +18,10 @@ from ui.locales import t
 from services.feedback_service import FeedbackService
 from services.osu_service import OsuService, OsuUserNotFoundError
 from handlers.dalet_osu_presenter import OsuPresenter
-from handlers.modules.osu_card_voice import finish_recent_card, finish_top_card
+from handlers.modules.osu_achievements_view import (
+    achievements_response, add_teaser_field, clean_mode as clean_achievement_mode, teaser_rows,
+)
+from handlers.modules.osu_card_voice import finish_profile_card, finish_recent_card, finish_top_card
 from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
 from handlers.dalet_helpcommands_handlers import build_help_pages, HelpPaginator, build_donate_embed, build_donate_view
 
@@ -287,8 +290,14 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             server_lang = await self._resolve_lang(interaction)
             user = await self.bot.osu_service.get_user(uname, mode, server=server)
             embed = OsuPresenter.build_profile_card(user, mode, lang=server_lang)
-            await interaction.followup.send(embed=embed)
+            msg = await interaction.followup.send(embed=embed, wait=True)
             await self._sync_slash_snapshot(interaction.user.id, uname, user, mode=mode, server=server)
+            # Spec-032: logros de perfil (pp total, rank) si es tu cuenta vinculada
+            await finish_profile_card(
+                self.bot, msg, embed, discord_id=interaction.user.id,
+                server_id=interaction.guild_id, queried_username=uname, server=server,
+                mode=mode, user_data=user, lang=server_lang,
+            )
         except Exception as e:
             logger.error(f"Error en /op: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} error obteniendo el perfil.", ephemeral=True)
@@ -431,6 +440,9 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                 inline=False
             )
 
+            # Spec-032: adelanto de los 3 últimos logros
+            add_teaser_field(embed, await teaser_rows(target_member.id, mode_clean), server_lang)
+
             if chart_file:
                 embed.set_image(url="attachment://progress.png")
                 await interaction.followup.send(embed=embed, file=chart_file)
@@ -439,6 +451,38 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         except Exception as e:
             logger.error(f"Error en /progress: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} error generando el gráfico de progreso.", ephemeral=True)
+
+    @app_commands.command(name="achievements", description="Shows the osu! achievements Dalet has collected for you.")
+    @app_commands.describe(
+        user="Server member to view (default: yourself)",
+        mode="Game mode (default: osu)",
+    )
+    @app_commands.choices(
+        mode=[
+            app_commands.Choice(name="osu!standard", value="osu"),
+            app_commands.Choice(name="osu!taiko",    value="taiko"),
+            app_commands.Choice(name="osu!catch",    value="fruits"),
+            app_commands.Choice(name="osu!mania",    value="mania"),
+        ],
+    )
+    async def slash_achievements(self, interaction: discord.Interaction, user: discord.Member = None, mode: str = "osu"):
+        """Spec-032: gemelo de d.achievements (alias d.logros, d.ach)."""
+        await interaction.response.defer()
+        target = user or interaction.user
+        server_lang = await self._resolve_lang(interaction)
+        mode_clean = clean_achievement_mode(mode)
+        try:
+            embed, text = await achievements_response(
+                self.bot, target_id=target.id, target_name=target.display_name, caller_id=interaction.user.id,
+                server_id=interaction.guild_id, mode=mode_clean, lang=server_lang,
+                mode_title=OsuPresenter.mode_title(mode_clean),
+            )
+            if text:
+                return await interaction.followup.send(text)
+            await interaction.followup.send(embed=embed)
+        except Exception as e:
+            logger.error(f"Error en /achievements: {e}", exc_info=e)
+            await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} {t('errors.generic', server_lang)}", ephemeral=True)
 
     @app_commands.command(name="recommend", description="Recommends modern osu! beatmaps tailored to your skills and mods.")
     @app_commands.describe(

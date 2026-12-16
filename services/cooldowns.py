@@ -11,6 +11,7 @@ import time
 BUCKET_SECONDS = {
     "osu_card": 5.0,
     "osu_heavy": 30.0,
+    "osu_achievements": 10.0,
 }
 
 # Nombre del comando (prefijo: nombre principal; slash: nombre) -> bucket
@@ -21,6 +22,8 @@ PREFIX_COMMAND_BUCKETS = {
     "recentpass": "osu_card", "otop": "osu_card", "topm": "osu_card", "topt": "osu_card",
     "topc": "osu_card", "recentbest": "osu_card", "progress": "osu_card", "op1s": "osu_card",
     "m": "osu_card", "c": "osu_card", "link": "osu_card",
+    # Spec-032: logros (el primer uso puede hacer el retroactivo: 2 llamadas a osu!)
+    "achievements": "osu_achievements",
     # pesados
     "skills": "osu_heavy", "rec": "osu_heavy", "usercompare": "osu_heavy", "rank": "osu_heavy",
 }
@@ -28,6 +31,7 @@ PREFIX_COMMAND_BUCKETS = {
 SLASH_COMMAND_BUCKETS = {
     "op": "osu_card", "recent": "osu_card", "top": "osu_card", "map": "osu_card",
     "compare": "osu_card", "firsts": "osu_card", "progress": "osu_card", "link": "osu_card",
+    "achievements": "osu_achievements",
     "skills": "osu_heavy", "recommend": "osu_heavy", "usercompare": "osu_heavy", "rank": "osu_heavy",
 }
 
