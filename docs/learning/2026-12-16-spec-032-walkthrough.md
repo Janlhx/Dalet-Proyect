@@ -260,3 +260,24 @@ vinculada", y si ya tienes `UserPersonas` o `UserMemories`, "Hola, Dalet". Sin a
 **Privacidad.** Respeta `privacy.can_store` (optout o memoria del servidor apagada = no se guarda nada),
 `forget_user` borra `DaletUsageStats` y los logros (se guardan en `OsuAchievements` con `Mode = 'dalet'`,
 así que `/privacy me` los cuenta). `/achievements` muestra esta categoría aunque no tengas osu! vinculado.
+
+## Páginas por categoría (discord.ui.View, menús y timeouts)
+
+**Qué es un `discord.ui.View`.** Es el contenedor de los controles que van pegados a un mensaje
+(botones, menús). Discord no guarda lógica: cuando alguien toca un control, le manda al bot una
+*interacción* y la View en memoria decide qué hacer. `/achievements` arma todas las páginas de una vez
+(`build_achievement_pages`: Resumen + Progreso, Jugadas, Con Dalet, Coach si algún día está activo, y
+Secretos) y la View (`AchievementsView` en `handlers/modules/osu_achievements_view.py`) solo cambia
+cuál embed se ve con `interaction.response.edit_message(...)`. Por eso pasar de página no vuelve a
+tocar la BD ni a calcular la rareza.
+
+**Menú de selección.** Un `discord.ui.Select` con una opción por página (sin emojis); al elegir, su
+callback lee `select.values[0]` y salta a esa página. Los botones Anterior/Siguiente hacen lo mismo
+moviendo el índice, y se deshabilitan en los extremos. `interaction_check` corre antes de cualquier
+callback: si quien toca no es quien abrió el comando, le responde en privado (`ephemeral`) "usa
+/achievements tú" y no cambia nada.
+
+**Timeouts.** La View vive en la memoria del proceso, así que no puede quedar escuchando para siempre:
+tras 120 s sin uso, discord.py llama a `on_timeout`, que deshabilita los controles y edita el mensaje
+para que se vean grises (si el mensaje ya no existe, el error se ignora). Tras un reinicio del bot los
+controles viejos tampoco responderían, por eso es mejor apagarlos que dejarlos "vivos" de mentira.
