@@ -526,7 +526,7 @@ class MemoryService:
         try:
             from services.persona.opinions import get_opinion_service
             lang = "es" if re.search(r"\b(que|qué|de|el|la|es|por|pero|como|cómo)\b", (current_message or "").lower()) else "en"
-            opinion = await get_opinion_service().opinion_for(server_id if server_memory else None, current_message, lang)
+            opinion = await get_opinion_service().opinion_for(current_message, lang)
             if opinion:
                 lines.append(opinion["line"])
                 picked["opinion"] = opinion

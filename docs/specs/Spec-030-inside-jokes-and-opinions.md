@@ -81,49 +81,47 @@ CREATE TABLE IF NOT EXISTS ServerMomentPeople (
 
 ## Part B: Opinions she keeps
 
-### 1. Base opinions (jan writes them, $0)
-- New file `data/dalet_opinions.json`, edited by hand like `easter_eggs.json`. Each entry: `id`, `keywords` (ES + EN), `stance_es`, `stance_en`, `strength` (`1` mild, `2` firm, `3` hill she dies on). Example:
-  ```json
-  {"id": "farm_maps", "keywords": ["farm", "farmeo", "farm maps", "jump farm"],
-   "stance_es": "Los mapas de farm le aburren: respeta el pp, no la creatividad.",
-   "stance_en": "Farm maps bore her: she respects the pp, not the creativity.",
-   "strength": 2}
-  ```
-- I will draft about 15 from her canon (Times New Roman vs Comic Sans, sleeping 8 hours, farm maps, DT spam, Touhou, tactical shooters, "estoy estudiando" with Discord open…) and **jan reviews and edits the list** before merge. These never change from chat. Only jan changes them, by editing the file.
-- Injection: when a message matches the keywords (same lexical gate), at most **one** opinion line is added to the context:
+### 1. Base opinions (written by Dalet herself, reviewed by jan, $0)
+- File `data/dalet_opinions.json`. Each entry: `id`, `keywords` (ES + EN), `stance_es`, `stance_en`, `strength` (`1` mild, `2` firm, `3` hill she dies on).
+- Instead of hand-written stances, they were **generated once by Dalet herself**: `tools/generate_opinions.py` sends her real persona prompt (`PromptMixin._get_system_prompt`) to DeepSeek and asks for her stance on a list of topics plus 10 topics she picks. jan read the result and approved it as is (2026-12-16). The only edits were technical: over-general keywords removed (e.g. `calor`, `playlist`, `atención`) so they don't fire on unrelated messages, and one confusing topic dropped. 24 opinions.
+- They never change from chat. To change them, edit the file (or rerun the script and review the draft) and restart the bot.
+- Injection: when a message matches the keywords (whole-word match), at most **one** opinion line is added to the context:
   `[Tu opinión, mantenla aunque te lleven la contraria] <stance>. Puedes matizar, no cambiar de bando.`
+  The line also tells her that, when someone gives a genuinely good argument against it, she may acknowledge it in her own way ("ok, me hiciste dudar", "buen punto, lo voy a pensar") without switching sides yet; plain insisting or mocking gets nothing. This is tone only (asked by jan, 2026-12-16): the stored opinion and the 3 people / 2 servers / 2 days rule do not change, and a good argument does not count double.
 
-### 2. Opinions she forms herself (per server, slow to change)
-- **Forming:** when someone asks her opinion (a $0 phrase list: `qué opinas`, `qué piensas de`, `te gusta`, `prefieres`, `what do you think`, `do you like`, `your opinion`…; Jev's `is_opinion` is not used because it only means "opinion about my osu! stats") about something no base or learned opinion covers, and the message does not name or mention a server member, her reply is saved as a learned opinion: `Keywords` = up to 3 meaningful words of the question, `Stance` = the first sentence of her reply (≤ 160 chars), `Strength = 2`. $0, no extra call. From then on she gets it as the same kind of line, so next week she says the same thing.
-- **Opinions about people are never stored.** If the question mentions a user, a role or a member's name, nothing is saved.
-- **Changing (only by several people, over time):** the background memory analysis that already runs after each addressed reply (`analyze_and_record_memory`, DeepSeek, one JSON) gets one optional field, `opinion_pushback: true|false`, true when the user clearly argues against the opinion she just used. No extra call. A pushback counts only once per person per opinion per UTC day. Each counted pushback lowers `Strength` by 1, but only when **3 distinct people** (`OPINION_MIN_PEOPLE`) pushed back on **at least 2 different days** since the last change. At `Strength 0` the opinion is deleted and she can form a fresh one next time. One person insisting 20 times changes nothing.
-- Caps: `OPINIONS_MAX_PER_SERVER` (default `30`); unused ones expire after 90 days. Learned opinions are per server: what she thinks in server A doesn't leak to server B.
+### 2. Opinions she forms herself (global, slow to change)
+- **One Dalet, one head.** Learned opinions are **global**: what she says about dubbing in one server is what she says in every server. Only her own stance on a general topic is stored, never what the user said. (Approved by jan, 2026-12-16; inside jokes stay per server.)
+- **Forming:** when someone asks her opinion (a $0 phrase list: `qué opinas`, `qué piensas de`, `te gusta`, `prefieres`, `what do you think`, `do you like`, `your opinion`…; Jev's `is_opinion` is not used because it only means "opinion about my osu! stats") about something no base or learned opinion covers, her reply is saved as a learned opinion: `Keywords` = up to 3 meaningful words of the question, `Stance` = the first sentence of her reply (≤ 160 chars), `Strength = 2`. $0, no extra call. From then on she gets it as the same kind of line, in any server.
+- **Nothing server-specific is stored.** Nothing is saved when the question mentions a user or a role, or names something of that server: the server name, a channel name, a role name or a keyword of one of its inside jokes (`OpinionService.server_terms`). Also nothing when the user opted out or the server turned memory off.
+- **Changing (only by several people, from several servers, over time):** the background memory analysis that already runs after each addressed reply (`analyze_and_record_memory`, DeepSeek, one JSON) gets one optional field, `opinion_pushback: true|false`, true when the user clearly argues against the opinion she just used. No extra call. A pushback counts once per person per opinion per UTC day. A learned opinion loses 1 strength point only when **3 distinct people** (`OPINION_MIN_PEOPLE`) from **at least 2 different servers** (`OPINION_MIN_SERVERS`) pushed back on **at least 2 different days** since the last change. At `Strength 0` it is deleted and she can form a fresh one. One person insisting 20 times, or one server full of trolls, changes nothing.
+- Caps: `OPINIONS_MAX_TOTAL` (default `200`, global); unused ones expire after 90 days.
 
 ```sql
-CREATE TABLE IF NOT EXISTS ServerOpinions (
-    OpinionID   INTEGER PRIMARY KEY AUTOINCREMENT,
-    ServerID    INTEGER NOT NULL,
-    Keywords    TEXT NOT NULL,
-    Stance      TEXT NOT NULL,
-    Strength    INTEGER NOT NULL DEFAULT 2,
-    FormedBy    INTEGER,            -- user who asked (for privacy deletion)
-    CreatedAt   TEXT DEFAULT CURRENT_TIMESTAMP,
-    LastUsedAt  TEXT
+CREATE TABLE IF NOT EXISTS DaletOpinions (
+    OpinionID      INTEGER PRIMARY KEY AUTOINCREMENT,
+    OriginServerID INTEGER,            -- where it was formed (info only)
+    Keywords       TEXT NOT NULL,
+    Stance         TEXT NOT NULL,
+    Strength       INTEGER NOT NULL DEFAULT 2,
+    FormedBy       INTEGER,            -- user who asked (for privacy deletion)
+    CreatedAt      TEXT DEFAULT CURRENT_TIMESTAMP,
+    LastUsedAt     TEXT
 );
-CREATE TABLE IF NOT EXISTS ServerOpinionPushback (
+CREATE TABLE IF NOT EXISTS DaletOpinionPushback (
     OpinionID INTEGER NOT NULL,
     UserID    INTEGER NOT NULL,
-    Day       TEXT NOT NULL,        -- YYYY-MM-DD (UTC)
+    ServerID  INTEGER NOT NULL,
+    Day       TEXT NOT NULL,           -- YYYY-MM-DD (UTC)
     PRIMARY KEY (OpinionID, UserID, Day)
 );
 ```
 
 ## Part C: Controls and privacy
 - **`/moments`** (`d.moments`): `list` shows this server's moments with id, keywords, summary and age; `forget <id>` deletes one. Admins can delete any; any member can delete a moment they are part of (laughed or addressed).
-- **`/opinions`** (`d.opinions`): `list` shows base opinions that matched recently plus this server's learned ones; `forget <id>` deletes a learned one. Admin only.
+- **`/opinions`** (`d.opinions`): `list` (admins) shows the base opinions and the global learned ones; `forget <id>` deletes a learned one. Because learned opinions are global, only the **bot owner** can delete them.
 - `/privacy me` shows how many moments you are part of and how many opinions were formed from your questions.
 - `PrivacyService.forget_user()`: deletes every moment the user is part of (`ServerMomentPeople` → `ServerMoments`), their pushback rows, and learned opinions they formed. Tables added to the Turso user cleanup.
-- Server memory off: no detection, no saving, no callbacks, no learned opinions. Base opinions still apply (they are her personality, not stored data).
+- Server memory off: no moment detection, no saving, no callbacks, and no new learned opinions formed there. Base and global learned opinions still apply (they are her personality, not data about that server).
 - Glyph-only UI (`✦ ▸ ▫ │ ★ ✓ ✕`), EN + ES strings in `ui/locales.py`, slash and prefix twins. No cooldown bucket: `services/cooldowns.py` is for osu! API commands, and these are cheap reads.
 
 ## How it connects to Spec-029
@@ -144,7 +142,8 @@ CREATE TABLE IF NOT EXISTS ServerOpinionPushback (
 | `MOMENT_CALLBACKS_PER_CHANNEL_DAY` | `1` |
 | `MOMENT_COOLDOWN_DAYS` | `3` |
 | `OPINION_MIN_PEOPLE` | `3` |
-| `OPINIONS_MAX_PER_SERVER` | `30` |
+| `OPINION_MIN_SERVERS` | `2` |
+| `OPINIONS_MAX_TOTAL` | `200` |
 | `INSIDE_JOKES_ENABLED` | `1` (kill switch for Part A) |
 
 ## Out of scope

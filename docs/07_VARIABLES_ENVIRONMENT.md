@@ -113,7 +113,7 @@ DASHBOARD_SECRET=your_random_secret
 | `MOMENT_MIN_MEMBER_DAYS` | No | Spec-030: members newer than this don't count as laughers | `3` |
 | `MOMENTS_PER_SERVER_DAY` / `MOMENTS_MAX_PER_SERVER` / `MOMENT_TTL_DAYS` | No | Spec-030: new jokes per day, stored per server, days before an unused joke expires | `3` / `20` / `45` |
 | `MOMENT_CALLBACKS_PER_CHANNEL_DAY` / `MOMENT_COOLDOWN_DAYS` | No | Spec-030: callbacks per channel per day, days before the same joke can return | `1` / `3` |
-| `OPINION_MIN_PEOPLE` / `OPINIONS_MAX_PER_SERVER` | No | Spec-030: distinct people (on 2+ days) to weaken a learned opinion, learned opinions kept per server | `3` / `30` |
+| `OPINION_MIN_PEOPLE` / `OPINION_MIN_SERVERS` / `OPINIONS_MAX_TOTAL` | No | Spec-030: distinct people and distinct servers (on 2+ days) needed to weaken a learned opinion; learned opinions are global, this is the total kept | `3` / `2` / `200` |
 | `AI_REPLIES_PER_CHANNEL_PER_MINUTE` | No | Max chat replies per channel per minute | `8` |
 | `AI_UNLIMITED_SERVERS` | No | Comma-separated server IDs exempt from AI budgets | — |
 | `ALERT_WEBHOOK_URL` | No | Discord webhook of a private channel that receives error alerts and the startup health summary | — |

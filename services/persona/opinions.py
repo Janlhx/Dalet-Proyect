@@ -1,10 +1,14 @@
 """Spec-030 (parte B): opiniones que Dalet mantiene en el tiempo.
 
-1. Base: `data/dalet_opinions.json`, las escribe jan. Nunca cambian desde el chat.
-2. Aprendidas (por servidor): cuando alguien le pide su opinión sobre algo que no cubre la base,
-   su respuesta queda guardada y la próxima vez dice lo mismo. Solo bajan de fuerza cuando
-   3 personas distintas le llevan la contraria en al menos 2 días distintos. Una persona que
-   insiste 20 veces no cambia nada.
+1. Base: `data/dalet_opinions.json`, las escribió Dalet misma (tools/generate_opinions.py) y las
+   revisó jan. Nunca cambian desde el chat.
+2. Aprendidas (globales): cuando alguien le pide su opinión sobre algo que no cubre la base,
+   su respuesta queda guardada y la próxima vez dice lo mismo, en cualquier servidor. Dalet es una
+   sola persona. Solo bajan de fuerza cuando 3 personas distintas, de al menos 2 servidores
+   distintos, le llevan la contraria en al menos 2 días distintos. Una persona que insiste 20 veces,
+   o un solo servidor de trolls, no cambia nada.
+   Nunca se guarda algo propio de un servidor: preguntas que nombran miembros o roles, canales,
+   el nombre del servidor o una de sus bromas internas.
 
 Todo es de $0: coincidencia de palabras, sin llamadas extra. La única señal de IA (si alguien le
 llevó la contraria) viaja dentro del análisis de memoria que ya corre después de cada respuesta.
@@ -82,7 +86,7 @@ class OpinionService:
             repo = moments_repo
         self.repo = repo
         self.base = self._load(path)
-        self._learned_cache: TTLCache = TTLCache(maxsize=2000, ttl=300)
+        self._learned_cache: TTLCache = TTLCache(maxsize=1, ttl=300)
 
     @staticmethod
     def _load(path: str) -> list[dict]:
@@ -105,29 +109,30 @@ class OpinionService:
                     best = (score, o)
         return best[1] if best else None
 
-    async def learned(self, server_id: int) -> list[dict]:
-        if server_id not in self._learned_cache:
-            self._learned_cache[server_id] = await self.repo.list_opinions(server_id)
-        return self._learned_cache[server_id]
+    async def learned(self) -> list[dict]:
+        if "all" not in self._learned_cache:
+            self._learned_cache["all"] = await self.repo.list_opinions()
+        return self._learned_cache["all"]
 
-    async def match_learned(self, server_id: int, text: str) -> dict | None:
-        if not server_id:
-            return None
+    def forget_cache(self) -> None:
+        self._learned_cache.clear()
+
+    async def match_learned(self, text: str) -> dict | None:
         folded = _fold(text)
-        for o in await self.learned(server_id):
+        for o in await self.learned():
             kws = (o.get("keywords") or "").split()
             if kws and sum(keyword_hit(k, folded) for k in kws) >= min(2, len(kws)):
                 return o
         return None
 
-    async def opinion_for(self, server_id: int | None, text: str, lang: str = "es") -> dict | None:
+    async def opinion_for(self, text: str, lang: str = "es") -> dict | None:
         """{'kind': 'base'|'learned', 'id', 'stance', 'line'} o None. Como mucho una por respuesta."""
         base = self.match_base(text)
         if base:
             stance = base["stance_es"] if str(lang).lower().startswith("es") else base["stance_en"]
             return {"kind": "base", "id": base["id"], "stance": stance, "line": self.line(stance)}
         try:
-            learned = await self.match_learned(server_id, text) if server_id else None
+            learned = await self.match_learned(text)
         except Exception:
             learned = None
         if learned:
@@ -138,15 +143,44 @@ class OpinionService:
     def line(stance: str) -> str:
         return (
             f"[Tu opinión, mantenla aunque te lleven la contraria] {stance} "
-            "Puedes matizar, no cambiar de bando."
+            "Puedes matizar, no cambiar de bando. Si te dan un argumento de verdad bueno en contra, "
+            "puedes reconocerlo a tu manera (\"ok, me hiciste dudar\", \"buen punto, lo voy a pensar\") "
+            "sin darle la razón todavía. Si solo insisten o se burlan, no."
         )
 
+    @staticmethod
+    async def server_terms(guild, repo=None) -> set[str]:
+        """Palabras propias de un servidor: su nombre, canales, roles y bromas internas."""
+        terms: set[str] = set()
+        if guild is None:
+            return terms
+        names = [getattr(guild, "name", "")]
+        names += [getattr(c, "name", "") for c in getattr(guild, "channels", []) or []]
+        names += [getattr(r, "name", "") for r in getattr(guild, "roles", []) or [] if not getattr(r, "is_default", lambda: False)()]
+        for n in names:
+            n = (n or "").replace("-", " ").replace("_", " ").strip().lower()
+            if len(n) >= 3:
+                terms.add(n)
+        try:
+            if repo is None:
+                from database.repositories.moments_repository import moments_repo as repo
+            for m in await repo.list_moments(guild.id):
+                terms.update(k for k in (m.get("keywords") or "").lower().split() if len(k) >= 3)
+        except Exception:
+            pass
+        return terms
+
     async def maybe_form(self, server_id: int | None, user_id: int, question: str, reply: str,
-                         mentions_member: bool, already_matched: bool) -> int | None:
-        """Guarda su respuesta como opinión aprendida si fue una pregunta de opinión sin cubrir."""
+                         mentions_member: bool, already_matched: bool,
+                         server_terms: set[str] | None = None) -> int | None:
+        """Guarda su respuesta como opinión aprendida (global) si fue una pregunta de opinión sin cubrir
+        y sobre un tema general, no algo propio de este servidor."""
         if not server_id or already_matched or mentions_member or not reply:
             return None
         if not is_opinion_question(question):
+            return None
+        folded_q = _fold(question)
+        if server_terms and any(keyword_hit(term, folded_q) for term in server_terms):
             return None
         keywords = topic_keywords(question)
         stance = first_sentence(reply)
@@ -159,11 +193,11 @@ class OpinionService:
         except Exception:
             return None
         oid = await self.repo.add_opinion(
-            server_id, keywords, stance, user_id, max_per_server=_env_int("OPINIONS_MAX_PER_SERVER", 30),
+            server_id, keywords, stance, user_id, max_total=_env_int("OPINIONS_MAX_TOTAL", 200),
         )
-        self._learned_cache.pop(server_id, None)
+        self.forget_cache()
         if oid:
-            logger.info(f"[OPINION] nueva en servidor {server_id}: {keywords} -> {stance}")
+            logger.info(f"[OPINION] nueva (desde servidor {server_id}): {keywords} -> {stance}")
         return oid
 
     async def note_used(self, opinion: dict | None) -> None:
@@ -183,12 +217,15 @@ class OpinionService:
                 return None
         except Exception:
             return None
-        await self.repo.add_pushback(opinion["id"], user_id, day)
-        people, days = await self.repo.pushback_stats(opinion["id"])
-        if people >= _env_int("OPINION_MIN_PEOPLE", 3) and days >= 2:
+        await self.repo.add_pushback(opinion["id"], user_id, server_id, day)
+        people, days, servers = await self.repo.pushback_stats(opinion["id"])
+        if (people >= _env_int("OPINION_MIN_PEOPLE", 3) and days >= 2
+                and servers >= _env_int("OPINION_MIN_SERVERS", 2)):
             strength = await self.repo.weaken_opinion(opinion["id"])
-            self._learned_cache.pop(server_id, None)
-            logger.info(f"[OPINION] {opinion['id']} perdió fuerza ({people} personas, {days} días) -> {strength}")
+            self.forget_cache()
+            logger.info(
+                f"[OPINION] {opinion['id']} perdió fuerza ({people} personas, {servers} servidores, {days} días) -> {strength}"
+            )
             return strength
         return None
 

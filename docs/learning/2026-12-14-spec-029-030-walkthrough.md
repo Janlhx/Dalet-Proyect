@@ -140,26 +140,28 @@ Aunque no lo use, cuenta para el límite. Así no se puede "farmear" repitiendo 
 
 **Qué cambió.**
 
-- **Base:** `data/dalet_opinions.json`, 15 opiniones sacadas de su canon (Times New Roman, mapas de farm, DT, dormir...). **Revísalas tú.** Nunca cambian desde el chat.
-- **Aprendidas:** si le preguntan "¿qué opinas de X?" y X no tiene opinión, su respuesta queda guardada para ese servidor. La próxima vez dice lo mismo. Nunca se guardan opiniones sobre personas (si el mensaje menciona a alguien, no se guarda).
-- **Cambiar de opinión:** el análisis de memoria que ya corre después de cada respuesta ahora devuelve también `opinion_pushback: true/false` (sin llamada extra). Una opinión aprendida solo pierde fuerza cuando **3 personas distintas** le llevaron la contraria en **2 días distintos**:
+- **Base:** `data/dalet_opinions.json`, 24 opiniones que **escribió ella misma**: `tools/generate_opinions.py` le manda su prompt de personalidad real a DeepSeek y le pide su postura sobre cada tema, más 10 temas que elige ella. Tú las aprobaste tal cual; solo quité palabras clave demasiado generales. Nunca cambian desde el chat.
+- **Aprendidas (globales):** si le preguntan "¿qué opinas de X?" y X no tiene opinión, su respuesta queda guardada y la próxima vez dice lo mismo **en cualquier servidor**: Dalet es una sola persona. Nunca se guarda algo propio de un servidor: si la pregunta menciona a alguien o un rol, o nombra el servidor, un canal, un rol o una de sus bromas internas, no se guarda.
+- **Cambiar de opinión:** el análisis de memoria que ya corre después de cada respuesta ahora devuelve también `opinion_pushback: true/false` (sin llamada extra). Una opinión aprendida solo pierde fuerza cuando **3 personas distintas**, de **al menos 2 servidores**, le llevaron la contraria en **2 días distintos**:
 
 ```python
-people, days = await self.repo.pushback_stats(opinion["id"])
-if people >= OPINION_MIN_PEOPLE and days >= 2:
+people, days, servers = await self.repo.pushback_stats(opinion["id"])
+if people >= OPINION_MIN_PEOPLE and days >= 2 and servers >= OPINION_MIN_SERVERS:
     strength = await self.repo.weaken_opinion(opinion["id"])   # 2 -> 1 -> borrada
 ```
 
-Una persona insistiendo 20 veces no cambia nada (la tabla tiene clave `(opinión, persona, día)`).
+Una persona insistiendo 20 veces no cambia nada (la tabla tiene clave `(opinión, persona, día)`), y un solo servidor de trolls tampoco (hace falta un segundo servidor).
+
+**Más humana:** la línea de opinión que recibe le permite reconocer un argumento de verdad bueno ("ok, me hiciste dudar", "buen punto, lo voy a pensar") sin cambiar de bando. Es solo tono: la opinión guardada y la regla de 3 personas / 2 servidores / 2 días no cambian.
 
 **El concepto: señales independientes.** Para cambiar algo importante, exige que la señal venga de varias fuentes distintas y en momentos distintos. Es la misma idea que usan los sistemas de reputación para resistir cuentas falsas.
 
 ## 9. Control y privacidad
 
 - `/moments list|forget` (`d.moments`): cualquiera ve las bromas; las borran los admins o quien aparezca en ellas.
-- `/opinions list|forget` (`d.opinions`): solo admins.
+- `/opinions list` (`d.opinions`): solo admins. `forget`: solo el dueño del bot, porque borrar una opinión global la cambia en todos los servidores.
 - `/privacy me` muestra cuántas bromas e hitos tienes; `/privacy forget` los borra junto con las opiniones formadas con tus preguntas.
-- Si el servidor apagó la memoria, no hay momentos ni opiniones aprendidas; las opiniones base siguen (son su personalidad, no datos de nadie).
+- Si el servidor apagó la memoria, no hay momentos ni se forman opiniones nuevas ahí; las opiniones base y las aprendidas siguen (son su personalidad, no datos del servidor).
 
 ---
 

@@ -1,6 +1,8 @@
-"""Spec-030: bromas internas (ServerMoments) y opiniones aprendidas (ServerOpinions) en Turso.
+"""Spec-030: bromas internas (ServerMoments) y opiniones aprendidas (DaletOpinions) en Turso.
 
-Todo es por servidor: lo que pasó o lo que Dalet opina en un servidor nunca sale de él.
+Las bromas internas son por servidor: lo que pasó en un servidor nunca sale de él.
+Las opiniones aprendidas son globales: Dalet es una sola persona y opina lo mismo en todos lados.
+Solo se guarda su propia postura sobre temas generales, nunca algo propio de un servidor.
 `ServerMomentPeople` existe solo para que alguien pueda borrar lo que lo incluye (/privacy forget,
 /moments forget).
 """
@@ -14,8 +16,8 @@ logger = logging.getLogger("dalet.repository.moments")
 _M_COLS = "MomentID, ServerID, ChannelID, Keywords, Summary, DaletLine, MilestoneID, Laughers, CreatedAt, LastUsedAt, UseCount"
 _M_KEYS = ("id", "server_id", "channel_id", "keywords", "summary", "dalet_line", "milestone_id", "laughers",
            "created_at", "last_used_at", "use_count")
-_O_COLS = "OpinionID, ServerID, Keywords, Stance, Strength, FormedBy, CreatedAt, LastUsedAt"
-_O_KEYS = ("id", "server_id", "keywords", "stance", "strength", "formed_by", "created_at", "last_used_at")
+_O_COLS = "OpinionID, OriginServerID, Keywords, Stance, Strength, FormedBy, CreatedAt, LastUsedAt"
+_O_KEYS = ("id", "origin_server_id", "keywords", "stance", "strength", "formed_by", "created_at", "last_used_at")
 
 
 def _now() -> str:
@@ -56,14 +58,14 @@ class MomentsRepository(BaseRepository):
             "UseCount INTEGER DEFAULT 0)",
             "CREATE TABLE IF NOT EXISTS ServerMomentPeople ("
             "MomentID INTEGER NOT NULL, UserID INTEGER NOT NULL, Role TEXT NOT NULL, PRIMARY KEY (MomentID, UserID))",
-            "CREATE TABLE IF NOT EXISTS ServerOpinions ("
-            "OpinionID INTEGER PRIMARY KEY AUTOINCREMENT, ServerID INTEGER NOT NULL, Keywords TEXT NOT NULL, "
+            "CREATE TABLE IF NOT EXISTS DaletOpinions ("
+            "OpinionID INTEGER PRIMARY KEY AUTOINCREMENT, OriginServerID INTEGER, Keywords TEXT NOT NULL, "
             "Stance TEXT NOT NULL, Strength INTEGER NOT NULL DEFAULT 2, FormedBy INTEGER, "
             "CreatedAt TEXT DEFAULT CURRENT_TIMESTAMP, LastUsedAt TEXT)",
-            "CREATE TABLE IF NOT EXISTS ServerOpinionPushback ("
-            "OpinionID INTEGER NOT NULL, UserID INTEGER NOT NULL, Day TEXT NOT NULL, PRIMARY KEY (OpinionID, UserID, Day))",
+            "CREATE TABLE IF NOT EXISTS DaletOpinionPushback ("
+            "OpinionID INTEGER NOT NULL, UserID INTEGER NOT NULL, ServerID INTEGER NOT NULL, Day TEXT NOT NULL, "
+            "PRIMARY KEY (OpinionID, UserID, Day))",
             "CREATE INDEX IF NOT EXISTS idx_servermoments_server ON ServerMoments(ServerID)",
-            "CREATE INDEX IF NOT EXISTS idx_serveropinions_server ON ServerOpinions(ServerID)",
         )
         for sql in statements:
             if await self.execute(sql) is None:
@@ -160,79 +162,86 @@ class MomentsRepository(BaseRepository):
         rows = await self.fetch_all("SELECT COUNT(*) FROM ServerMomentPeople WHERE UserID = ?", int(user_id))
         return int(rows[0][0]) if rows else 0
 
-    # -- opiniones aprendidas ------------------------------------------------
-    async def list_opinions(self, server_id: int) -> list[dict]:
+    # -- opiniones aprendidas (globales: una sola Dalet en todos los servidores) --
+    async def list_opinions(self) -> list[dict]:
         if not await self.ensure_schema():
             return []
-        rows = await self.fetch_all(
-            f"SELECT {_O_COLS} FROM ServerOpinions WHERE ServerID = ? ORDER BY OpinionID DESC", int(server_id)
-        )
+        rows = await self.fetch_all(f"SELECT {_O_COLS} FROM DaletOpinions ORDER BY OpinionID DESC")
         return [{k: r[i] for i, k in enumerate(_O_KEYS)} for r in rows]
 
+    async def get_opinion(self, opinion_id: int) -> dict | None:
+        if not await self.ensure_schema():
+            return None
+        rows = await self.fetch_all(f"SELECT {_O_COLS} FROM DaletOpinions WHERE OpinionID = ?", int(opinion_id))
+        return {k: rows[0][i] for i, k in enumerate(_O_KEYS)} if rows else None
+
     async def add_opinion(
-        self, server_id: int, keywords: str, stance: str, formed_by: int | None,
-        max_per_server: int = 30, ttl_days: int = 90,
+        self, origin_server_id: int | None, keywords: str, stance: str, formed_by: int | None,
+        max_total: int = 200, ttl_days: int = 90,
     ) -> int | None:
         if not await self.ensure_schema():
             return None
-        sid = int(server_id)
         stale = await self.fetch_all(
-            "SELECT OpinionID FROM ServerOpinions WHERE ServerID = ? AND COALESCE(LastUsedAt, CreatedAt) < datetime('now', ?)",
-            sid, f"-{int(ttl_days)} days",
+            "SELECT OpinionID FROM DaletOpinions WHERE COALESCE(LastUsedAt, CreatedAt) < datetime('now', ?)",
+            f"-{int(ttl_days)} days",
         )
         for r in stale:
             await self.delete_opinion(r[0])
-        existing = await self.list_opinions(sid)
-        if len(existing) >= max_per_server:
+        existing = await self.list_opinions()
+        while max_total > 0 and len(existing) >= max_total:
             oldest = min(existing, key=lambda o: str(o.get("last_used_at") or o.get("created_at") or ""))
             await self.delete_opinion(oldest["id"])
+            existing = [o for o in existing if o["id"] != oldest["id"]]
         res = await self.execute(
-            "INSERT INTO ServerOpinions (ServerID, Keywords, Stance, Strength, FormedBy, CreatedAt) VALUES (?, ?, ?, 2, ?, ?)",
-            sid, keywords[:80], stance[:160], int(formed_by) if formed_by else None, _now(),
+            "INSERT INTO DaletOpinions (OriginServerID, Keywords, Stance, Strength, FormedBy, CreatedAt) "
+            "VALUES (?, ?, ?, 2, ?, ?)",
+            int(origin_server_id) if origin_server_id else None, keywords[:80], stance[:160],
+            int(formed_by) if formed_by else None, _now(),
         )
         if res is None:
             return None
-        rows = await self.fetch_all("SELECT MAX(OpinionID) FROM ServerOpinions WHERE ServerID = ?", sid)
+        rows = await self.fetch_all("SELECT MAX(OpinionID) FROM DaletOpinions")
         return int(rows[0][0]) if rows and rows[0][0] is not None else None
 
     async def mark_opinion_used(self, opinion_id: int) -> None:
-        await self.execute("UPDATE ServerOpinions SET LastUsedAt = ? WHERE OpinionID = ?", _now(), int(opinion_id))
+        await self.execute("UPDATE DaletOpinions SET LastUsedAt = ? WHERE OpinionID = ?", _now(), int(opinion_id))
 
     async def delete_opinion(self, opinion_id: int) -> None:
-        await self.execute("DELETE FROM ServerOpinionPushback WHERE OpinionID = ?", int(opinion_id))
-        await self.execute("DELETE FROM ServerOpinions WHERE OpinionID = ?", int(opinion_id))
+        await self.execute("DELETE FROM DaletOpinionPushback WHERE OpinionID = ?", int(opinion_id))
+        await self.execute("DELETE FROM DaletOpinions WHERE OpinionID = ?", int(opinion_id))
 
-    async def add_pushback(self, opinion_id: int, user_id: int, day: str | None = None) -> None:
+    async def add_pushback(self, opinion_id: int, user_id: int, server_id: int | None, day: str | None = None) -> None:
         await self.execute(
-            "INSERT OR IGNORE INTO ServerOpinionPushback (OpinionID, UserID, Day) VALUES (?, ?, ?)",
-            int(opinion_id), int(user_id), day or _today(),
+            "INSERT OR IGNORE INTO DaletOpinionPushback (OpinionID, UserID, ServerID, Day) VALUES (?, ?, ?, ?)",
+            int(opinion_id), int(user_id), int(server_id or 0), day or _today(),
         )
 
-    async def pushback_stats(self, opinion_id: int) -> tuple[int, int]:
-        """(personas distintas, días distintos) desde el último cambio de la opinión."""
+    async def pushback_stats(self, opinion_id: int) -> tuple[int, int, int]:
+        """(personas distintas, días distintos, servidores distintos) desde el último cambio."""
         rows = await self.fetch_all(
-            "SELECT COUNT(DISTINCT UserID), COUNT(DISTINCT Day) FROM ServerOpinionPushback WHERE OpinionID = ?",
+            "SELECT COUNT(DISTINCT UserID), COUNT(DISTINCT Day), COUNT(DISTINCT ServerID) "
+            "FROM DaletOpinionPushback WHERE OpinionID = ?",
             int(opinion_id),
         )
-        return (int(rows[0][0]), int(rows[0][1])) if rows else (0, 0)
+        return (int(rows[0][0]), int(rows[0][1]), int(rows[0][2])) if rows else (0, 0, 0)
 
     async def weaken_opinion(self, opinion_id: int) -> int:
         """Baja la fuerza 1 punto y reinicia el conteo. Devuelve la fuerza nueva (0 = borrada)."""
-        rows = await self.fetch_all("SELECT Strength FROM ServerOpinions WHERE OpinionID = ?", int(opinion_id))
+        rows = await self.fetch_all("SELECT Strength FROM DaletOpinions WHERE OpinionID = ?", int(opinion_id))
         if not rows:
             return 0
         new_strength = int(rows[0][0]) - 1
-        await self.execute("DELETE FROM ServerOpinionPushback WHERE OpinionID = ?", int(opinion_id))
+        await self.execute("DELETE FROM DaletOpinionPushback WHERE OpinionID = ?", int(opinion_id))
         if new_strength <= 0:
             await self.delete_opinion(opinion_id)
             return 0
-        await self.execute("UPDATE ServerOpinions SET Strength = ? WHERE OpinionID = ?", new_strength, int(opinion_id))
+        await self.execute("UPDATE DaletOpinions SET Strength = ? WHERE OpinionID = ?", new_strength, int(opinion_id))
         return new_strength
 
     async def count_user_opinions(self, user_id: int) -> int:
         if not await self.ensure_schema():
             return 0
-        rows = await self.fetch_all("SELECT COUNT(*) FROM ServerOpinions WHERE FormedBy = ?", int(user_id))
+        rows = await self.fetch_all("SELECT COUNT(*) FROM DaletOpinions WHERE FormedBy = ?", int(user_id))
         return int(rows[0][0]) if rows else 0
 
     # -- privacidad ----------------------------------------------------------
@@ -241,8 +250,8 @@ class MomentsRepository(BaseRepository):
         rows = await self.fetch_all("SELECT MomentID FROM ServerMomentPeople WHERE UserID = ?", uid)
         for r in rows:
             await self.delete_moment(r[0])
-        await self.execute("DELETE FROM ServerOpinionPushback WHERE UserID = ?", uid)
-        opinions = await self.fetch_all("SELECT OpinionID FROM ServerOpinions WHERE FormedBy = ?", uid)
+        await self.execute("DELETE FROM DaletOpinionPushback WHERE UserID = ?", uid)
+        opinions = await self.fetch_all("SELECT OpinionID FROM DaletOpinions WHERE FormedBy = ?", uid)
         for r in opinions:
             await self.delete_opinion(r[0])
 

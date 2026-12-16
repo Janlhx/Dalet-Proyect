@@ -8,7 +8,8 @@ Cuando suficientes personas distintas se ríen, `MomentService` guarda el moment
 
 Comandos (paridad slash / prefijo):
 /moments list | forget <id>     d.moments [list|forget <id>]
-/opinions list | forget <id>    d.opinions [list|forget <id>]   (admins)
+/opinions list | forget <id>    d.opinions [list|forget <id>]   (list: admins; forget: dueño del bot,
+                                                                  porque las opiniones aprendidas son globales)
 """
 import logging
 
@@ -32,7 +33,7 @@ def _is_admin(member) -> bool:
 
 class MomentsCog(commands.Cog, name="Moments"):
     moments_group = app_commands.Group(name="moments", description="Dalet's inside jokes in this server.", guild_only=True)
-    opinions_group = app_commands.Group(name="opinions", description="[ADMIN] Opinions Dalet keeps in this server.", guild_only=True)
+    opinions_group = app_commands.Group(name="opinions", description="[ADMIN] Opinions Dalet keeps (the same in every server).", guild_only=True)
 
     def __init__(self, bot):
         self.bot = bot
@@ -101,9 +102,9 @@ class MomentsCog(commands.Cog, name="Moments"):
         service._moments_cache.pop(guild_id, None)
         return t("moments.forgotten", lang, id=moment_id)
 
-    async def opinions_embed(self, guild_id: int, lang: str) -> discord.Embed:
+    async def opinions_embed(self, lang: str) -> discord.Embed:
         service = get_opinion_service()
-        learned = await service.repo.list_opinions(guild_id)
+        learned = await service.repo.list_opinions()
         P, S, STAR = DaletAtoms.GLYPH_POINTER, DaletAtoms.GLYPH_SUB, DaletAtoms.GLYPH_STAR
         lines = [f"**{t('opinions.base_title', lang)}**"]
         stance_key = "stance_es" if str(lang).startswith("es") else "stance_en"
@@ -120,12 +121,15 @@ class MomentsCog(commands.Cog, name="Moments"):
         DaletMolecules.add_standard_footer(embed, context_text="Opinions")
         return embed
 
-    async def forget_opinion(self, guild_id: int, opinion_id: int, lang: str) -> str:
+    async def forget_opinion(self, user, opinion_id: int, lang: str) -> str:
+        """Las aprendidas son globales: borrarlas cambia a Dalet en todos los servidores, solo el dueño."""
+        if not await self.bot.is_owner(user):
+            return t("opinions.owner_only", lang)
         service = get_opinion_service()
-        if not any(int(o["id"]) == int(opinion_id) for o in await service.repo.list_opinions(guild_id)):
+        if await service.repo.get_opinion(opinion_id) is None:
             return t("opinions.not_found", lang)
         await service.repo.delete_opinion(opinion_id)
-        service._learned_cache.pop(guild_id, None)
+        service.forget_cache()
         return t("opinions.forgotten", lang, id=opinion_id)
 
     # ---------------- slash ----------------
@@ -141,18 +145,17 @@ class MomentsCog(commands.Cog, name="Moments"):
         msg = await self.forget_moment(interaction.guild_id, interaction.user, moment_id, lang)
         await interaction.response.send_message(msg, ephemeral=True)
 
-    @opinions_group.command(name="list", description="[ADMIN] Lists Dalet's opinions in this server.")
+    @opinions_group.command(name="list", description="[ADMIN] Lists Dalet's opinions (the same in every server).")
     @app_commands.checks.has_permissions(manage_guild=True)
     async def slash_opinions_list(self, interaction: discord.Interaction):
         lang = await self._lang(interaction.user.id, interaction.guild_id)
-        await interaction.response.send_message(embed=await self.opinions_embed(interaction.guild_id, lang), ephemeral=True)
+        await interaction.response.send_message(embed=await self.opinions_embed(lang), ephemeral=True)
 
-    @opinions_group.command(name="forget", description="[ADMIN] Deletes an opinion Dalet formed in this server.")
+    @opinions_group.command(name="forget", description="[OWNER] Deletes an opinion Dalet learned (in every server).")
     @app_commands.describe(opinion_id="The number shown in /opinions list")
-    @app_commands.checks.has_permissions(manage_guild=True)
     async def slash_opinions_forget(self, interaction: discord.Interaction, opinion_id: int):
         lang = await self._lang(interaction.user.id, interaction.guild_id)
-        await interaction.response.send_message(await self.forget_opinion(interaction.guild_id, opinion_id, lang), ephemeral=True)
+        await interaction.response.send_message(await self.forget_opinion(interaction.user, opinion_id, lang), ephemeral=True)
 
     # ---------------- prefijo (paridad) ----------------
     @commands.command(name="moments", aliases=["momentos", "jokes"])
@@ -169,14 +172,14 @@ class MomentsCog(commands.Cog, name="Moments"):
     @commands.guild_only()
     async def prefix_opinions(self, ctx, action: str = "list", opinion_id: int = None):
         lang = await self._lang(ctx.author.id, ctx.guild.id)
+        action = (action or "list").lower()
+        if action in ("forget", "borrar", "olvidar") and opinion_id:
+            await ctx.send(await self.forget_opinion(ctx.author, opinion_id, lang))
+            return
         if not _is_admin(ctx.author):
             await ctx.send(t("errors.no_permission", lang))
             return
-        action = (action or "list").lower()
-        if action in ("forget", "borrar", "olvidar") and opinion_id:
-            await ctx.send(await self.forget_opinion(ctx.guild.id, opinion_id, lang))
-        else:
-            await ctx.send(embed=await self.opinions_embed(ctx.guild.id, lang))
+        await ctx.send(embed=await self.opinions_embed(lang))
 
 
 async def setup(bot):

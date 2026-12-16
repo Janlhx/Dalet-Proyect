@@ -248,11 +248,11 @@ def test_forget_user_removes_moments_and_opinions():
     mid = run(r.add_moment(5, 9, "kw", "summary text", "line", [1, 2, 3], addressed_user_id=50))
     run(r.add_moment(5, 9, "kw2", "summary text", "line", [7, 8, 9], addressed_user_id=None))
     oid = run(r.add_opinion(5, "farm", "farm aburre.", formed_by=50))
-    run(r.add_pushback(oid, 2))
+    run(r.add_pushback(oid, 2, 5))
     run(r.delete_user(50))
     assert run(r.get_moment(mid)) is None
     assert len(run(r.list_moments(5))) == 1
-    assert run(r.list_opinions(5)) == []
+    assert run(r.list_opinions()) == []
     run(r.delete_user(7))
     assert run(r.list_moments(5)) == []
 

@@ -297,6 +297,7 @@ class DaletNLPChat(commands.Cog):
                 await opinions.maybe_form(
                     message.guild.id, message.author.id, question, reply,
                     mentions_member=mentions_member, already_matched=False,
+                    server_terms=await opinions.server_terms(message.guild),
                 )
         except Exception as e:
             logger.debug(f"[Spec-030] after_reply falló: {e}")
