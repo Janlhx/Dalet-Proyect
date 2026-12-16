@@ -19,6 +19,10 @@ import config
 from services.persona.tone import RecentReplies, is_too_similar, pick_non_repeating
 from services.persona import addressing
 from services.nlp.vision import collect_image_urls, max_images_per_message
+from services.discord_guard import (
+    can_react, can_reply_with_reference, can_send, is_paused, pause_for_ip_block,
+)
+from services.message_split import split_message
 
 logger = logging.getLogger("dalet.handlers.nlp")
 
@@ -171,70 +175,39 @@ class DaletNLPChat(commands.Cog):
                 lang = "en"
             secs = max(1, int(seconds + 0.99))
             wait = f"{secs // 60} min" if secs >= 120 else f"{secs}s"
-            await message.reply(
-                t(f"chat.cooldown_{kind}", lang, wait=wait),
-                mention_author=False,
-                delete_after=10,
-                allowed_mentions=discord.AllowedMentions.none(),
-            )
+            if self._paused() or not can_send(message):
+                return
+            text = t(f"chat.cooldown_{kind}", lang, wait=wait)
+            if can_reply_with_reference(message):
+                await message.reply(
+                    text,
+                    mention_author=False,
+                    delete_after=10,
+                    allowed_mentions=discord.AllowedMentions.none(),
+                )
+            else:
+                await message.channel.send(
+                    text, delete_after=10, allowed_mentions=discord.AllowedMentions.none()
+                )
         except discord.HTTPException as e:
             if e.status == 429:
                 await self._handle_429(e, "cooldown_notice")
         except Exception as e:
             logger.debug(f"No se pudo avisar del cooldown: {e}")
 
+    def _paused(self) -> bool:
+        """Pausa por bloqueo de IP: la propia del cog o la global del bot (la pueden activar otros cogs)."""
+        return time.time() < getattr(self, "error_cooldown", 0.0) or is_paused(self.bot)
+
     async def _handle_429(self, exception, source="unknown"):
-        """Centraliza el manejo de errores 429 de Discord.
+        """Centraliza el manejo de errores 429 de Discord (bloqueo de IP de Cloudflare).
 
-        discord.py reintenta en silencio los 429 normales (JSON con cabecera Via);
-        solo lanza la excepción cuando falta Via o el cuerpo no es JSON, es decir,
-        cuando Cloudflare bloqueó la IP. Por eso todo 429 que llega aquí se trata
-        como bloqueo duro: pausa larga y respeto del Retry-After.
+        La lógica vive en services/discord_guard.py para que todos los cogs activen la misma
+        pausa global; aquí solo se sincroniza el estado propio del cog.
         """
-        self.bot.global_consecutive_429s += 1
+        wait_secs = await pause_for_ip_block(self.bot, exception, source, origin="dalet_nlpchat")
         self.consecutive_429s = self.bot.global_consecutive_429s
-
-        response = getattr(exception, "response", None)
-        headers = getattr(response, "headers", None) or {}
-        body = str(getattr(exception, "text", "") or "")
-        try:
-            retry_after = float(headers.get("Retry-After", 0) or 0)
-        except (TypeError, ValueError, AttributeError):
-            retry_after = 0.0
-        try:
-            cf_ray = headers.get("CF-Ray")
-        except AttributeError:
-            cf_ray = None
-
-        text = f"{exception} {body}"
-        is_cloudflare = (
-            "1015" in text or "Cloudflare" in text or "blocked from accessing" in text
-        )
-        label = "Cloudflare" if is_cloudflare else "sin cuerpo JSON"
-
-        backoff = min(900 * (2 ** (self.consecutive_429s - 1)), 3600)
-        wait_secs = max(backoff, retry_after) + random.uniform(0, 60)
-
-        logger.error(
-            f"Bloqueo de IP de Discord (429, {label}) en {source}. "
-            f"Retry-After={retry_after:g} CF-Ray={cf_ray} "
-            f"Pausa: {int(wait_secs)}s (consecutivos: {self.consecutive_429s})"
-        )
-
-        self.error_cooldown = time.time() + wait_secs
-        self.bot.global_error_cooldown = self.error_cooldown
-
-        try:
-            await self.bot.analytics_repo.log_error(
-                "discord_429_ip_block",
-                f"Source: {source}. Pausa: {int(wait_secs)}s. Retry-After: {retry_after:g}. "
-                f"Consecutivos: {self.consecutive_429s}",
-                f"dalet_nlpchat.{source}",
-                None,
-            )
-        except Exception:
-            pass
-
+        self.error_cooldown = self.bot.global_error_cooldown
         return wait_secs
 
     @staticmethod
@@ -319,12 +292,14 @@ class DaletNLPChat(commands.Cog):
             pass
 
         # Throttling por bloqueo de IP / rate limit previo: no enviar nada, ni siquiera "estoy on"
-        if time.time() < self.error_cooldown:
+        if self._paused():
             return
 
         # Respuesta prioritaria de estado de conexión
         if content_lower in ("dalet on", "dalet, on", "dale on"):
             logger.info(f"Trigger 'dalet on' en #{message.channel.name}")
+            if not can_send(message):
+                return
             try:
                 await message.channel.send("estoy on")
             except discord.HTTPException as e:
@@ -348,7 +323,7 @@ class DaletNLPChat(commands.Cog):
                 )
                 try:
                     # Solo confirmar si de verdad se guardó (BD disponible y sin opt-out)
-                    if saved is not None:
+                    if saved is not None and can_react(message) and not self._paused():
                         await message.add_reaction("✅")
                 except discord.HTTPException as e:
                     if e.status == 429:
@@ -525,6 +500,8 @@ class DaletNLPChat(commands.Cog):
         last = self._last_repeat_notice.get(message.channel.id)
         line = pick_non_repeating(options, last)
         self._last_repeat_notice[message.channel.id] = line
+        if self._paused() or not can_send(message):
+            return
         try:
             await message.channel.send(line)
         except discord.HTTPException as e:
@@ -545,11 +522,18 @@ class DaletNLPChat(commands.Cog):
         if user_id in self.active_user_responses:
             return
 
-        if time.time() < self.error_cooldown:
+        if self._paused():
             if is_direct_mention:
                 logger.warning(
                     "Throttling activo por 429 previos. Ignorando respuesta."
                 )
+            return
+
+        # Sin permiso para escribir ni reaccionar no tiene sentido gastar una llamada al LLM
+        allowed_send = can_send(message)
+        allowed_react = can_react(message)
+        if not allowed_send and not allowed_react:
+            logger.info(f"Sin permisos para escribir ni reaccionar en el canal {message.channel.id}; se omite.")
             return
 
         self.active_user_responses.add(user_id)
@@ -687,7 +671,7 @@ class DaletNLPChat(commands.Cog):
 
             is_proactive_turn = trigger_type == "proactive"
             # Cooldown de reacciones con emoji (180s por canal) para no saturar con emojis seguidos
-            can_react = time.time() >= self.reaction_cooldowns.get(message.channel.id, 0.0)
+            can_react_now = allowed_react and time.time() >= self.reaction_cooldowns.get(message.channel.id, 0.0)
 
             # Spec-024: dial de tono. Solo cuando le hablan directamente (en modo proactivo habla al canal, no a alguien).
             familiarity, tone_calibration = None, ""
@@ -712,7 +696,7 @@ class DaletNLPChat(commands.Cog):
                         active_room_users=active_users,
                         is_reactive=is_reactive,
                         language=server_lang,
-                        allow_reactions=can_react,
+                        allow_reactions=can_react_now,
                         is_proactive=is_proactive_turn,
                         familiarity=familiarity,
                         tone_calibration=tone_calibration,
@@ -726,7 +710,7 @@ class DaletNLPChat(commands.Cog):
             # si el modelo eligió [PASS] o solo reaccionar con un emoji.
             async with self.bot.discord_semaphore:
                 try:
-                    if is_direct_mention:
+                    if is_direct_mention and allowed_send:
                         async with message.channel.typing():
                             raw_reply = await _ask_llm(timeout=25.0)
                     else:
@@ -768,7 +752,7 @@ class DaletNLPChat(commands.Cog):
             reply = NLPService.resolve_custom_emojis(reply)
 
             # 1. Aplicar reacción con emoji si Dalet decidió reaccionar al mensaje (respetando cooldown)
-            if reaction_emoji and can_react:
+            if reaction_emoji and can_react_now and not self._paused():
                 try:
                     await message.add_reaction(reaction_emoji)
                     self.reaction_cooldowns[message.channel.id] = time.time() + 180.0
@@ -783,17 +767,14 @@ class DaletNLPChat(commands.Cog):
                     logger.debug(f"Error aplicando reacción '{reaction_emoji}': {e}")
 
             # 2. Enviar respuesta de texto si hay contenido verbal (usando Reply nativo sin @ping)
+            if reply and not allowed_send:
+                logger.info(f"Sin permiso para escribir en el canal {message.channel.id}; respuesta descartada.")
+                reply = ""
+            if reply and self._paused():
+                reply = ""  # otro cog activó la pausa mientras se generaba la respuesta
             if reply:
                 try:
-                    if hasattr(message, "reply"):
-                        try:
-                            await message.reply(reply, mention_author=False, allowed_mentions=discord.AllowedMentions(everyone=False, roles=False, users=True))
-                        except discord.HTTPException as e_rep:
-                            if e_rep.status == 429:
-                                raise
-                            await message.channel.send(reply, allowed_mentions=discord.AllowedMentions(everyone=False, roles=False, users=True))
-                    else:
-                        await message.channel.send(reply, allowed_mentions=discord.AllowedMentions(everyone=False, roles=False, users=True))
+                    await self._send_reply_chunks(message, reply)
                     self.consecutive_429s = 0
                     self.bot.global_consecutive_429s = 0
 
@@ -862,6 +843,32 @@ class DaletNLPChat(commands.Cog):
         finally:
             self.active_user_responses.discard(user_id)
 
+
+    async def _send_reply_chunks(self, message: discord.Message, reply: str):
+        """Envía la respuesta partida en trozos de <=2000 caracteres.
+
+        El primero va como reply nativo (sin @ping) si hay permiso para leer el historial;
+        el resto con channel.send. Si el reply falla por algo que no sea 429 (p. ej. el mensaje
+        original se borró), ese mismo trozo se reenvía con channel.send: nunca el texto entero.
+        """
+        mentions = discord.AllowedMentions(everyone=False, roles=False, users=True)
+        chunks = split_message(reply)
+        if not chunks:
+            return
+        first, rest = chunks[0], chunks[1:]
+        if hasattr(message, "reply") and can_reply_with_reference(message):
+            try:
+                await message.reply(first, mention_author=False, allowed_mentions=mentions)
+            except discord.HTTPException as e_rep:
+                if e_rep.status == 429:
+                    raise
+                await message.channel.send(first, allowed_mentions=mentions)
+        else:
+            await message.channel.send(first, allowed_mentions=mentions)
+        for chunk in rest:
+            if self._paused():
+                return
+            await message.channel.send(chunk, allowed_mentions=mentions)
 
     async def _log_interaction(
         self, message: discord.Message, trigger_type: str, provider: str, reply: str

@@ -20,6 +20,7 @@ from discord.ext import commands
 
 import config
 from database.repositories.base_repository import BaseRepository
+from services.discord_guard import can_send, is_paused, pause_for_ip_block
 from ui.locales import t
 
 logger = logging.getLogger("dalet.handlers.eastereggs")
@@ -129,6 +130,9 @@ class EasterEggs(commands.Cog, name="Easter Eggs"):
         responses = match_prefixed(message.content) or match_keyword(message.content)
         if not responses:
             return
+        # Pausa global por bloqueo de IP o sin permiso para escribir: silencio (cada fallo suma en Cloudflare)
+        if is_paused(self.bot) or not can_send(message):
+            return
         if not await self.is_enabled(message.guild.id):
             return
         try:  # respetar canales bloqueados con /lock
@@ -141,7 +145,10 @@ class EasterEggs(commands.Cog, name="Easter Eggs"):
         try:
             await message.channel.send(random.choice(responses), allowed_mentions=discord.AllowedMentions.none())
         except discord.HTTPException as e:
-            logger.debug(f"No se pudo enviar easter egg: {e}")
+            if e.status == 429:
+                await pause_for_ip_block(self.bot, e, "easter_egg", origin="dalet_eastereggs")
+            else:
+                logger.debug(f"No se pudo enviar easter egg: {e}")
 
     # ---------------- toggle de admins (paridad slash / prefijo) ----------------
     @app_commands.command(name="eastereggs", description="[ADMIN] Turns Dalet's secret easter egg replies on or off in this server.")

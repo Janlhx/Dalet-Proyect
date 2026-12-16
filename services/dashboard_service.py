@@ -295,7 +295,16 @@ class DashboardService:
             "status": status,
             "tokens_per_hour": health_history.tokens_per_hour(now),
             "commands": cls.get_command_usage(days=7, limit=10),
+            "discord_http": cls._discord_http_snapshot(),
         }
+
+    @staticmethod
+    def _discord_http_snapshot() -> dict:
+        try:
+            from services.discord_http_stats import snapshot
+            return snapshot()
+        except Exception:
+            return {}
 
     @classmethod
     def get_command_usage(cls, days: int = 7, limit: int = 10) -> dict:

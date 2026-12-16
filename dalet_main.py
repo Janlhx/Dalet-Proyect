@@ -333,6 +333,10 @@ async def main():
             bot.global_error_cooldown = 0
             bot.global_consecutive_429s = 0
 
+            # Contador de peticiones HTTP a Discord por ruta y resultado (log cada minuto + dashboard)
+            from services.discord_http_stats import install as install_discord_http_stats
+            install_discord_http_stats(bot)
+
             # Semáforo global: máx 6 respuestas de IA generándose en paralelo
             # Evita bursts descontrolados pero permite interacción simultánea en múltiples servidores
             bot.discord_semaphore = asyncio.Semaphore(6)
@@ -364,6 +368,11 @@ async def main():
             # Check global: bloqueo de canales
             @bot.check
             async def global_block_check(ctx):
+                # Pausa global por bloqueo de IP: ningún comando con prefijo responde (silencioso)
+                from services.discord_guard import is_paused
+                if is_paused(bot):
+                    return False
+
                 allowed = ["unlock", "cs", "channelstatus", "status"]
                 if ctx.command and ctx.command.name in allowed:
                     return True
