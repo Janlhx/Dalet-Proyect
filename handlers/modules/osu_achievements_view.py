@@ -158,8 +158,8 @@ def shown_rarity(a: dict, summary: dict) -> float | None:
 
 def _rarest(summary: dict, by_code: dict) -> tuple[dict, float | None] | None:
     """(logro, %) con el % más bajo; los empates los gana el más difícil. Si ninguno tiene un % que valga
-    la pena mostrar: (el más difícil que tienes, None)."""
-    owned = [by_code[c] for c in summary["unlocked"] if c in by_code]
+    la pena mostrar: (el más difícil que tienes, None). Los de "Con Dalet" solo cuentan si no tienes nada más."""
+    owned = oa.without_usage([by_code[c] for c in summary["unlocked"] if c in by_code])
     if not owned:
         return None
     rated = [(a, shown_rarity(a, summary)) for a in owned]

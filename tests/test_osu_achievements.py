@@ -380,6 +380,44 @@ def test_rarest_tie_break_prefers_harder_tier():
     assert "Rarest you have: **1,000 total pp** · 4% of linked players" in text
 
 
+def test_usage_achievements_never_count_as_hardest(monkeypatch):
+    from handlers.modules.osu_achievements_view import build_achievement_pages
+
+    by = oa.by_code()
+    osu_codes = ["linked", "pp_5k", "rank_100k", "top_300pp"]
+    picked = oa.pick_hardest([by[c] for c in osu_codes])
+    assert picked["category"] != "dalet_use" and picked["code"] == "top_300pp"
+    # pocos vinculados: "El más difícil", nunca "Cuenta vinculada"
+    monkeypatch.setattr(oa, "ACH_RARITY_MIN_POPULATION", 10)
+    summary = _rarest_summary(osu_codes, {c: 100.0 for c in osu_codes}, {"api": 3, "usage": 3})
+    text = _page_text(build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True), "summary")
+    assert f"Hardest you have: **{oa.name('top_300pp', 'en')}**" in text
+    assert oa.name("linked", "en") not in text.split("Hardest you have")[1]
+    # con base suficiente, aunque el de uso tenga el % más bajo, gana el de osu! más raro
+    summary = _rarest_summary(osu_codes, {"linked": 1.0, "pp_5k": 30.0, "rank_100k": 20.0, "top_300pp": 50.0},
+                              {"api": 25, "usage": 25})
+    text = _page_text(build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True), "summary")
+    assert f"Rarest you have: **{oa.name('rank_100k', 'en')}** · 20% of linked players" in text
+
+
+def test_only_usage_achievements_pick_one_of_those(monkeypatch):
+    from handlers.modules.osu_achievements_view import build_achievement_pages
+
+    by = oa.by_code()
+    assert oa.pick_hardest([by["linked"], by["regular"], by["veteran"]])["code"] == "veteran"
+    monkeypatch.setattr(oa, "ACH_RARITY_MIN_POPULATION", 10)
+    summary = _rarest_summary(["linked", "use_recent"], {"linked": 100.0, "use_recent": 100.0}, {"usage": 3})
+    text = _page_text(build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True), "summary")
+    assert "Hardest you have: **" in text
+    hardest = text.split("Hardest you have: **")[1].split("**")[0]
+    assert hardest in (oa.name("linked", "en"), oa.name("use_recent", "en"))
+
+
+def test_pick_hardest_secrets_above_osu():
+    by = oa.by_code()
+    assert oa.pick_hardest([by["pp_10k"], by["wysi"], by["linked"]])["code"] == "wysi"
+
+
 def test_rarest_minimum_population_hides_percentages(monkeypatch):
     from handlers.modules.osu_achievements_view import build_achievement_pages
 
@@ -390,10 +428,12 @@ def test_rarest_minimum_population_hides_percentages(monkeypatch):
         text = _page_text(pages, "summary")
         assert f"{label}: **{oa.name('pp_5k', lang)}**" in text
         assert "100%" not in text and "100%" not in _page_text(pages, "progress")
-    # osu! sin base suficiente pero "Con Dalet" sí: el % de uso se ve y es el que cuenta como el más raro
+    # osu! sin base suficiente pero "Con Dalet" sí: el % de uso se ve en su página, pero el resumen sigue
+    # mostrando el logro de osu! (los de uso nunca cuentan como el más raro/difícil si hay otros)
     summary = _rarest_summary(["pp_5k", "use_recent"], {"pp_5k": 100.0, "use_recent": 40.0}, {"api": 3, "usage": 50})
     pages = build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True)
-    assert "Rarest you have: **" in _page_text(pages, "summary") and "40% of Dalet users" in _page_text(pages, "summary")
+    assert "Hardest you have: **5,000 total pp**" in _page_text(pages, "summary")
+    assert "40% of Dalet users" in _page_text(pages, "dalet_use")
     assert "% of linked players" not in _page_text(pages, "progress")
     # el umbral es configurable
     monkeypatch.setattr(oa, "ACH_RARITY_MIN_POPULATION", 3)
