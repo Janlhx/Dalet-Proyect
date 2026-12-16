@@ -214,7 +214,10 @@ def test_summary_and_rarity_without_link(usage):
     pages = build_achievement_pages("jan", "osu!", s, "es", viewer_is_owner=True, no_link_name="jan")
     assert [k for k, _ in pages] == ["summary", "dalet_use"]
     text = json.dumps([e.to_dict() for _, e in pages], ensure_ascii=False)
-    assert "Con Dalet" in text and "Primer /recent" in text and "50% de quienes usan a Dalet" in text
+    assert "Con Dalet" in text and "Primer /recent" in text
+    # 2 usuarios: menos que ACH_RARITY_MIN_POPULATION, así que sin % y "El más difícil que tienes"
+    assert s["rarity_population"]["usage"] == 2
+    assert "50%" not in text and "El más difícil que tienes: **Primer /recent**" in text
     assert "Logros de jan" in text and "/link" in text
 
 

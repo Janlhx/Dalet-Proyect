@@ -130,7 +130,7 @@ def _item_line(a: dict, summary: dict, lang: str, viewer_is_owner: bool) -> str:
         if value:
             parts.append(f"`{value}`")
         parts.append(_date(row.get("unlocked_at")))
-        pct = (summary.get("rarity") or {}).get(code)
+        pct = shown_rarity(a, summary)
         if pct is not None:
             key = "ach.rarity_usage" if a.get("source") == "usage" else "ach.rarity"
             parts.append(t(key, lang, pct=f"{pct:g}"))
@@ -140,10 +140,34 @@ def _item_line(a: dict, summary: dict, lang: str, viewer_is_owner: bool) -> str:
     return f"{DaletAtoms.GLYPH_SUB} {oa.name(code, lang)} {DaletAtoms.GLYPH_PIPE} {oa.description(code, lang)}"
 
 
-def _rarest(summary: dict, by_code: dict) -> tuple[dict, float] | None:
-    rarity = summary.get("rarity") or {}
-    owned = [(by_code[c], rarity[c]) for c in summary["unlocked"] if c in by_code and c in rarity]
-    return min(owned, key=lambda x: x[1]) if owned else None
+def _source(a: dict) -> str:
+    return "usage" if a.get("source") == "usage" else "api"
+
+
+def shown_rarity(a: dict, summary: dict) -> float | None:
+    """El % de un logro, o None si su población (vinculados / usuarios) es muy chica para que signifique algo.
+    Sin `rarity_population` (resúmenes armados a mano) se muestra tal cual."""
+    pct = (summary.get("rarity") or {}).get(a["code"])
+    if pct is None:
+        return None
+    population = (summary.get("rarity_population") or {}).get(_source(a))
+    if population is not None and population < oa.ACH_RARITY_MIN_POPULATION:
+        return None
+    return pct
+
+
+def _rarest(summary: dict, by_code: dict) -> tuple[dict, float | None] | None:
+    """(logro, %) con el % más bajo; los empates los gana el más difícil. Si ninguno tiene un % que valga
+    la pena mostrar: (el más difícil que tienes, None)."""
+    owned = [by_code[c] for c in summary["unlocked"] if c in by_code]
+    if not owned:
+        return None
+    rated = [(a, shown_rarity(a, summary)) for a in owned]
+    rated = [(a, p) for a, p in rated if p is not None]
+    if not rated:
+        return oa.pick_hardest(owned), None
+    low = min(p for _, p in rated)
+    return oa.pick_hardest([a for a, p in rated if p == low]), low
 
 
 def build_achievement_pages(display_name: str, mode_title: str, summary: dict, lang: str, viewer_is_owner: bool,
@@ -172,8 +196,11 @@ def build_achievement_pages(display_name: str, mode_title: str, summary: dict, l
         rare = _rarest(summary, {a["code"]: a for a in summary["visible"]})
         if rare:
             a, pct = rare
-            key = "ach.rarity_usage" if a.get("source") == "usage" else "ach.rarity"
-            lines.append(f"{DaletAtoms.GLYPH_STAR} {t('ach.rarest', lang)}: **{oa.name(a['code'], lang)}** · {t(key, lang, pct=f'{pct:g}')}")
+            if pct is None:
+                lines.append(f"{DaletAtoms.GLYPH_STAR} {t('ach.hardest', lang)}: **{oa.name(a['code'], lang)}**")
+            else:
+                key = "ach.rarity_usage" if a.get("source") == "usage" else "ach.rarity"
+                lines.append(f"{DaletAtoms.GLYPH_STAR} {t('ach.rarest', lang)}: **{oa.name(a['code'], lang)}** · {t(key, lang, pct=f'{pct:g}')}")
     else:
         lines.append(f"{DaletAtoms.GLYPH_SUB} {t('ach.none', lang)}")
     if retro_ran:

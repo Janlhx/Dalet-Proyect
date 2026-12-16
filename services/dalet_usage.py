@@ -219,7 +219,8 @@ class DaletUsageService:
             logger.info(f"[Con Dalet] {uid} desbloqueó {new}")
         return new
 
-    async def rarity(self) -> dict[str, float]:
+    async def rarity_data(self) -> tuple[dict[str, float], int]:
+        """(% de usuarios de Dalet que tienen cada logro "Con Dalet", cuántos usuarios hay). Cacheado 1 h."""
         cached = self._rarity.get("all")
         if cached is not None:
             return cached
@@ -229,8 +230,11 @@ class DaletUsageService:
         except Exception:
             counts, users = {}, 0
         out = {c: min(100.0, round(100.0 * n / users, 1)) for c, n in counts.items()} if users else {}
-        self._rarity["all"] = out
-        return out
+        self._rarity["all"] = (out, int(users or 0))
+        return self._rarity["all"]
+
+    async def rarity(self) -> dict[str, float]:
+        return (await self.rarity_data())[0]
 
     async def rows(self, user_id: int) -> list[dict]:
         try:

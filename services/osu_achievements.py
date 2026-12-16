@@ -27,6 +27,9 @@ logger = logging.getLogger("dalet.services.osu_achievements")
 
 CATALOG_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "osu_achievements.json")
 RARITY_TTL_SEC = 3600
+# Por debajo de esta población (vinculados para osu!, usuarios para "Con Dalet") el % no dice nada:
+# la tarjeta muestra "El más difícil que tienes" sin porcentajes.
+ACH_RARITY_MIN_POPULATION = int(os.getenv("ACH_RARITY_MIN_POPULATION", "10") or 10)
 RETRO_TOP_LIMIT = 100
 RETRO_MAX_ATTR_CALLS = 10
 NEAR_FAIL_KEEP_IDS = 20
@@ -71,6 +74,41 @@ def active_achievements(catalog: dict | None = None) -> list[dict]:
 
 def by_code(catalog: dict | None = None) -> dict:
     return {a["code"]: a for a in (catalog or load_catalog())["achievements"]}
+
+
+def _chain(a: dict) -> tuple:
+    """Logros de la misma cadena (1k/2k/5k pp, top 100k/10k/1k...) comparten tipo de regla y clave."""
+    rule = a.get("rule") or {}
+    return rule.get("type"), rule.get("key"), rule.get("prefix")
+
+
+def _tier(a: dict) -> float | None:
+    """Qué tan alto es el escalón dentro de su cadena (más = más difícil)."""
+    rule = a.get("rule") or {}
+    if rule.get("max") is not None:  # rango global: un número menor es más difícil
+        return -float(_float(rule["max"]) or 0)
+    for k in ("min", "min_stars", "count", "max_ur"):
+        v = _float(rule.get(k))
+        if v is not None:
+            return -v if k == "max_ur" else v
+    return None
+
+
+def pick_hardest(achievements: list[dict], catalog: dict | None = None) -> dict | None:
+    """El más difícil de una lista: en la misma cadena gana el escalón más alto; entre cadenas, el que va
+    más tarde en el catálogo (orden estable)."""
+    if not achievements:
+        return None
+    order = {a["code"]: i for i, a in enumerate((catalog or load_catalog())["achievements"])}
+    keep = [
+        a for a in achievements
+        if not any(
+            b is not a and _chain(b) == _chain(a) and _tier(a) is not None and _tier(b) is not None
+            and _tier(b) > _tier(a)
+            for b in achievements
+        )
+    ]
+    return max(keep, key=lambda a: order.get(a["code"], -1))
 
 
 # -- helpers de jugadas ---------------------------------------------------------
@@ -487,8 +525,8 @@ class OsuAchievementService:
             hits += [h for h in evaluate_stats(stats, self.catalog) if h["code"] not in done]
         return await self._unlock_all(user_id, server_id, mode, hits, "retro", remember=False)
 
-    async def rarity(self, mode: str) -> dict[str, float]:
-        """% de jugadores vinculados a Dalet que tienen cada logro (COUNT cacheado 1 h)."""
+    async def rarity_data(self, mode: str) -> tuple[dict[str, float], int]:
+        """(% de jugadores vinculados a Dalet que tienen cada logro, cuántos vinculados hay). Cacheado 1 h."""
         cached = self._rarity.get(mode)
         if cached is not None:
             return cached
@@ -498,8 +536,11 @@ class OsuAchievementService:
         except Exception:
             counts, players = {}, 0
         out = {code: round(100.0 * n / players, 1) for code, n in counts.items()} if players else {}
-        self._rarity[mode] = out
-        return out
+        self._rarity[mode] = (out, int(players or 0))
+        return self._rarity[mode]
+
+    async def rarity(self, mode: str) -> dict[str, float]:
+        return (await self.rarity_data(mode))[0]
 
     async def summary(self, user_id: int, mode: str | None, include_osu: bool = True) -> dict:
         """Lo que necesita la tarjeta de /achievements: los de osu! del modo + los de "Con Dalet".
@@ -513,8 +554,10 @@ class OsuAchievementService:
         all_rows = rows + usage_rows
         unlocked = {r["code"]: r for r in all_rows}
         visible = (active_achievements(self.catalog) if include_osu else []) + usage_achievements(self.catalog)
-        rarity = dict(await self.rarity(mode)) if include_osu else {}
-        rarity.update(await usage.rarity())
+        osu_rarity, players = await self.rarity_data(mode) if include_osu else ({}, 0)
+        usage_rarity, users = await usage.rarity_data()
+        rarity = dict(osu_rarity)
+        rarity.update(usage_rarity)
         return {
             "unlocked": unlocked,
             "visible": visible,
@@ -522,6 +565,8 @@ class OsuAchievementService:
             "count": sum(1 for a in visible if a["code"] in unlocked),
             "latest": max(all_rows, key=lambda r: r["unlocked_at"]) if all_rows else None,
             "rarity": rarity,
+            # Base de cada %: los de osu! sobre vinculados, los de "Con Dalet" sobre usuarios.
+            "rarity_population": {"api": players, "usage": users},
         }
 
 
