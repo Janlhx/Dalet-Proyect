@@ -215,6 +215,12 @@ class ModerationCog(commands.Cog, name="Moderación"):
         if not channel:
             return
 
+        # Pausa global por bloqueo de IP: la acción de moderación ya se aplicó, solo se omite el aviso
+        from services.discord_guard import is_paused
+        if is_paused(self.bot):
+            logger.info(f"Aviso de moderación omitido (pausa por bloqueo de IP): {action_taken} a {message.author.id}")
+            return
+
         color = _SEVERITY_COLORS.get(result.severity, DaletAtoms.COLOR_WARNING)
         embed = discord.Embed(
             title=f"{DaletAtoms.EMOJI_DALET} Auto-mod — {_SEVERITY_LABELS.get(result.severity, result.severity)}",
@@ -248,6 +254,12 @@ class ModerationCog(commands.Cog, name="Moderación"):
             await channel.send(content=mention_prefix or None, embed=embed)
         except discord.Forbidden:
             logger.warning(f"Sin permisos para enviar al canal de logs de mod ({log_channel_id})")
+        except discord.HTTPException as e:
+            if e.status == 429:
+                from services.discord_guard import pause_for_ip_block
+                await pause_for_ip_block(self.bot, e, "mod_log", origin="dalet_moderation")
+            else:
+                logger.warning(f"No se pudo enviar el aviso de moderación: {e}")
 
     # ------------------------------------------------------------------
     # Slash commands de configuración modular

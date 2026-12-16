@@ -52,6 +52,9 @@ class DaletGreetings(commands.Cog, name="Sistema de Bienvenidas"):
         if member.bot:
             return
             
+        from services.discord_guard import is_paused
+        if is_paused(self.bot):
+            return
         channel = await self.get_target_channel(member.guild.id)
         if not channel:
             return
@@ -69,6 +72,9 @@ class DaletGreetings(commands.Cog, name="Sistema de Bienvenidas"):
         if member.bot:
             return
             
+        from services.discord_guard import is_paused
+        if is_paused(self.bot):
+            return
         channel = await self.get_target_channel(member.guild.id)
         if not channel:
             return
