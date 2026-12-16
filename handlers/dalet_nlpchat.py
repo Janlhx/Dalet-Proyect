@@ -816,6 +816,11 @@ class DaletNLPChat(commands.Cog):
                             )
                         )
 
+                    # Logros "Con Dalet" (Hola, Dalet / rachas de chat). Nunca en turnos proactivos
+                    # ni se agregan al mensaje: solo se guardan (y quedan como hito para que los saque ella).
+                    if trigger_type != "proactive":
+                        asyncio.create_task(self._record_chat_usage(message.author, server_id))
+
                 except discord.HTTPException as e:
                     if e.status == 429:
                         await self._handle_429(e, "send_message")
@@ -843,6 +848,14 @@ class DaletNLPChat(commands.Cog):
         finally:
             self.active_user_responses.discard(user_id)
 
+
+    @staticmethod
+    async def _record_chat_usage(author, server_id) -> None:
+        try:
+            from services.dalet_usage import get_usage_service
+            await get_usage_service().record(author.id, server_id, chat=True)
+        except Exception as e:
+            logger.debug(f"[Con Dalet] no se pudo registrar el chat de {getattr(author, 'id', '?')}: {e}")
 
     async def _send_reply_chunks(self, message: discord.Message, reply: str):
         """Envía la respuesta partida en trozos de <=2000 caracteres.

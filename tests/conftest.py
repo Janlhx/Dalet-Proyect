@@ -31,3 +31,41 @@ def pytest_sessionfinish(session, exitstatus):
     for t in threading.enumerate():
         if t is not threading.main_thread() and t.is_alive() and not t.daemon:
             print(f"[conftest] Hilo non-daemon aún vivo al cerrar pytest: {t.name}")
+
+
+import pytest
+
+
+class _NullUsageRepo:
+    """Repo vacío para los logros "Con Dalet": ningún test toca Turso por la telemetría de comandos."""
+
+    async def _none(self, *a, **k):
+        return None
+
+    get_usage = set_usage = get_state = set_state = _none
+
+    async def unlock(self, *a, **k):
+        return False
+
+    async def list_for_user(self, *a, **k):
+        return []
+
+    async def code_counts(self, *a, **k):
+        return {}
+
+    async def count_usage_keys(self, *a, **k):
+        return 0
+
+    usage_users = count_usage_keys
+
+    async def has_bancho_link(self, *a, **k):
+        return False
+
+    has_chat_history = has_bancho_link
+
+
+@pytest.fixture(autouse=True)
+def _isolate_dalet_usage(monkeypatch):
+    from services import dalet_usage
+    monkeypatch.setattr(dalet_usage, "_shared", dalet_usage.DaletUsageService(repo=_NullUsageRepo(), milestone_repo=object()))
+    yield

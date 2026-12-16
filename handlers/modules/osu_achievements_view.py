@@ -11,7 +11,7 @@ from services import osu_achievements as oa
 from ui.atoms import DaletAtoms
 from ui.locales import t
 
-CATEGORY_ORDER = ("progress", "plays", "coach", "dalet")
+CATEGORY_ORDER = ("progress", "plays", "coach", "dalet_use", "dalet")
 FIELD_LIMIT = 1024
 MODES = ("osu", "taiko", "fruits", "mania")
 
@@ -28,9 +28,13 @@ async def achievements_response(bot, *, target_id: int, target_name: str, caller
                                 mode: str, lang: str, mode_title: str):
     """Lógica compartida de /achievements y d.achievements. Devuelve (embed, None) o (None, texto)."""
     linked = await bot.osu_repo.get_linked_username(target_id, server="bancho")
-    if not linked:
-        return None, f"{DaletAtoms.GLYPH_POINTER} {t('ach.no_link', lang, name=target_name)}"
     svc = oa.get_achievement_service()
+    if not linked:
+        # Sin osu! vinculado: igual se ven los logros "Con Dalet" (no necesitan cuenta).
+        summary = await svc.summary(target_id, None, include_osu=False)
+        embed = build_achievements_embed(target_name, mode_title, summary, lang, viewer_is_owner=int(target_id) == int(caller_id),
+                                         no_link_name=target_name)
+        return embed, None
     owner = int(target_id) == int(caller_id)
     retro_ran = False
     # Retroactivo una sola vez, y solo cuando miras TUS logros (nunca al mirar los de otro).
@@ -73,7 +77,7 @@ def _clip(lines: list[str]) -> str:
 
 
 def build_achievements_embed(display_name: str, mode_title: str, summary: dict, lang: str, viewer_is_owner: bool,
-                             retro_ran: bool = False) -> discord.Embed:
+                             retro_ran: bool = False, no_link_name: str | None = None) -> discord.Embed:
     unlocked = summary["unlocked"]
     rarity = summary.get("rarity") or {}
     lines = [f"**{t('ach.count', lang, count=summary['count'], total=summary['total'])}**"]
@@ -86,8 +90,13 @@ def build_achievements_embed(display_name: str, mode_title: str, summary: dict, 
         lines.append(f"{DaletAtoms.GLYPH_SUB} {t('ach.none', lang)}")
     if retro_ran:
         lines.append(f"{DaletAtoms.GLYPH_SUB} {t('ach.retro_note', lang)}")
+    if no_link_name:
+        lines.append(f"{DaletAtoms.GLYPH_SUB} {t('ach.no_link_usage', lang, name=no_link_name)}")
+        title = t("ach.title_usage", lang, username=display_name)
+    else:
+        title = t("ach.title", lang, username=display_name, mode=mode_title)
     embed = discord.Embed(
-        title=f"{DaletAtoms.GLYPH_VERDICT} {t('ach.title', lang, username=display_name, mode=mode_title)}",
+        title=f"{DaletAtoms.GLYPH_VERDICT} {title}",
         description="\n".join(lines),
         color=DaletAtoms.COLOR_PRIMARY,
     )
@@ -112,7 +121,8 @@ def build_achievements_embed(display_name: str, mode_title: str, summary: dict, 
                 parts.append(_date(row.get("unlocked_at")))
                 pct = rarity.get(code)
                 if pct is not None:
-                    parts.append(t("ach.rarity", lang, pct=f"{pct:g}"))
+                    key = "ach.rarity_usage" if a.get("source") == "usage" else "ach.rarity"
+                    parts.append(t(key, lang, pct=f"{pct:g}"))
                 rows.append(" · ".join(parts))
             elif a.get("hidden"):
                 rows.append(f"{DaletAtoms.GLYPH_SUB} {t('ach.hidden', lang)}")

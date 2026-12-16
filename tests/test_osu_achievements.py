@@ -70,7 +70,7 @@ def test_catalog_is_valid_and_localized():
     assert len(codes) == len(set(codes)) >= 20
     for a in cat["achievements"]:
         assert a["category"] in cat["categories"]
-        assert a["source"] in ("api", "replay")
+        assert a["source"] in ("api", "replay", "usage")
         for lang in ("es", "en"):
             for part in ("name", "desc"):
                 key = f"ach.{a['code']}.{part}"
@@ -251,7 +251,8 @@ def test_rarity_and_summary(svc):
     run(svc.repo.unlock(1, "osu", "pp_1k", 1000, {}, "api", 5, "2025-01-01 00:00:00"))
     run(svc.repo.unlock(2, "osu", "pp_1k", 1000, {}, "api", 5, "2025-01-02 00:00:00"))
     summary = run(svc.summary(1, "osu"))
-    assert summary["count"] == 1 and summary["total"] == len(oa.active_achievements())
+    from services.dalet_usage import usage_achievements
+    assert summary["count"] == 1 and summary["total"] == len(oa.active_achievements()) + len(usage_achievements())
     assert summary["rarity"]["pp_1k"] == 50.0
     run(svc.repo.unlock(3, "osu", "pp_1k", 1000, {}, "api", 5, "2025-01-02 00:00:00"))
     assert run(svc.rarity("osu"))["pp_1k"] == 50.0  # cacheado 1 h

@@ -20,6 +20,7 @@ class ChangelogService:
     REPO_URL = "https://github.com/Janlhx/Dalet-Proyect"
 
     _FALLBACK_COMMITS = [
+        ("usage-ach", "feat(osu): achievements for using Dalet, with daily streaks: a new With Dalet category in /achievements (first /recent, /top, /op, /usercompare and /skills, linked account, first chat, 5 different osu! commands, 7 and 30 different days, and streaks for /progress, /recent and chatting with her), counted in distinct UTC days so spam earns nothing, and visible even without a linked osu! account", "✦"),
         ("spec-032", "feat(osu): /achievements (d.logros, d.ach) collects your osu! achievements from official data only (pp and rank marks, first FCs by stars with mods, big plays, the 'Almost' fail streak and a few secrets), checks your past top plays once, shows rarity among linked players, and /progress shows your latest three (Spec-032)", "✦"),
         ("spec-029", "feat(osu): she comments your /recent and /top in one short line (AI only for notable plays, cheap and capped, free lines otherwise), remembers your osu! milestones to bring them up later in chat, and d.rsm/d.topt/d.opc become aliases of d.rs/d.top/d.op (Spec-029)", "✦"),
         ("sendguard", "fix(chat): replies over 2000 characters are split instead of failing, every module stays quiet during a Discord IP block, she checks channel permissions before writing, and Discord API requests are counted per route on the dashboard", "▪"),
