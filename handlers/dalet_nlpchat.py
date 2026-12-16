@@ -23,6 +23,7 @@ from services.discord_guard import (
     can_react, can_reply_with_reference, can_send, is_paused, pause_for_ip_block,
 )
 from services.message_split import split_message
+from services.notice_throttle import NoticeThrottle, NOTICE_REACTION, SEND, REACT
 
 logger = logging.getLogger("dalet.handlers.nlp")
 
@@ -34,6 +35,15 @@ MAX_MESSAGES_WINDOW = 20
 REACTIVE_SESSION_MAX = 12
 REACTIVE_SESSION_COOLDOWN = 2
 REPEAT_NOTICE_KEYS = ("chat.repeat_1", "chat.repeat_2", "chat.repeat_3")  # Spec-024: avisos localizados, sin repetir
+# Variantes de cada aviso fijo (ui/locales.py). Se elige una al azar sin repetir la última del canal.
+NOTICE_KEYS = {
+    "cooldown_session": ("chat.cooldown_session", "chat.cooldown_session_2", "chat.cooldown_session_3"),
+    "cooldown_user": ("chat.cooldown_user", "chat.cooldown_user_2", "chat.cooldown_user_3"),
+    "cooldown_busy": ("chat.cooldown_busy", "chat.cooldown_busy_2", "chat.cooldown_busy_3"),
+    "repeat": REPEAT_NOTICE_KEYS,
+    "budget_user": ("chat.budget_user_1", "chat.budget_user_2", "chat.budget_user_3", "chat.budget_user_4"),
+    "budget_server": ("chat.budget_server_1", "chat.budget_server_2", "chat.budget_server_3"),
+}
 
 
 class DaletNLPChat(commands.Cog):
@@ -55,7 +65,8 @@ class DaletNLPChat(commands.Cog):
         self.recent_user_messages: TTLCache = TTLCache(maxsize=5000, ttl=300)
         self.proactive_channels: TTLCache = TTLCache(maxsize=2000, ttl=7200)
         self.reaction_cooldowns: TTLCache = TTLCache(maxsize=2000, ttl=3600)
-        self._cooldown_notified: TTLCache = TTLCache(maxsize=5000, ttl=3600)  # avisos de cooldown ya enviados
+        # Avisos fijos (cooldown, presupuesto, "no me repitas"): uno por ventana, luego como mucho una reacción
+        self.notice_throttle = NoticeThrottle()
         # Spec-024: últimas respuestas de Dalet por canal (anti-repetición) y último aviso de "no me repitas"
         self.recent_replies = RecentReplies(per_channel=8)
         self._last_repeat_notice: TTLCache = TTLCache(maxsize=2000, ttl=3600)
@@ -154,46 +165,88 @@ class DaletNLPChat(commands.Cog):
         self.reactive_sessions[key] = {"count": 1, "cooldown_until": 0}
         return "ok"
 
+    async def _notice_language(self, message: discord.Message) -> str:
+        try:
+            return await self.bot.admin_repo.resolve_language(
+                message.author.id, message.guild.id if message.guild else None, default="en"
+            )
+        except Exception:
+            return "en"
+
+    def _pick_notice(self, kind: str, lang: str, channel_id: int, **kwargs) -> str:
+        """Elige una variante del aviso al azar, sin repetir la última que salió en el canal."""
+        from ui.locales import t
+        options = [t(k, lang, **kwargs) for k in NOTICE_KEYS[kind]]
+        last = self._last_repeat_notice.get((channel_id, kind))
+        line = pick_non_repeating(options, last)
+        self._last_repeat_notice[(channel_id, kind)] = line
+        return line
+
+    async def _throttled_notice(
+        self, message: discord.Message, kind: str, decision: str,
+        delete_after: float | None = None, **fmt,
+    ) -> None:
+        """Ejecuta la decisión del NoticeThrottle: mandar el aviso, reaccionar o nada.
+
+        Nunca muestra "escribiendo..." ni llama al LLM. Si el envío no es posible (sin permiso
+        o pausa global) no se intenta otra vez hasta la siguiente ventana.
+        """
+        if self._paused():
+            return
+        try:
+            if decision == SEND:
+                if not can_send(message):
+                    return
+                lang = await self._notice_language(message)
+                text = self._pick_notice(kind, lang, message.channel.id, **fmt)
+                none = discord.AllowedMentions.none()
+                if can_reply_with_reference(message):
+                    await message.reply(text, mention_author=False, delete_after=delete_after, allowed_mentions=none)
+                else:
+                    await message.channel.send(text, delete_after=delete_after, allowed_mentions=none)
+            elif decision == REACT:
+                if not can_react(message):
+                    return
+                await message.add_reaction(NOTICE_REACTION)
+        except discord.HTTPException as e:
+            if e.status == 429:
+                await self._handle_429(e, f"notice_{kind}")
+            else:
+                logger.debug(f"No se pudo mandar el aviso '{kind}': {e}")
+        except Exception as e:
+            logger.debug(f"No se pudo mandar el aviso '{kind}': {e}")
+
     async def _notify_cooldown(self, message: discord.Message, kind: str, seconds: float):
         """
-        Avisa al usuario de que Dalet está en cooldown con él, una sola vez por ventana de cooldown.
+        Avisa al usuario de que Dalet está en cooldown con él: una vez cada 10 min por
+        (canal, usuario, tipo); después solo una reacción cada 5 min y si no, silencio.
         Discord solo permite mensajes efímeros en interacciones (slash), así que en el chat se usa
         una respuesta corta que se borra sola a los 10 segundos.
         """
-        now = time.time()
-        key = (message.guild.id if message.guild else 0, message.author.id)
-        if now < self._cooldown_notified.get(key, 0.0):
+        if self._paused():
             return
-        self._cooldown_notified[key] = now + max(seconds, 10.0)
-        try:
-            from ui.locales import t
-            try:
-                lang = await self.bot.admin_repo.resolve_language(
-                    message.author.id, message.guild.id if message.guild else None, default="en"
-                )
-            except Exception:
-                lang = "en"
-            secs = max(1, int(seconds + 0.99))
-            wait = f"{secs // 60} min" if secs >= 120 else f"{secs}s"
-            if self._paused() or not can_send(message):
-                return
-            text = t(f"chat.cooldown_{kind}", lang, wait=wait)
-            if can_reply_with_reference(message):
-                await message.reply(
-                    text,
-                    mention_author=False,
-                    delete_after=10,
-                    allowed_mentions=discord.AllowedMentions.none(),
-                )
-            else:
-                await message.channel.send(
-                    text, delete_after=10, allowed_mentions=discord.AllowedMentions.none()
-                )
-        except discord.HTTPException as e:
-            if e.status == 429:
-                await self._handle_429(e, "cooldown_notice")
-        except Exception as e:
-            logger.debug(f"No se pudo avisar del cooldown: {e}")
+        notice = f"cooldown_{kind}" if f"cooldown_{kind}" in NOTICE_KEYS else "cooldown_user"
+        decision = self.notice_throttle.decide_notice(notice, message.channel.id, message.author.id)
+        secs = max(1, int(seconds + 0.99))
+        wait = f"{secs // 60} min" if secs >= 120 else f"{secs}s"
+        await self._throttled_notice(message, notice, decision, delete_after=10, wait=wait)
+
+    async def _send_budget_notice(self, message: discord.Message, reason: str):
+        """Presupuesto diario agotado: aviso una vez por día de presupuesto (usuario: por canal y
+        usuario; servidor: por canal). Luego una reacción cada 5 min como mucho, si no, silencio."""
+        if self._paused():
+            return
+        from services.ai_budget import ai_budget
+        reason = "server" if reason == "server" else "user"
+        decision = self.notice_throttle.decide_budget(
+            reason, ai_budget.day, message.guild.id if message.guild else 0,
+            message.channel.id, message.author.id,
+        )
+        logger.info(
+            f"Presupuesto de IA agotado ({reason}) para usuario {message.author.id} "
+            f"en canal {message.channel.id}: {decision}"
+        )
+        await self._throttled_notice(message, f"budget_{reason}", decision)
 
     def _paused(self) -> bool:
         """Pausa por bloqueo de IP: la propia del cog o la global del bot (la pueden activar otros cogs)."""
@@ -486,29 +539,13 @@ class DaletNLPChat(commands.Cog):
     async def _send_repeat_notice(self, message: discord.Message):
         """Spec-024: aviso corto cuando alguien manda el mismo mensaje dos veces seguidas.
 
-        Antes eran 3 frases fijas en español elegidas al azar (1 de cada 3 veces salía la misma).
-        Ahora vienen de ui/locales.py en el idioma del server y nunca se repite la última del canal.
+        Las frases vienen de ui/locales.py en el idioma del usuario y nunca se repite la última
+        del canal. Como los demás avisos: uno cada 10 min por (canal, usuario), luego reacción o nada.
         """
-        from ui.locales import t
-        try:
-            lang = await self.bot.admin_repo.resolve_language(
-                message.author.id, message.guild.id if message.guild else None, default="en"
-            )
-        except Exception:
-            lang = "en"
-        options = [t(k, lang) for k in REPEAT_NOTICE_KEYS]
-        last = self._last_repeat_notice.get(message.channel.id)
-        line = pick_non_repeating(options, last)
-        self._last_repeat_notice[message.channel.id] = line
-        if self._paused() or not can_send(message):
+        if self._paused():
             return
-        try:
-            await message.channel.send(line)
-        except discord.HTTPException as e:
-            if e.status == 429:
-                await self._handle_429(e, "repeat_notice")
-        except Exception:
-            pass
+        decision = self.notice_throttle.decide_notice("repeat", message.channel.id, message.author.id)
+        await self._throttled_notice(message, "repeat", decision)
 
     async def generate_response(
         self,
@@ -534,6 +571,15 @@ class DaletNLPChat(commands.Cog):
         allowed_react = can_react(message)
         if not allowed_send and not allowed_react:
             logger.info(f"Sin permisos para escribir ni reaccionar en el canal {message.channel.id}; se omite.")
+            return
+
+        # Presupuesto agotado: se decide aquí, antes de leer memoria, mostrar "escribiendo..." o llamar al LLM
+        from services.ai_budget import AiScope, ai_budget
+        budget_scope = AiScope(message.guild.id if message.guild else None, user_id, message.channel.id)
+        budget_block = ai_budget.check(budget_scope)
+        if budget_block:
+            if is_direct_mention:
+                await self._send_budget_notice(message, budget_block)
             return
 
         self.active_user_responses.add(user_id)
@@ -730,6 +776,13 @@ class DaletNLPChat(commands.Cog):
                 except Exception as e:
                     logger.error(f"Error llamando nlp_service: {e}")
                     raw_reply = None
+
+                # El presupuesto se agotó justo mientras se preparaba la respuesta: pasa por el mismo aviso limitado
+                from services.ai_budget import over_budget_message
+                if raw_reply and raw_reply.strip() in (over_budget_message("es"), over_budget_message("en")):
+                    if is_direct_mention:
+                        await self._send_budget_notice(message, ai_budget.check(budget_scope) or "user")
+                    return
 
                 # Spec-024: anti-repetición. Si la respuesta es casi igual a algo que Dalet dijo hace poco
                 # en este canal, en modo proactivo se descarta (mejor callar) y en mención se pide otra UNA vez.
