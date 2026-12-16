@@ -28,6 +28,8 @@ SLASH_CATEGORIES_ES = {
             ("@Dalet / Dalet",    "Habla con Dalet (memoria L0–L3 + `PersonaInsights`), busca en la web o mándale una imagen para que la vea"),
             ("/resumir",          "Resumen rápido de lo hablado en el canal"),
             ("/lore",             "Busca momentos o temas pasados del chat"),
+            ("/moments",          "Bromas internas: nacen cuando varias personas se ríen de algo que dije (`d.moments`)"),
+            ("/opinions",         "`Admin` Mis opiniones: las de siempre y las que aprendí hablando (las mismas en todos los servidores) (`d.opinions`)"),
             ("/proactive",        "`Admin` Activa respuestas espontáneas en el canal"),
             ("/reactive",         "`Admin` Cuándo responde: `all`, `mention` (solo @ o respuestas) u `off` (`d.reactive`)"),
         ]
@@ -113,6 +115,8 @@ SLASH_CATEGORIES_EN = {
             ("@Dalet / Dalet",    "Chat with Dalet (L0–L3 memory + `PersonaInsights`), search the web, or send her an image to look at"),
             ("/resumir",          "Quick summary of recent channel chat"),
             ("/lore",             "Search past topics and server moments"),
+            ("/moments",          "Inside jokes: born when several people laugh at something I said (`d.moments`)"),
+            ("/opinions",         "`Admin` My opinions: the ones I always have and the ones I learned talking (same in every server) (`d.opinions`)"),
             ("/proactive",        "`Admin` Toggle spontaneous replies in this channel"),
             ("/reactive",         "`Admin` When she answers: `all`, `mention` (only @ or replies) or `off` (`d.reactive`)"),
         ]

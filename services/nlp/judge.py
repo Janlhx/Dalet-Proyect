@@ -72,7 +72,9 @@ class JudgeMixin:
             [{"role": "user", "content": prompt}], max_tokens=max_tokens, timeout=timeout, temperature=0,
         )
 
-    async def _quick_line(self, prompt: str, system: str, max_tokens: int = 50, timeout: float = 4.0) -> str | None:
+    async def _quick_line(
+        self, prompt: str, system: str, max_tokens: int = 50, timeout: float = 4.0, temperature: float = 0.9,
+    ) -> str | None:
         """Spec-029: una frase corta en su voz (tarjetas de osu!, resúmenes de momentos).
 
         La llama `generate_reply(quick_line=True)` DESPUÉS del control de presupuesto. No pasa por
@@ -81,6 +83,6 @@ class JudgeMixin:
         """
         messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
         return await self._cheap_completion(
-            messages, max_tokens=max_tokens, timeout=timeout, temperature=0.9,
+            messages, max_tokens=max_tokens, timeout=timeout, temperature=temperature,
             order=("deepseek", "groq"),
         )

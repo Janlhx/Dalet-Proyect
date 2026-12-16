@@ -18,8 +18,12 @@ To provide core functionality, Dalet collects and processes minimal data:
    - When you link your account using /link, we store your public osu! username and User ID.
    - We query public statistics (PP, rank, accuracy, best scores) directly from the official public osu! API (Bancho).
    - When you look up your own linked account, Dalet may save short osu! milestones (a new top play, a rank or pp mark, a fail close to the end) so she can mention them later. They are kept for at most 60 days, are not saved if you opted out or the server turned memory off, and `/privacy forget` deletes them.
+3. **Inside jokes (per server) and opinions (global)**:
+   - When several different people laugh at something Dalet said, she saves a one-line summary of the joke for that server, plus the IDs of the people involved (so they can delete it). It is never shared with other servers.
+   - When you ask her opinion about a general topic, her own answer may be saved as her opinion, the same in every server, with your ID as the person who asked. Your words are not saved, and nothing is saved when the question names a person, a role, a channel or something specific to your server.
+   - Nothing is saved if you opted out or the server turned memory off. `/privacy forget` deletes every joke you are part of and the opinions formed from your questions; `/moments forget` and `/opinions forget` delete single entries.
 
-3. **Message Context (AI Interactions)**:
+4. **Message Context (AI Interactions)**:
    - Dalet keeps a short local log of recent messages in servers where she is present (default 30 days, then deleted automatically) so she can follow the conversation, write `/resumir` summaries, and answer `/lore` searches. Messages that start with a bot command prefix are not logged.
    - When you talk with Dalet, she may save short **memories** about you (for example, your name or things you told her) and a **personality profile** that helps her reply in a consistent way. She may also save **style lessons** drawn from a conversation to improve her replies.
    - When you mention @Dalet or use AI commands, your message and relevant chat history are sent in real time to an AI provider to generate the reply.

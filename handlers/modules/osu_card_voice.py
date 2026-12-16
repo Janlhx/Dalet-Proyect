@@ -43,6 +43,23 @@ async def _apply(message, embed, codes: list, line: str | None, lang: str):
         logger.debug(f"[Spec-032] no se pudo editar la tarjeta: {e}")
 
 
+def _track_line(message, server_id, discord_id, line: str, play: dict | None, mode: str) -> None:
+    """Spec-030: si varias personas se ríen de su línea en la tarjeta, puede volverse broma interna."""
+    try:
+        from services.osu_voice import play_facts
+        from services.persona.moments import get_moment_service
+        context = "osu! card"
+        if play:
+            f = play_facts(play, mode)
+            status = "passed" if f["passed"] else f"failed at {f['completion']:.1f}%"
+            context = f"osu! play: {f['title']} [{f['version']}] {f['mods']}, {status}, {f['acc']:.2f}% acc"
+        get_moment_service().tracker.register(
+            message.id, server_id, message.channel.id, line, discord_id, context=context,
+        )
+    except Exception as e:
+        logger.debug(f"[Spec-030] no se pudo seguir la línea de osu!: {e}")
+
+
 async def finish_recent_card(
     bot, message, embed, *, discord_id: int, server_id, queried_username: str, server: str,
     mode: str, play: dict, user_data: dict, lang: str,
@@ -75,6 +92,8 @@ async def finish_recent_card(
     except Exception as e:
         logger.debug(f"[Spec-029] línea de /recent falló: {e}")
     await _apply(message, embed, codes, line, lang)
+    if line:
+        _track_line(message, server_id, discord_id, line, play, mode)
 
 
 async def finish_top_card(
@@ -110,6 +129,8 @@ async def finish_top_card(
     except Exception as e:
         logger.debug(f"[Spec-029] línea de /top falló: {e}")
     await _apply(message, embed, codes, line, lang)
+    if line:
+        _track_line(message, server_id, discord_id, line, None, mode)
 
 
 async def finish_profile_card(

@@ -151,6 +151,8 @@ Dalet es compatible tanto con comandos de barra diagonal (`/`) de Discord como c
 | :--- | :--- | :--- |
 | `/resumir [mensajes] [estilo]` | Slash / `d.summary` | Genera un resumen inteligente del chat (hasta 500 mensajes) en modo Serio o Dalet |
 | `/lore <tema>` | Slash / `d.lore` | Investiga los archivos del servidor y genera crónicas mordaces |
+| `/moments list` / `forget <id>` | Slash / `d.moments` | Bromas internas: se guardan solo cuando varias personas distintas se ríen de algo que dijo Dalet; saca una muy de vez en cuando (máx. una al día por canal). Las borran los admins o quien aparezca en ellas |
+| `/opinions list` / `forget <id>` | Slash / `d.opinions` | `Gestionar servidor` Opiniones que mantiene: una base que escribió ella misma y las que aprende hablando, las mismas en todos los servidores (solo cambian si 3 personas de 2 servidores le llevan la contraria en 2 días distintos; solo el dueño del bot puede borrar una) |
 | `/proactive` | Slash (Admin) | Activa o desactiva intervenciones espontáneas y reacciones de Dalet en el canal |
 | `/reactive` | Slash / `d.reactive` (Admin) | Cuándo responde Dalet: `all` (por defecto: @Dalet, respuestas a sus mensajes o su nombre cuando le hablan a ella), `mention` (solo @Dalet o respuestas) u `off` (Spec-026) |
 | `/channelstatus` | Slash / `d.cs` | Muestra el estado actual del canal (bloqueo, modo de respuesta y proactivo) |
