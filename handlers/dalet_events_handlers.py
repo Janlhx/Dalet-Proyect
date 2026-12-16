@@ -121,6 +121,7 @@ class EventsHandler(commands.Cog):
         track_command(
             self.bot, slash_name(command), interaction.user,
             interaction.guild_id, interaction.channel_id, success=True,
+            card=getattr(interaction, "original_response", None),  # logros "Con Dalet": la línea va aquí
         )
 
     @commands.Cog.listener()
@@ -128,7 +129,18 @@ class EventsHandler(commands.Cog):
         track_command(
             self.bot, prefix_name(ctx.command), ctx.author,
             ctx.guild.id if ctx.guild else None, ctx.channel.id, success=True,
+            card=lambda: self._prefix_card(ctx),
         )
+
+    async def _prefix_card(self, ctx: commands.Context):
+        """La primera tarjeta (embed) que Dalet mandó después del comando. Solo se busca si hubo un logro."""
+        try:
+            async for m in ctx.channel.history(limit=8, after=ctx.message):
+                if m.author.id == self.bot.user.id and m.embeds:
+                    return m
+        except Exception:
+            return None
+        return None
 
     # -------------------------------------------------------------------------
     # on_ready

@@ -70,7 +70,7 @@ def test_catalog_is_valid_and_localized():
     assert len(codes) == len(set(codes)) >= 20
     for a in cat["achievements"]:
         assert a["category"] in cat["categories"]
-        assert a["source"] in ("api", "replay")
+        assert a["source"] in ("api", "replay", "usage")
         for lang in ("es", "en"):
             for part in ("name", "desc"):
                 key = f"ach.{a['code']}.{part}"
@@ -251,7 +251,8 @@ def test_rarity_and_summary(svc):
     run(svc.repo.unlock(1, "osu", "pp_1k", 1000, {}, "api", 5, "2025-01-01 00:00:00"))
     run(svc.repo.unlock(2, "osu", "pp_1k", 1000, {}, "api", 5, "2025-01-02 00:00:00"))
     summary = run(svc.summary(1, "osu"))
-    assert summary["count"] == 1 and summary["total"] == len(oa.active_achievements())
+    from services.dalet_usage import usage_achievements
+    assert summary["count"] == 1 and summary["total"] == len(oa.active_achievements()) + len(usage_achievements())
     assert summary["rarity"]["pp_1k"] == 50.0
     run(svc.repo.unlock(3, "osu", "pp_1k", 1000, {}, "api", 5, "2025-01-02 00:00:00"))
     assert run(svc.rarity("osu"))["pp_1k"] == 50.0  # cacheado 1 h
@@ -276,8 +277,12 @@ def test_forget_user_deletes_achievements(monkeypatch, svc):
 
 
 # -- presentación ------------------------------------------------------------------------
-def test_embed_hidden_and_coach_privacy():
-    from handlers.modules.osu_achievements_view import add_unlocked_field, build_achievements_embed
+def _page_text(pages, key):
+    return json.dumps(dict(pages)[key].to_dict(), ensure_ascii=False)
+
+
+def test_pages_hidden_and_coach_privacy():
+    from handlers.modules.osu_achievements_view import add_unlocked_field, build_achievement_pages
 
     cat = oa.load_catalog()
     visible = [a for a in cat["achievements"] if a["code"] in ("pp_1k", "wysi", "coach_metronome")]
@@ -289,15 +294,165 @@ def test_embed_hidden_and_coach_privacy():
         "visible": visible, "total": 3, "count": 2,
         "latest": {"code": "coach_metronome", "unlocked_at": "2025-02-01 00:00:00"}, "rarity": {"pp_1k": 12.5},
     }
-    other = build_achievements_embed("jan", "osu!", summary, "es", viewer_is_owner=False)
-    text = json.dumps(other.to_dict(), ensure_ascii=False)
-    assert "2 / 3 logros" in text and "???" in text and "1,234pp" in text and "12.5%" in text
-    assert "`87`" not in text  # números del coach ajenos: solo el nombre
-    mine = json.dumps(build_achievements_embed("jan", "osu!", summary, "es", viewer_is_owner=True).to_dict(), ensure_ascii=False)
-    assert "`87`" in mine
+    other = build_achievement_pages("jan", "osu!", summary, "es", viewer_is_owner=False)
+    assert "2 / 3 logros" in _page_text(other, "summary")
+    assert "???" in _page_text(other, "dalet")
+    assert "1,234pp" in _page_text(other, "progress") and "12.5%" in _page_text(other, "progress")
+    assert "`87`" not in _page_text(other, "coach")  # números del coach ajenos: solo el nombre
+    mine = build_achievement_pages("jan", "osu!", summary, "es", viewer_is_owner=True)
+    assert "`87`" in _page_text(mine, "coach")
     import discord
     card = add_unlocked_field(discord.Embed(), ["fc_6star"], "es")
     assert card.fields[-1].value.endswith("Logro: Primer FC de 6★")
+
+
+def test_summary_page_counts_order_and_rarest():
+    from handlers.modules.osu_achievements_view import build_achievement_pages
+    from services.dalet_usage import usage_achievements
+
+    cat = oa.load_catalog()
+    visible = oa.active_achievements(cat) + usage_achievements(cat)  # como summary(): sin los del coach
+    usage_code = usage_achievements(cat)[0]["code"]
+    summary = {
+        "unlocked": {
+            "pp_1k": {"code": "pp_1k", "value": 1200, "unlocked_at": "2025-01-01 00:00:00"},
+            "pp_2k": {"code": "pp_2k", "value": 2100, "unlocked_at": "2025-03-01 00:00:00"},
+            usage_code: {"code": usage_code, "value": 1, "unlocked_at": "2025-02-01 00:00:00"},
+        },
+        "visible": visible, "total": len(visible), "count": 3,
+        "latest": {"code": "pp_2k", "unlocked_at": "2025-03-01 00:00:00"},
+        "rarity": {"pp_1k": 40.0, "pp_2k": 3.5, usage_code: 80.0},
+    }
+    pages = build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True)
+    keys = [k for k, _ in pages]
+    assert keys == ["summary", "progress", "plays", "dalet_use", "dalet"]  # Coach oculto: sin página
+    n_progress = sum(1 for a in visible if a["category"] == "progress")
+    text = _page_text(pages, "summary")
+    assert f"Progress │ `2/{n_progress}`" in text
+    assert "Rarest you have: **2,000 total pp** · 3.5% of linked players" in text
+    assert dict(pages)["plays"].footer.text.startswith(f"Page 3/{len(pages)}")
+    # Secretos sin desbloquear: ???, nunca el nombre
+    secrets = _page_text(pages, "dalet")
+    assert "???" in secrets and oa.name("wysi", "en") not in secrets
+
+
+def _rarest_summary(unlocked_codes, rarity, population=None):
+    from services.dalet_usage import usage_achievements
+
+    cat = oa.load_catalog()
+    visible = oa.active_achievements(cat) + usage_achievements(cat)
+    unlocked = {c: {"code": c, "value": 1, "unlocked_at": f"2025-01-0{i + 1} 00:00:00"}
+                for i, c in enumerate(unlocked_codes)}
+    out = {"unlocked": unlocked, "visible": visible, "total": len(visible), "count": len(unlocked),
+           "latest": unlocked[unlocked_codes[-1]], "rarity": rarity}
+    if population is not None:
+        out["rarity_population"] = population
+    return out
+
+
+def test_pick_hardest_tiers_and_catalog_order():
+    by = oa.by_code()
+    # misma cadena: gana el escalón más alto, sin importar el orden de entrada
+    assert oa.pick_hardest([by["pp_5k"], by["pp_1k"], by["pp_2k"]])["code"] == "pp_5k"
+    assert oa.pick_hardest([by["rank_1k"], by["rank_100k"]])["code"] == "rank_1k"
+    assert oa.pick_hardest([by["streak_chat"], by["regular"], by["veteran"]])["code"] == "veteran"
+    # cadenas distintas: el que va más tarde en el catálogo
+    assert oa.pick_hardest([by["fc_7star"], by["pp_1k"]])["code"] == "fc_7star"
+    assert oa.pick_hardest([]) is None
+
+
+def test_rarest_tie_break_prefers_harder_tier():
+    from handlers.modules.osu_achievements_view import build_achievement_pages
+
+    # Todos al 100%: antes salía "1,000 total pp"; ahora gana el escalón más alto de la cadena.
+    summary = _rarest_summary(["pp_1k", "pp_5k", "pp_2k"], {"pp_1k": 100.0, "pp_2k": 100.0, "pp_5k": 100.0},
+                              {"api": 25, "usage": 25})
+    text = _page_text(build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True), "summary")
+    assert "Rarest you have: **5,000 total pp** · 100% of linked players" in text
+    # cadenas distintas empatadas: top 10,000 (le gana a top 100,000 en su cadena) va después de los pp
+    summary = _rarest_summary(["pp_5k", "rank_100k", "rank_10k"],
+                              {"pp_5k": 50.0, "rank_100k": 50.0, "rank_10k": 50.0}, {"api": 25})
+    text = _page_text(build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True), "summary")
+    assert f"Rarest you have: **{oa.name('rank_10k', 'en')}**" in text
+    # un % más bajo sigue mandando aunque sea un escalón menor
+    summary = _rarest_summary(["pp_1k", "pp_5k"], {"pp_1k": 4.0, "pp_5k": 20.0}, {"api": 25})
+    text = _page_text(build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True), "summary")
+    assert "Rarest you have: **1,000 total pp** · 4% of linked players" in text
+
+
+def test_rarest_minimum_population_hides_percentages(monkeypatch):
+    from handlers.modules.osu_achievements_view import build_achievement_pages
+
+    monkeypatch.setattr(oa, "ACH_RARITY_MIN_POPULATION", 10)
+    summary = _rarest_summary(["pp_1k", "pp_5k"], {"pp_1k": 100.0, "pp_5k": 100.0}, {"api": 3, "usage": 3})
+    for lang, label in (("en", "Hardest you have"), ("es", "El más difícil que tienes")):
+        pages = build_achievement_pages("jan", "osu!", summary, lang, viewer_is_owner=True)
+        text = _page_text(pages, "summary")
+        assert f"{label}: **{oa.name('pp_5k', lang)}**" in text
+        assert "100%" not in text and "100%" not in _page_text(pages, "progress")
+    # osu! sin base suficiente pero "Con Dalet" sí: el % de uso se ve y es el que cuenta como el más raro
+    summary = _rarest_summary(["pp_5k", "use_recent"], {"pp_5k": 100.0, "use_recent": 40.0}, {"api": 3, "usage": 50})
+    pages = build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True)
+    assert "Rarest you have: **" in _page_text(pages, "summary") and "40% of Dalet users" in _page_text(pages, "summary")
+    assert "% of linked players" not in _page_text(pages, "progress")
+    # el umbral es configurable
+    monkeypatch.setattr(oa, "ACH_RARITY_MIN_POPULATION", 3)
+    pages = build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True)
+    assert "100% of linked players" in _page_text(pages, "progress")
+
+
+def test_summary_reports_rarity_population(svc):
+    for uid in (1, 2, 3, 4):
+        svc._db.conn.execute("INSERT INTO OsuAccounts (UserID, OsuUsername) VALUES (?, 'x')", (uid,))
+    run(svc.repo.unlock(1, "osu", "pp_1k", 1000, {}, "api", 5, "2025-01-01 00:00:00"))
+    assert run(svc.summary(1, "osu"))["rarity_population"]["api"] == 4
+
+
+def test_category_args():
+    from handlers.modules.osu_achievements_view import achievement_args, parse_category
+
+    assert parse_category("Jugadas") == "plays" and parse_category("secretos") == "dalet"
+    assert parse_category("dalet") == "dalet_use" and parse_category("mania") is None
+    assert achievement_args(("plays",)) == ("osu", "plays")
+    assert achievement_args(("mania", "secrets")) == ("mania", "dalet")
+    assert achievement_args(()) == ("osu", None)
+
+
+def _view_summary():
+    cat = oa.load_catalog()
+    visible = oa.active_achievements(cat)
+    return {"unlocked": {}, "visible": visible, "total": len(visible), "count": 0, "latest": None, "rarity": {}}
+
+
+@pytest.mark.asyncio
+async def test_view_navigation_and_invoker_only():
+    from unittest.mock import AsyncMock, MagicMock
+
+    from handlers.modules.osu_achievements_view import AchievementsView, build_achievement_pages
+
+    pages = build_achievement_pages("jan", "osu!", _view_summary(), "es", viewer_is_owner=True)
+    view = AchievementsView(pages, owner_id=1, lang="es", start="plays")
+    assert view.embed is dict(pages)["plays"] and not view.prev_button.disabled
+    assert [o.label for o in view.select.options][:3] == ["Resumen", "Progreso", "Jugadas"]
+
+    stranger = MagicMock()
+    stranger.user.id = 2
+    stranger.response.send_message = AsyncMock()
+    assert await view.interaction_check(stranger) is False
+    assert stranger.response.send_message.await_args.kwargs["ephemeral"] is True
+
+    me = MagicMock()
+    me.user.id = 1
+    me.response.edit_message = AsyncMock()
+    assert await view.interaction_check(me) is True
+    await view.go_to(me, len(pages) - 1)
+    assert view.next_button.disabled and view.embed is pages[-1][1]
+    await view.go_to(me, 0)
+    assert view.prev_button.disabled and me.response.edit_message.await_count == 2
+
+    view.message = MagicMock(edit=AsyncMock(side_effect=Exception("gone")))
+    await view.on_timeout()  # el error al editar se ignora
+    assert all(item.disabled for item in view.children)
 
 
 # -- paridad y cooldown -----------------------------------------------------------------------
@@ -323,3 +478,7 @@ async def test_slash_prefix_parity():
     assert "achievements" in {c.name for c in bot.tree.get_commands()}
     cmd = bot.get_command("achievements")
     assert cmd is not None and bot.get_command("logros") is cmd and bot.get_command("ach") is cmd
+    slash = next(c for c in bot.tree.get_commands() if c.name == "achievements")
+    slash_cats = {ch.value for p in slash.parameters if p.name == "category" for ch in p.choices}
+    from handlers.modules.osu_achievements_view import CATEGORY_ALIASES
+    assert slash_cats and slash_cats <= set(CATEGORY_ALIASES.values())  # d.ach acepta las mismas páginas

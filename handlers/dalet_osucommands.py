@@ -1,4 +1,5 @@
 import time
+import typing
 import logging
 import asyncio
 
@@ -12,6 +13,7 @@ from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
 from handlers.dalet_osu_presenter import OsuPresenter
 from handlers.modules.osu_achievements_view import (
     achievements_response, add_teaser_field, clean_mode as clean_achievement_mode, teaser_rows,
+    achievement_args,
 )
 from handlers.modules.osu_card_voice import finish_profile_card, finish_recent_card, finish_top_card
 
@@ -917,21 +919,24 @@ class OsuHandler(commands.Cog, name="osu!"):
     # ------------------------------------------------------------------
 
     @commands.command(name="achievements", aliases=["logros", "ach"])
-    async def osu_achievements(self, ctx, member: discord.Member = None, mode: str = "osu"):
-        """Muestra los logros de osu! que Dalet ha juntado (d.ach @alguien mania)."""
+    async def osu_achievements(self, ctx, member: typing.Optional[discord.Member] = None, *args: str):
+        """Muestra los logros de osu! que Dalet ha juntado, por páginas (d.ach @alguien mania plays)."""
         member = member or ctx.author
         server_lang = await self._resolve_lang(ctx)
+        mode, category = achievement_args(args)
         mode_clean = clean_achievement_mode(mode)
         try:
             async with ctx.typing():
-                embed, text = await achievements_response(
+                view, text = await achievements_response(
                     self.bot, target_id=member.id, target_name=member.display_name, caller_id=ctx.author.id,
                     server_id=ctx.guild.id if ctx.guild else None, mode=mode_clean, lang=server_lang,
-                    mode_title=OsuPresenter.mode_title(mode_clean),
+                    mode_title=OsuPresenter.mode_title(mode_clean), category=category,
                 )
             if text:
                 return await ctx.send(text)
-            await ctx.send(embed=embed)
+            if not view.needs_controls:
+                return await ctx.send(embed=view.embed)
+            view.message = await ctx.send(embed=view.embed, view=view)
         except Exception as e:
             logger.error(f"Error en d.achievements: {e}", exc_info=e)
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} {t('errors.generic', server_lang)}")

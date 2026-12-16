@@ -20,6 +20,7 @@ from services.osu_service import OsuService, OsuUserNotFoundError
 from handlers.dalet_osu_presenter import OsuPresenter
 from handlers.modules.osu_achievements_view import (
     achievements_response, add_teaser_field, clean_mode as clean_achievement_mode, teaser_rows,
+    parse_category as parse_achievement_category,
 )
 from handlers.modules.osu_card_voice import finish_profile_card, finish_recent_card, finish_top_card
 from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
@@ -456,6 +457,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
     @app_commands.describe(
         user="Server member to view (default: yourself)",
         mode="Game mode (default: osu)",
+        category="Page to open first (default: summary)",
     )
     @app_commands.choices(
         mode=[
@@ -464,22 +466,32 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             app_commands.Choice(name="osu!catch",    value="fruits"),
             app_commands.Choice(name="osu!mania",    value="mania"),
         ],
+        category=[
+            app_commands.Choice(name="Summary",    value="summary"),
+            app_commands.Choice(name="Progress",   value="progress"),
+            app_commands.Choice(name="Plays",      value="plays"),
+            app_commands.Choice(name="With Dalet", value="dalet_use"),
+            app_commands.Choice(name="Secrets",    value="dalet"),
+        ],
     )
-    async def slash_achievements(self, interaction: discord.Interaction, user: discord.Member = None, mode: str = "osu"):
+    async def slash_achievements(self, interaction: discord.Interaction, user: discord.Member = None, mode: str = "osu",
+                                 category: str = "summary"):
         """Spec-032: gemelo de d.achievements (alias d.logros, d.ach)."""
         await interaction.response.defer()
         target = user or interaction.user
         server_lang = await self._resolve_lang(interaction)
         mode_clean = clean_achievement_mode(mode)
         try:
-            embed, text = await achievements_response(
+            view, text = await achievements_response(
                 self.bot, target_id=target.id, target_name=target.display_name, caller_id=interaction.user.id,
                 server_id=interaction.guild_id, mode=mode_clean, lang=server_lang,
-                mode_title=OsuPresenter.mode_title(mode_clean),
+                mode_title=OsuPresenter.mode_title(mode_clean), category=parse_achievement_category(category),
             )
             if text:
                 return await interaction.followup.send(text)
-            await interaction.followup.send(embed=embed)
+            if not view.needs_controls:
+                return await interaction.followup.send(embed=view.embed)
+            view.message = await interaction.followup.send(embed=view.embed, view=view, wait=True)
         except Exception as e:
             logger.error(f"Error en /achievements: {e}", exc_info=e)
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} {t('errors.generic', server_lang)}", ephemeral=True)

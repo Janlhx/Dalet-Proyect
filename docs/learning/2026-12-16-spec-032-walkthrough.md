@@ -225,3 +225,59 @@ Pruebas: `pytest tests/ -v` → 366 pasan (23 nuevas).
 - `graphify update .`: no está instalado en este PC y la carpeta `graphify-out/` no existe en el repo.
 - El coach (`/coach`) y sus logros: esperan a decidir el motor para stable.
 - `docs/PRIVACY_POLICY.md`: se actualizará con el coach (hoy los logros solo guardan datos públicos de osu!).
+
+## 8. Logros "Con Dalet" y rachas
+
+Categoría nueva (`dalet_use`, "Con Dalet" / "With Dalet") que va antes de Secretos. Premia usar a Dalet,
+no jugar mejor: primer `/recent`, `/top`, `/op`, `/usercompare` y `/skills`, cuenta vinculada, que te
+responda en el chat, 5 comandos de osu! distintos, 7 y 30 días distintos, y rachas (`/progress` 5 días
+seguidos, `/recent` 7, chat 3). La lógica está en `services/dalet_usage.py`.
+
+**Dónde se guarda.** Tabla `DaletUsageStats` en Turso, una fila por (usuario, clave): `Days` (días
+distintos), `Streak` (racha actual), `BestStreak`, `LastDay` (día UTC) y `FirstAt`. Claves: `any`
+(cualquier comando o chat), `chat` y `cmd:<comando>` (slash y prefijo comparten clave: `/recent`,
+`d.rs` y `d.rp` son `cmd:recent`). "5 comandos distintos" = cuántas filas `cmd:` tienes.
+
+**Por qué en Turso y no en CommandUsage.** CommandUsage es SQLite local y Render la borra en cada
+deploy. Una racha de 7 días se perdería con cualquier push a `main`. Turso sobrevive.
+
+**Cómo se cuenta una racha.** El día es la fecha UTC (la misma que usa el presupuesto de IA). Si
+`LastDay` es ayer, la racha sube 1; si es hoy, no cambia nada; si es más antiguo, vuelve a 1. Por eso
+el spam no da nada: solo cuentan días distintos, nunca usos totales.
+
+**Cuánto cuesta.** Una caché en memoria de (usuario, clave, día): el primer uso del día lee y escribe
+una fila por clave; el resto de usos de ese día no toca la BD. Tras un reinicio, como mucho se repite
+una lectura (la fila ya dice que hoy contó, así que no suma dos veces).
+
+**Cómo te enteras.** Desde el mismo hook de telemetría (`track_command`, slash y `d.`), con la misma
+línea "Logro: ..." en la tarjeta del comando que acabas de usar. Los del chat (Hola, Dalet; racha de
+chat) no se agregan a su mensaje: se guardan y quedan como hito de Spec-029 para que ella lo saque si
+encaja. Nunca en turnos proactivos.
+
+**Retroactivo.** Una vez por usuario y proceso: si ya tienes fila en `OsuAccounts` te da "Cuenta
+vinculada", y si ya tienes `UserPersonas` o `UserMemories`, "Hola, Dalet". Sin anunciarlos.
+
+**Privacidad.** Respeta `privacy.can_store` (optout o memoria del servidor apagada = no se guarda nada),
+`forget_user` borra `DaletUsageStats` y los logros (se guardan en `OsuAchievements` con `Mode = 'dalet'`,
+así que `/privacy me` los cuenta). `/achievements` muestra esta categoría aunque no tengas osu! vinculado.
+
+## Páginas por categoría (discord.ui.View, menús y timeouts)
+
+**Qué es un `discord.ui.View`.** Es el contenedor de los controles que van pegados a un mensaje
+(botones, menús). Discord no guarda lógica: cuando alguien toca un control, le manda al bot una
+*interacción* y la View en memoria decide qué hacer. `/achievements` arma todas las páginas de una vez
+(`build_achievement_pages`: Resumen + Progreso, Jugadas, Con Dalet, Coach si algún día está activo, y
+Secretos) y la View (`AchievementsView` en `handlers/modules/osu_achievements_view.py`) solo cambia
+cuál embed se ve con `interaction.response.edit_message(...)`. Por eso pasar de página no vuelve a
+tocar la BD ni a calcular la rareza.
+
+**Menú de selección.** Un `discord.ui.Select` con una opción por página (sin emojis); al elegir, su
+callback lee `select.values[0]` y salta a esa página. Los botones Anterior/Siguiente hacen lo mismo
+moviendo el índice, y se deshabilitan en los extremos. `interaction_check` corre antes de cualquier
+callback: si quien toca no es quien abrió el comando, le responde en privado (`ephemeral`) "usa
+/achievements tú" y no cambia nada.
+
+**Timeouts.** La View vive en la memoria del proceso, así que no puede quedar escuchando para siempre:
+tras 120 s sin uso, discord.py llama a `on_timeout`, que deshabilita los controles y edita el mensaje
+para que se vean grises (si el mensaje ya no existe, el error se ignora). Tras un reinicio del bot los
+controles viejos tampoco responderían, por eso es mejor apagarlos que dejarlos "vivos" de mentira.
