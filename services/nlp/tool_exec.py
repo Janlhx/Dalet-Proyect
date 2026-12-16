@@ -1,5 +1,6 @@
 """Ejecución de herramientas: web search/fetch, osu! y visión (Spec-020: extraído de nlp_service.py sin cambios de lógica)."""
 from services.nlp._base import *  # noqa: F401,F403
+from services.osu_service import mods_text
 
 
 class ToolExecMixin:
@@ -151,7 +152,7 @@ class ToolExecMixin:
                 version = s.get("beatmap", {}).get("version", "")
                 rank = s.get("rank", "")
                 acc = round(float(s.get("accuracy", 0.0)) * 100.0, 2)
-                mods = "".join(s.get("mods", [])) or "None"
+                mods = mods_text(s.get("mods") or [])
                 pp = round(float(s.get("pp")), 1) if s.get("pp") else "0 (unranked/choke)"
                 passed = s.get("passed", False)
                 misses = s.get("statistics", {}).get("count_miss", 0)
@@ -193,7 +194,7 @@ class ToolExecMixin:
                     version = s.get("beatmap", {}).get("version", "")
                     rank = s.get("rank", "")
                     acc = round(float(s.get("accuracy", 0.0)) * 100.0, 2)
-                    mods = "".join(s.get("mods", [])) or "None"
+                    mods = mods_text(s.get("mods") or [])
                     pp = round(float(s.get("pp") or 0.0), 1)
 
                     return json.dumps({
@@ -213,7 +214,7 @@ class ToolExecMixin:
                         artist = bm.get("artist", "Desconocido")
                         version = s.get("beatmap", {}).get("version", "")
                         acc = round(float(s.get("accuracy", 0.0)) * 100.0, 2)
-                        mods = "".join(s.get("mods", [])) or "None"
+                        mods = mods_text(s.get("mods") or [])
                         pp = round(float(s.get("pp") or 0.0), 1)
                         top_list.append(f"#{i}: {artist} - {title} [{version}] ({mods}) {acc}% -> {pp}pp")
 

@@ -12,19 +12,25 @@ class ChangelogService:
     Calcula versiones semánticas automáticamente y lee los últimos commits desde Git.
     """
 
-    BASE_VERSION = "v5.0"
-    # Commit base del hito v5.0 (merge de #41, 2026-12-14): Dalet centrada en su personalidad.
-    # El parche cuenta los PRs mergeados a main desde aquí (v5.0.0, v5.0.1, ...).
-    BASE_MILESTONE_COMMIT = "863626f"
+    BASE_VERSION = "v5.1"
+    # Commit base del hito v5.1 (merge de #50, 2026-12-16): osu! con su voz, logros, bromas internas.
+    # El parche cuenta los PRs mergeados a main después de este commit, sin contar el PR del release:
+    # al mergear el release se ve v5.1.0 y cada PR siguiente sube uno (v5.1.1, v5.1.2, ...).
+    BASE_MILESTONE_COMMIT = "3877437"
     FALLBACK_PATCH = 0
     REPO_URL = "https://github.com/Janlhx/Dalet-Proyect"
 
     _FALLBACK_COMMITS = [
+        ("v5.1.0", "feat(release): Dalet v5.1: she comments your osu! plays, /achievements with 17 osu! and 13 With Dalet achievements, inside jokes (/moments) and opinions she wrote herself (/opinions), plus quieter notices and fixes for lazer mods, missing permissions and Groq limits", "✦"),
         ("ach-pages", "feat(osu): /achievements pages by category: a summary page (totals, per-category counts, latest and rarest) plus one page each for Progress, Plays, With Dalet and Secrets, with a category menu and Previous/Next buttons only the person who opened it can use; `category` on slash or `d.ach plays` opens straight on a page; ties for rarest go to the harder one, and with fewer than 10 players to compare it shows 'Hardest you have' with no %; 'With Dalet' ones never count as rarest or hardest while you have any other", "✦"),
         ("usage-ach", "feat(osu): achievements for using Dalet, with daily streaks: a new With Dalet category in /achievements (first /recent, /top, /op, /usercompare and /skills, linked account, first chat, 5 different osu! commands, 7 and 30 different days, and streaks for /progress, /recent and chatting with her), counted in distinct UTC days so spam earns nothing, and visible even without a linked osu! account", "✦"),
         ("spec-032", "feat(osu): /achievements (d.logros, d.ach) collects your osu! achievements from official data only (pp and rank marks, first FCs by stars with mods, big plays, the 'Almost' fail streak and a few secrets), checks your past top plays once, shows rarity among linked players, and /progress shows your latest three (Spec-032)", "✦"),
         ("spec-030", "feat(persona): inside jokes that come back (saved only when several people laugh at something she said, brought back rarely) and opinions she keeps (a base set she wrote herself plus opinions she learns, the same in every server, that only change when 3 people from 2 servers disagree on 2 days); /moments and /opinions to see and delete them (Spec-030)", "✦"),
         ("spec-029", "feat(osu): she comments your /recent and /top in one short line (AI only for notable plays, cheap and capped, free lines otherwise), remembers your osu! milestones to bring them up later in chat, and d.rsm/d.topt/d.opc become aliases of d.rs/d.top/d.op (Spec-029)", "✦"),
+        ("groqtpm", "fix(memory): Groq requests stay under the free-tier tokens-per-minute limit (GROQ_TPM_LIMIT); long chat history is trimmed to the most recent part, and a 413 moves on to the next provider instead of retrying", "▪"),
+        ("noperm403", "fix(chat): after Discord refuses a message for missing permissions she stops writing in that channel for 10 minutes, never retries the same message another way, and also respects locked threads", "▪"),
+        ("lazermods", "fix(nlp): asking her about a recent or top osu! play no longer fails when the score uses lazer mods; rate changes show up as DT(1.2x)", "▪"),
+        ("noticespam", "fix(chat): budget, cooldown and repeat notices are sent once instead of on every message; after that she reacts at most once every 5 minutes and otherwise stays quiet, with a few in-character variants in English and Spanish", "▪"),
         ("sendguard", "fix(chat): replies over 2000 characters are split instead of failing, every module stays quiet during a Discord IP block, she checks channel permissions before writing, and Discord API requests are counted per route on the dashboard", "▪"),
         ("embedfix", "fix(changelog): /changelog no longer fails with Discord's 1024-character field limit; long sections are split across fields and every embed is kept under 6000 characters", "▪"),
         ("ipblock", "fix(chat): Discord 429s are treated as a temporary IP block; she pauses replies and 'dalet on' respects the pause instead of hammering the API", "▪"),
@@ -67,22 +73,30 @@ class ChangelogService:
     ]
 
     _MILESTONES_ES = {
-        "v5": (
-            "Hito v5.0: Dalet primero es Dalet",
-            "▫ **Tono que se adapta a cada persona** y lecciones de estilo por servidor; ya no repite respuestas (Spec-024).\n"
-            "▫ **Sabe cuándo le hablan a ella** y no cuando hablan de ella, con un modo solo-menciones en `/reactive` (Spec-026).\n"
-            "▫ **Memoria L1–L3 que funciona de verdad**, con DeepSeek primero y Groq de respaldo, más privacidad (`/privacy`) y presupuesto de IA que sobrevive reinicios (Spec-017/019).\n"
-            "▫ **Ve las imágenes** que le mandas cuando le hablas (Spec-028), y si quieres apoyarla, `/donate` (nada queda tras un pago)."
+        "v5.1": (
+            "Hito v5.1: Dalet también juega osu! contigo",
+            "**Nuevo**\n"
+            "▫ **Comenta tus jugadas**: una línea suya en `/recent` y `/top`, y se acuerda de tus hitos de osu! para sacarlos luego en el chat (Spec-029).\n"
+            "▫ **`/achievements`**: 17 logros de osu! verificados con datos oficiales (3 son secretos) y 13 de **Con Dalet** con rachas diarias, en páginas por categoría (Spec-032).\n"
+            "▫ **Bromas internas** que vuelven cuando varias personas se rieron de algo suyo (`/moments`), y **opiniones propias**: las escribió ella y son las mismas en todos los servidores (`/opinions`) (Spec-030).\n"
+            "**Mejoras**\n"
+            "▫ Logros con nombres que dicen qué miden (\"1,000 pp totales\"), el más raro y el más difícil elegidos con más criterio, y `d.rsm`, `d.topt` y `d.opc` como atajos por modo.\n"
+            "**Arreglos**\n"
+            "▫ Los avisos de presupuesto y cooldown llegan una vez, no en cada mensaje; deja de insistir en canales donde no puede escribir; entiende los mods de lazer en el chat y Groq ya no falla con mensajes largos."
         )
     }
 
     _MILESTONES_EN = {
-        "v5": (
-            "Milestone v5.0: Dalet comes first",
-            "▫ **A tone that adapts to each person** plus per-server style lessons; no more repeated replies (Spec-024).\n"
-            "▫ **She knows when you talk TO her** and not ABOUT her, with a mention-only mode in `/reactive` (Spec-026).\n"
-            "▫ **L1–L3 memory that actually works**, DeepSeek first with Groq as fallback, plus privacy controls (`/privacy`) and an AI budget that survives restarts (Spec-017/019).\n"
-            "▫ **She sees the images** you send when you talk to her (Spec-028), and if you want to support her, `/donate` (nothing is paywalled)."
+        "v5.1": (
+            "Milestone v5.1: Dalet plays osu! with you too",
+            "**New**\n"
+            "▫ **She comments your plays**: one line from her on `/recent` and `/top`, and she remembers your osu! milestones to bring them up later in chat (Spec-029).\n"
+            "▫ **`/achievements`**: 17 osu! achievements checked against official data (3 are secret) and 13 **With Dalet** ones with daily streaks, in pages by category (Spec-032).\n"
+            "▫ **Inside jokes** that come back when several people laughed at something she said (`/moments`), and **opinions of her own**: she wrote them herself and they are the same in every server (`/opinions`) (Spec-030).\n"
+            "**Improved**\n"
+            "▫ Achievement names that say what they measure (\"1,000 total pp\"), smarter picks for rarest and hardest, and `d.rsm`, `d.topt` and `d.opc` as per-mode shortcuts.\n"
+            "**Fixes**\n"
+            "▫ Budget and cooldown notices arrive once, not on every message; she stops insisting in channels where she cannot write; lazer mods work in chat and Groq no longer fails on long messages."
         )
     }
 
@@ -93,7 +107,7 @@ class ChangelogService:
 
     @classmethod
     def get_version(cls) -> str:
-        """Calcula la versión (v5.0.<patch>), donde el parche es el número de PRs mergeados desde el hito."""
+        """Calcula la versión (v5.1.<patch>): PRs mergeados desde el hito, sin contar el del release."""
         now = time.time()
         if cls._cached_version and (now - cls._last_cache_time < cls._CACHE_TTL):
             return cls._cached_version
@@ -103,7 +117,7 @@ class ChangelogService:
             cmd = ["git", "rev-list", "--count", "--first-parent", f"{cls.BASE_MILESTONE_COMMIT}..HEAD"]
             res = subprocess.run(cmd, capture_output=True, text=True, timeout=3.0)
             if res.returncode == 0 and res.stdout.strip().isdigit():
-                patch_number = max(0, int(res.stdout.strip()))
+                patch_number = max(0, int(res.stdout.strip()) - 1)
         except Exception as e:
             logger.debug(f"No se pudo consultar conteo de git: {e}")
 
@@ -212,14 +226,14 @@ class ChangelogService:
         if custom_banner:
             embed.description = truncate(f'> *"{custom_banner}"*\n', DESCRIPTION_MAX)
 
-        # Sección del Hito Mayor (v5.0)
+        # Sección del Hito Mayor (v5.1)
         if is_es:
-            m_title, m_desc = cls._MILESTONES_ES["v5"]
+            m_title, m_desc = cls._MILESTONES_ES["v5.1"]
             milestone_title = f"{DaletAtoms.GLYPH_POINTER} {m_title}"
             milestone_desc = m_desc
             commits_header = f"{DaletAtoms.GLYPH_POINTER} Últimos Cambios (Git Commits)"
         else:
-            m_title, m_desc = cls._MILESTONES_EN["v5"]
+            m_title, m_desc = cls._MILESTONES_EN["v5.1"]
             milestone_title = f"{DaletAtoms.GLYPH_POINTER} {m_title}"
             milestone_desc = m_desc
             commits_header = f"{DaletAtoms.GLYPH_POINTER} Recent Commits & Patches"

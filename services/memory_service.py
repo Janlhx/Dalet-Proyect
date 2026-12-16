@@ -158,6 +158,9 @@ def _filter_fresh_history(records: list, window_sec: float, stale_keep: int) -> 
 
 # Modelo de Groq para la destilación de memoria (catálogo vigente: GET /openai/v1/models).
 DEFAULT_MEMORY_GROQ_MODEL = "openai/gpt-oss-120b"
+# Tope de respuesta para la destilación en Groq: el JSON de memoria es corto y así la petición
+# entera (prompt + max_tokens) queda bajo el TPM del plan gratis (ver services/nlp/groq_limits.py).
+_MEMORY_GROQ_MAX_TOKENS = 1024
 _MEMORY_ALERT_INTERVAL_S = 3600.0
 _last_memory_alert_ts = 0.0
 
@@ -768,6 +771,7 @@ class MemoryService:
         providers = _memory_providers(nlp_service)
         if not providers:
             return None
+        from services.nlp.groq_limits import estimate_tokens, groq_request_budget
 
         failures: list[str] = []
         for name, api_key in providers:
@@ -780,12 +784,20 @@ class MemoryService:
                         timeout=15.0,
                     )
                 elif name == "groq":
-                    result = await self._memory_via_openai_compatible(
+                    result = None
+                    if estimate_tokens(prompt) + _MEMORY_GROQ_MAX_TOKENS > groq_request_budget():
+                        # Plan gratis de Groq: pasaría el TPM y volvería un 413; directo al siguiente
+                        logger.info(
+                            f"[MEMORY] Groq omitido: prompt de ~{estimate_tokens(prompt)} tokens "
+                            f"supera el presupuesto ({groq_request_budget()})."
+                        )
+                    else:
+                        result = await self._memory_via_openai_compatible(
                         http_client, prompt, nlp_service, provider="groq",
-                        url="https://api.groq.com/openai/v1/chat/completions", api_key=api_key,
-                        model=(os.getenv("MEMORY_GROQ_MODEL") or DEFAULT_MEMORY_GROQ_MODEL).strip(),
-                        timeout=15.0,
-                    )
+                            url="https://api.groq.com/openai/v1/chat/completions", api_key=api_key,
+                            model=(os.getenv("MEMORY_GROQ_MODEL") or DEFAULT_MEMORY_GROQ_MODEL).strip(),
+                            timeout=15.0, max_tokens=_MEMORY_GROQ_MAX_TOKENS,
+                        )
                 else:
                     result = await self._memory_via_gemini(http_client, prompt, nlp_service, api_key)
             except Exception as e:
@@ -801,20 +813,27 @@ class MemoryService:
 
     async def _memory_via_openai_compatible(
         self, http_client, prompt: str, nlp_service, *, provider: str, url: str,
-        api_key: str, model: str, timeout: float,
+        api_key: str, model: str, timeout: float, max_tokens: int | None = None,
     ) -> dict | None:
         t0 = time.time()
+        payload = {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.2,
+            "response_format": {"type": "json_object"},
+        }
+        if max_tokens:
+            payload["max_tokens"] = max_tokens
         resp = await http_client.post(
             url,
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-            json={
-                "model": model,
-                "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0.2,
-                "response_format": {"type": "json_object"},
-            },
+            json=payload,
             timeout=timeout,
         )
+        if resp.status_code == 413:
+            # Demasiado grande para el límite por minuto: no se reintenta el mismo contenido
+            logger.warning(f"[MEMORY] {provider} ({model}) 413: petición demasiado grande; siguiente proveedor.")
+            return None
         if resp.status_code != 200:
             logger.warning(f"[MEMORY] {provider} ({model}) respondió status {resp.status_code}; intentando fallback...")
             return None
