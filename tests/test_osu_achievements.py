@@ -277,8 +277,12 @@ def test_forget_user_deletes_achievements(monkeypatch, svc):
 
 
 # -- presentación ------------------------------------------------------------------------
-def test_embed_hidden_and_coach_privacy():
-    from handlers.modules.osu_achievements_view import add_unlocked_field, build_achievements_embed
+def _page_text(pages, key):
+    return json.dumps(dict(pages)[key].to_dict(), ensure_ascii=False)
+
+
+def test_pages_hidden_and_coach_privacy():
+    from handlers.modules.osu_achievements_view import add_unlocked_field, build_achievement_pages
 
     cat = oa.load_catalog()
     visible = [a for a in cat["achievements"] if a["code"] in ("pp_1k", "wysi", "coach_metronome")]
@@ -290,15 +294,93 @@ def test_embed_hidden_and_coach_privacy():
         "visible": visible, "total": 3, "count": 2,
         "latest": {"code": "coach_metronome", "unlocked_at": "2025-02-01 00:00:00"}, "rarity": {"pp_1k": 12.5},
     }
-    other = build_achievements_embed("jan", "osu!", summary, "es", viewer_is_owner=False)
-    text = json.dumps(other.to_dict(), ensure_ascii=False)
-    assert "2 / 3 logros" in text and "???" in text and "1,234pp" in text and "12.5%" in text
-    assert "`87`" not in text  # números del coach ajenos: solo el nombre
-    mine = json.dumps(build_achievements_embed("jan", "osu!", summary, "es", viewer_is_owner=True).to_dict(), ensure_ascii=False)
-    assert "`87`" in mine
+    other = build_achievement_pages("jan", "osu!", summary, "es", viewer_is_owner=False)
+    assert "2 / 3 logros" in _page_text(other, "summary")
+    assert "???" in _page_text(other, "dalet")
+    assert "1,234pp" in _page_text(other, "progress") and "12.5%" in _page_text(other, "progress")
+    assert "`87`" not in _page_text(other, "coach")  # números del coach ajenos: solo el nombre
+    mine = build_achievement_pages("jan", "osu!", summary, "es", viewer_is_owner=True)
+    assert "`87`" in _page_text(mine, "coach")
     import discord
     card = add_unlocked_field(discord.Embed(), ["fc_6star"], "es")
     assert card.fields[-1].value.endswith("Logro: Primer FC de 6★")
+
+
+def test_summary_page_counts_order_and_rarest():
+    from handlers.modules.osu_achievements_view import build_achievement_pages
+    from services.dalet_usage import usage_achievements
+
+    cat = oa.load_catalog()
+    visible = oa.active_achievements(cat) + usage_achievements(cat)  # como summary(): sin los del coach
+    usage_code = usage_achievements(cat)[0]["code"]
+    summary = {
+        "unlocked": {
+            "pp_1k": {"code": "pp_1k", "value": 1200, "unlocked_at": "2025-01-01 00:00:00"},
+            "pp_2k": {"code": "pp_2k", "value": 2100, "unlocked_at": "2025-03-01 00:00:00"},
+            usage_code: {"code": usage_code, "value": 1, "unlocked_at": "2025-02-01 00:00:00"},
+        },
+        "visible": visible, "total": len(visible), "count": 3,
+        "latest": {"code": "pp_2k", "unlocked_at": "2025-03-01 00:00:00"},
+        "rarity": {"pp_1k": 40.0, "pp_2k": 3.5, usage_code: 80.0},
+    }
+    pages = build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True)
+    keys = [k for k, _ in pages]
+    assert keys == ["summary", "progress", "plays", "dalet_use", "dalet"]  # Coach oculto: sin página
+    n_progress = sum(1 for a in visible if a["category"] == "progress")
+    text = _page_text(pages, "summary")
+    assert f"Progress │ `2/{n_progress}`" in text
+    assert "Rarest you have: **2,000 total pp** · 3.5% of linked players" in text
+    assert dict(pages)["plays"].footer.text.startswith(f"Page 3/{len(pages)}")
+    # Secretos sin desbloquear: ???, nunca el nombre
+    secrets = _page_text(pages, "dalet")
+    assert "???" in secrets and oa.name("wysi", "en") not in secrets
+
+
+def test_category_args():
+    from handlers.modules.osu_achievements_view import achievement_args, parse_category
+
+    assert parse_category("Jugadas") == "plays" and parse_category("secretos") == "dalet"
+    assert parse_category("dalet") == "dalet_use" and parse_category("mania") is None
+    assert achievement_args(("plays",)) == ("osu", "plays")
+    assert achievement_args(("mania", "secrets")) == ("mania", "dalet")
+    assert achievement_args(()) == ("osu", None)
+
+
+def _view_summary():
+    cat = oa.load_catalog()
+    visible = oa.active_achievements(cat)
+    return {"unlocked": {}, "visible": visible, "total": len(visible), "count": 0, "latest": None, "rarity": {}}
+
+
+@pytest.mark.asyncio
+async def test_view_navigation_and_invoker_only():
+    from unittest.mock import AsyncMock, MagicMock
+
+    from handlers.modules.osu_achievements_view import AchievementsView, build_achievement_pages
+
+    pages = build_achievement_pages("jan", "osu!", _view_summary(), "es", viewer_is_owner=True)
+    view = AchievementsView(pages, owner_id=1, lang="es", start="plays")
+    assert view.embed is dict(pages)["plays"] and not view.prev_button.disabled
+    assert [o.label for o in view.select.options][:3] == ["Resumen", "Progreso", "Jugadas"]
+
+    stranger = MagicMock()
+    stranger.user.id = 2
+    stranger.response.send_message = AsyncMock()
+    assert await view.interaction_check(stranger) is False
+    assert stranger.response.send_message.await_args.kwargs["ephemeral"] is True
+
+    me = MagicMock()
+    me.user.id = 1
+    me.response.edit_message = AsyncMock()
+    assert await view.interaction_check(me) is True
+    await view.go_to(me, len(pages) - 1)
+    assert view.next_button.disabled and view.embed is pages[-1][1]
+    await view.go_to(me, 0)
+    assert view.prev_button.disabled and me.response.edit_message.await_count == 2
+
+    view.message = MagicMock(edit=AsyncMock(side_effect=Exception("gone")))
+    await view.on_timeout()  # el error al editar se ignora
+    assert all(item.disabled for item in view.children)
 
 
 # -- paridad y cooldown -----------------------------------------------------------------------
@@ -324,3 +406,7 @@ async def test_slash_prefix_parity():
     assert "achievements" in {c.name for c in bot.tree.get_commands()}
     cmd = bot.get_command("achievements")
     assert cmd is not None and bot.get_command("logros") is cmd and bot.get_command("ach") is cmd
+    slash = next(c for c in bot.tree.get_commands() if c.name == "achievements")
+    slash_cats = {ch.value for p in slash.parameters if p.name == "category" for ch in p.choices}
+    from handlers.modules.osu_achievements_view import CATEGORY_ALIASES
+    assert slash_cats and slash_cats <= set(CATEGORY_ALIASES.values())  # d.ach acepta las mismas páginas

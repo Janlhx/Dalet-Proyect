@@ -80,7 +80,7 @@ def test_catalog_usage_entries_localized_and_ordered():
     assert t("ach.cat.dalet_use", "es") == "Con Dalet" and t("ach.cat.dalet_use", "en") == "With Dalet"
     assert t("ach.streak_progress.name", "es") == "/progress 5 días seguidos"
     from handlers.modules.osu_achievements_view import CATEGORY_ORDER
-    assert CATEGORY_ORDER.index("dalet_use") == CATEGORY_ORDER.index("dalet") - 1
+    assert CATEGORY_ORDER == ("progress", "plays", "dalet_use", "coach", "dalet")
 
 
 # -- con BD ------------------------------------------------------------------------------
@@ -210,9 +210,10 @@ def test_summary_and_rarity_without_link(usage):
     assert {a["category"] for a in s["visible"]} == {"dalet_use"}
     assert s["count"] == 1 and s["total"] == 13
     assert s["rarity"]["use_recent"] == 50.0
-    from handlers.modules.osu_achievements_view import build_achievements_embed
-    em = build_achievements_embed("jan", "osu!", s, "es", viewer_is_owner=True, no_link_name="jan")
-    text = json.dumps(em.to_dict(), ensure_ascii=False)
+    from handlers.modules.osu_achievements_view import build_achievement_pages
+    pages = build_achievement_pages("jan", "osu!", s, "es", viewer_is_owner=True, no_link_name="jan")
+    assert [k for k, _ in pages] == ["summary", "dalet_use"]
+    text = json.dumps([e.to_dict() for _, e in pages], ensure_ascii=False)
     assert "Con Dalet" in text and "Primer /recent" in text and "50% de quienes usan a Dalet" in text
     assert "Logros de jan" in text and "/link" in text
 
@@ -227,11 +228,12 @@ async def test_achievements_command_shows_usage_without_link(monkeypatch, usage)
     monkeypatch.setattr(oa, "get_achievement_service", lambda: svc)
     bot = MagicMock()
     bot.osu_repo.get_linked_username = AsyncMock(return_value=None)
-    embed, text = await view.achievements_response(
+    paged, text = await view.achievements_response(
         bot, target_id=1, target_name="jan", caller_id=1, server_id=5, mode="osu", lang="en", mode_title="osu!",
+        category="dalet_use",
     )
-    assert text is None and embed is not None
-    assert any("With Dalet" in f.name for f in embed.fields)
+    assert text is None and paged is not None
+    assert "With Dalet" in paged.embed.description and paged.needs_controls
 
 
 # -- avisos ------------------------------------------------------------------------------
