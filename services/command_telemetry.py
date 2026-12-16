@@ -80,7 +80,8 @@ async def announce_usage_achievements(bot, codes: list, user, server_id, card) -
         from handlers.modules.osu_achievements_view import add_unlocked_field
         embed = message.embeds[0]
         add_unlocked_field(embed, list(codes), lang)
-        await message.edit(embed=embed)
+        from ui.embed_edit import reattach_embed_images
+        await message.edit(embed=reattach_embed_images(message, embed))
     except Exception as e:
         logger.debug(f"[Con Dalet] no se pudo anunciar {codes} en la tarjeta: {e}")
 
