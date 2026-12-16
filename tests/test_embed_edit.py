@@ -1,0 +1,51 @@
+"""Regresión: editar la tarjeta de d.top / d.rb no debe sacar la gráfica fuera del embed."""
+import asyncio
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import discord
+
+from handlers.modules import osu_card_voice
+from ui.embed_edit import reattach_embed_images
+
+CDN = "https://cdn.discordapp.com/attachments/111/222/pp_distribution.png?ex=abc&is=def&hm=123"
+
+
+def _sent_message():
+    """Así devuelve Discord el mensaje: el embed ya trae la URL del CDN, no attachment://."""
+    sent = discord.Embed(title="Top Plays")
+    sent.set_image(url=CDN)
+    att = SimpleNamespace(filename="pp_distribution.png",
+                          url="https://cdn.discordapp.com/attachments/111/222/pp_distribution.png?ex=zzz")
+    return SimpleNamespace(embeds=[sent], attachments=[att], edit=AsyncMock(), id=1,
+                           channel=SimpleNamespace(id=2))
+
+
+def test_reattach_points_image_back_to_attachment():
+    msg = _sent_message()
+    out = reattach_embed_images(msg, msg.embeds[0])
+    assert out.image.url == "attachment://pp_distribution.png"
+
+
+def test_reattach_leaves_foreign_images_alone():
+    msg = _sent_message()
+    e = discord.Embed()
+    e.set_image(url="https://assets.ppy.sh/beatmaps/1/covers/cover.jpg")
+    e.set_thumbnail(url="https://a.ppy.sh/123")
+    reattach_embed_images(msg, e)
+    assert e.image.url.startswith("https://assets.ppy.sh")
+    assert e.thumbnail.url == "https://a.ppy.sh/123"
+
+
+def test_reattach_without_attachments_is_noop():
+    e = discord.Embed()
+    e.set_image(url=CDN)
+    assert reattach_embed_images(SimpleNamespace(attachments=[]), e).image.url == CDN
+
+
+def test_voice_edit_keeps_chart_inside_embed():
+    """La línea de Dalet edita el mensaje: la imagen tiene que seguir siendo el adjunto."""
+    msg = _sent_message()
+    asyncio.run(osu_card_voice._apply(msg, discord.Embed(), [], "buena esa.", "es"))
+    edited = msg.edit.await_args.kwargs["embed"]
+    assert edited.image.url == "attachment://pp_distribution.png"
