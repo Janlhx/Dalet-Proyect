@@ -79,6 +79,8 @@ async def announce_usage_achievements(bot, codes: list, user, server_id, card) -
             pass
         from handlers.modules.osu_achievements_view import add_unlocked_field
         embed = message.embeds[0]
+        logger.info(f"[card-edit] logro de uso: imagen vista={getattr(embed.image, 'url', None)!r} "
+                    f"adjuntos={[getattr(a, 'filename', '?') for a in getattr(message, 'attachments', []) or []]}")
         add_unlocked_field(embed, list(codes), lang)
         from ui.embed_edit import edit_kwargs
         await message.edit(**edit_kwargs(message, embed))
