@@ -19,8 +19,6 @@ from handlers.modules import osu_actions
 from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
 from handlers.modules.osu_achievements_view import (
     achievements_response,
-    add_teaser_field,
-    teaser_rows,
 )
 from handlers.modules.osu_achievements_view import clean_mode as clean_achievement_mode
 from handlers.modules.osu_achievements_view import parse_category as parse_achievement_category
@@ -384,75 +382,12 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
     )
     async def slash_progress(self, interaction: discord.Interaction, user: discord.Member = None, mode: str = "osu"):
         await interaction.response.defer()
-        target_member = user or interaction.user
         server_lang = await self._resolve_lang(interaction)
-        mode_clean = (mode or "osu").lower().strip()
-        mode_clean = {"std": "osu", "standard": "osu", "ctb": "fruits", "catch": "fruits"}.get(mode_clean, mode_clean)
-        if mode_clean not in ("osu", "taiko", "fruits", "mania"):
-            mode_clean = "osu"
-
         try:
-            history = await self.bot.analytics_repo.get_osu_progress(target_member.id, mode=mode_clean, limit=30)
-            username = await self.bot.osu_repo.get_linked_username(target_member.id, server="bancho")
-            if (not history or len(history) < 2) and username:
-                try:
-                    live_user = await self.bot.osu_service.get_user(username, mode=mode_clean)
-                    if live_user and isinstance(live_user, dict):
-                        st = live_user.get("statistics", {}) or {}
-                        await self.bot.analytics_repo.record_osu_snapshot(
-                            target_member.id,
-                            float(st.get("pp", 0.0) or 0.0),
-                            st.get("global_rank"),
-                            st.get("country_rank"),
-                            float(st.get("hit_accuracy", 0.0) or 0.0),
-                            mode_clean,
-                        )
-                        history = await self.bot.analytics_repo.get_osu_progress(
-                            target_member.id, mode=mode_clean, limit=30
-                        )
-                except Exception as snap_err:
-                    logger.debug(f"[SlashProgressSnapshot] Error tomando snapshot en vivo: {snap_err}")
-
-            if not history or len(history) < 2:
-                snap_count = len(history) if history else 0
-                return await interaction.followup.send(
-                    f"{DaletAtoms.GLYPH_POINTER} {t('osu.progress_need_snapshots', server_lang)} (`{snap_count}/2`)"
-                )
-
-            loop = asyncio.get_running_loop()
-            chart_file = await loop.run_in_executor(
-                None, OsuPresenter.generate_progress_chart, target_member.display_name, history, server_lang
+            reply = await osu_actions.progress_card(
+                self.bot, member=user or interaction.user, mode=mode, lang=server_lang
             )
-
-            display_name = username or target_member.display_name
-            embed = discord.Embed(
-                title=f"✦ {t('osu.progress_title', server_lang, username=display_name, mode=OsuPresenter.mode_title(mode_clean))}",
-                color=DaletAtoms.COLOR_PRIMARY,
-            )
-
-            first_pp = float(history[-1]["pp"] or 0.0)
-            last_pp = float(history[0]["pp"] or 0.0)
-            delta = last_pp - first_pp
-            delta_str = f"+{delta:.1f}pp" if delta >= 0 else f"{delta:.1f}pp"
-
-            embed.add_field(
-                name=f"{DaletAtoms.GLYPH_POINTER} {t('osu.progress_summary', server_lang)}",
-                value=(
-                    f"{DaletAtoms.GLYPH_POINTER} **{t('osu.progress_current_pp', server_lang)}**: `{last_pp:,.1f}pp`\n"
-                    f"{DaletAtoms.GLYPH_POINTER} **{t('osu.progress_change', server_lang)}**: `{delta_str}`\n"
-                    f"{DaletAtoms.GLYPH_POINTER} **{t('osu.progress_snapshots', server_lang)}**: `{len(history)}`"
-                ),
-                inline=False,
-            )
-
-            # Spec-032: adelanto de los 3 últimos logros
-            add_teaser_field(embed, await teaser_rows(target_member.id, mode_clean), server_lang)
-
-            if chart_file:
-                embed.set_image(url="attachment://progress.png")
-                await interaction.followup.send(embed=embed, file=chart_file)
-            else:
-                await interaction.followup.send(embed=embed)
+            await self._send_card(interaction, reply)
         except Exception as e:
             logger.error(f"Error en /progress: {e}")
             await interaction.followup.send(
@@ -624,22 +559,10 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                 return await interaction.followup.send(
                     f"{DaletAtoms.GLYPH_CROSS} no tienes cuenta vinculada.", ephemeral=True
                 )
-            server_lang = await self._resolve_lang(interaction)
-
-            user = await self.bot.osu_service.get_user(uname, mode, server=server)
-            firsts = await self.bot.osu_service.get_user_firsts(user["id"], mode, limit=10, server=server)
-            if not firsts:
-                return await interaction.followup.send(
-                    f"{DaletAtoms.GLYPH_POINTER} {t('osu.firsts_none', server_lang, username=uname, mode=OsuPresenter.mode_title(mode))}"
-                )
-
-            await self.bot.osu_service.enrich_scores_with_attributes(firsts[:10], mode=mode)
-            if hasattr(self.bot.osu_service, "enrich_scores_with_pp"):
-                await self.bot.osu_service.enrich_scores_with_pp(firsts[:10], mode=mode, max_maps=10)
-            embed = OsuPresenter.build_firsts_card(
-                user.get("username", uname), firsts, user_data=user, mode=mode, lang=server_lang
+            reply = await osu_actions.firsts_card(
+                self.bot, username=uname, mode=mode, server=server, lang=await self._resolve_lang(interaction)
             )
-            await interaction.followup.send(embed=embed)
+            await self._send_card(interaction, reply)
         except Exception as e:
             logger.error(f"Error en /firsts: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} error obteniendo #1s globales.", ephemeral=True)
@@ -990,59 +913,8 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         await interaction.response.defer()
         server_lang = await self._resolve_lang(interaction)
         try:
-            guild_member_ids = {str(m.id) for m in interaction.guild.members if not m.bot}
-            all_rows = await self.bot.osu_repo.get_ranking(mode=mode, limit=500)
-
-            def _get_val(r, *keys, default=""):
-                if isinstance(r, dict):
-                    for k in keys:
-                        if k in r and r[k] is not None:
-                            return r[k]
-                    return default
-                for k in keys:
-                    try:
-                        v = r[k]
-                        if v is not None:
-                            return v
-                    except Exception:
-                        pass
-                return default
-
-            server_rows = []
-            for row in all_rows:
-                uid = str(_get_val(row, "UserID", "userid", 0, default=""))
-                if uid and uid in guild_member_ids:
-                    server_rows.append(row)
-                    if len(server_rows) >= 15:
-                        break
-
-            if not server_rows:
-                return await interaction.followup.send(f"{DaletAtoms.GLYPH_POINTER} {t('rank.empty', server_lang)}")
-
-            medals = ["✦", "◈", "◇"]
-            lines = []
-            for i, row in enumerate(server_rows):
-                medal = medals[i] if i < 3 else f"`#{i + 1}`"
-                osu_name = _get_val(row, "OsuUsername", "osuusername", "UserName", "username", 1, default="??")
-                pp = float(_get_val(row, "PP", "pp", 5, default=0) or 0)
-                acc = float(_get_val(row, "Accuracy", "accuracy", 8, default=0) or 0)
-                gr = _get_val(row, "GlobalRank", "globalrank", 6, default=None)
-                gr_str = f" │ `#{int(gr):,}`" if gr else ""
-                lines.append(f"{medal} **{osu_name}** — **{pp:,.0f}pp** │ `{acc:.2f}%`{gr_str}")
-
-            mode_label = OsuPresenter.mode_title(mode)
-            embed = discord.Embed(
-                title=f"✦ {t('rank.title', server_lang)} — {mode_label}",
-                description="\n\n".join(lines),
-                color=DaletAtoms.COLOR_PRIMARY,
-            )
-            footer_txt = (
-                f"{len(server_rows)} jugadores vinculados en este servidor"
-                if server_lang.startswith("es")
-                else f"{len(server_rows)} linked players in this server"
-            )
-            embed.set_footer(text=f"{footer_txt} {DaletAtoms.GLYPH_PIPE} osu! {mode_label}")
-            await interaction.followup.send(embed=embed)
+            reply = await osu_actions.rank_card(self.bot, guild=interaction.guild, mode=mode, lang=server_lang)
+            await self._send_card(interaction, reply)
         except Exception as e:
             logger.error(f"Error en /rank: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} {t('rank.error', server_lang)}", ephemeral=True)

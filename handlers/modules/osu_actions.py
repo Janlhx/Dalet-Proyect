@@ -12,6 +12,7 @@ con su mensaje de error de siempre.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from collections.abc import Awaitable, Callable
@@ -20,6 +21,7 @@ from dataclasses import dataclass
 import discord
 
 from handlers.dalet_osu_presenter import OsuPresenter
+from handlers.modules.osu_achievements_view import add_teaser_field, teaser_rows
 from handlers.modules.osu_card_voice import finish_profile_card, finish_recent_card, finish_top_card
 from ui.atoms import DaletAtoms
 from ui.locales import t
@@ -249,3 +251,142 @@ async def top_card(
         )
 
     return CardReply(embed=embed, file=chart_file, finish=finish)
+
+
+async def firsts_card(bot, *, username: str, mode: str, server: str, lang: str) -> CardReply:
+    """#1 globales del jugador (/firsts, d.op1s)."""
+    osu = bot.osu_service
+    user = await osu.get_user(username, mode, server=server)
+    firsts = await osu.get_user_firsts(user["id"], mode, limit=10, server=server)
+    if not firsts:
+        return _notice("osu.firsts_none", lang, username=username, mode=OsuPresenter.mode_title(mode))
+
+    await osu.enrich_scores_with_attributes(firsts[:10], mode=mode)
+    if hasattr(osu, "enrich_scores_with_pp"):
+        await osu.enrich_scores_with_pp(firsts[:10], mode=mode, max_maps=10)
+    embed = OsuPresenter.build_firsts_card(user.get("username", username), firsts, user_data=user, mode=mode, lang=lang)
+    return CardReply(embed=embed)
+
+
+def _row_value(row, *keys, default=""):
+    """Lee una columna de una fila de Turso/SQLite, venga como dict o como tupla/Row."""
+    if isinstance(row, dict):
+        for k in keys:
+            if k in row and row[k] is not None:
+                return row[k]
+        return default
+    for k in keys:
+        try:
+            v = row[k]
+            if v is not None:
+                return v
+        except Exception:
+            pass
+    return default
+
+
+async def rank_card(bot, *, guild: discord.Guild, mode: str, lang: str) -> CardReply:
+    """Ranking del servidor entre jugadores vinculados (/rank, d.rank)."""
+    member_ids = {str(m.id) for m in guild.members if not m.bot}
+    all_rows = await bot.osu_repo.get_ranking(mode=mode, limit=500)
+
+    server_rows = []
+    for row in all_rows:
+        uid = str(_row_value(row, "UserID", "userid", 0, default=""))
+        if uid and uid in member_ids:
+            server_rows.append(row)
+            if len(server_rows) >= 15:
+                break
+    if not server_rows:
+        return _notice("rank.empty", lang)
+
+    medals = ["✦", "◈", "◇"]
+    lines = []
+    for i, row in enumerate(server_rows):
+        medal = medals[i] if i < 3 else f"`#{i + 1}`"
+        osu_name = _row_value(row, "OsuUsername", "osuusername", "UserName", "username", 1, default="??")
+        pp = float(_row_value(row, "PP", "pp", 5, default=0) or 0)
+        acc = float(_row_value(row, "Accuracy", "accuracy", 8, default=0) or 0)
+        gr = _row_value(row, "GlobalRank", "globalrank", 6, default=None)
+        gr_str = f" │ `#{int(gr):,}`" if gr else ""
+        lines.append(f"{medal} **{osu_name}** — **{pp:,.0f}pp** │ `{acc:.2f}%`{gr_str}")
+
+    mode_label = OsuPresenter.mode_title(mode)
+    embed = discord.Embed(
+        title=f"✦ {t('rank.title', lang)} — {mode_label}",
+        description="\n\n".join(lines),
+        color=DaletAtoms.COLOR_PRIMARY,
+    )
+    footer_txt = (
+        f"{len(server_rows)} jugadores vinculados en este servidor"
+        if lang.startswith("es")
+        else f"{len(server_rows)} linked players in this server"
+    )
+    embed.set_footer(text=f"{footer_txt} {DaletAtoms.GLYPH_PIPE} osu! {mode_label}")
+    return CardReply(embed=embed)
+
+
+def clean_progress_mode(mode: str | None) -> str:
+    mode_clean = (mode or "osu").lower().strip()
+    mode_clean = {"std": "osu", "standard": "osu", "ctb": "fruits", "catch": "fruits"}.get(mode_clean, mode_clean)
+    return mode_clean if mode_clean in ("osu", "taiko", "fruits", "mania") else "osu"
+
+
+async def progress_card(bot, *, member: discord.abc.User, mode: str, lang: str) -> CardReply:
+    """Gráfico de progreso de pp desde los snapshots diarios (/progress, d.progress)."""
+    mode = clean_progress_mode(mode)
+    analytics = bot.analytics_repo
+    history = await analytics.get_osu_progress(member.id, mode=mode, limit=30)
+    username = await bot.osu_repo.get_linked_username(member.id, server="bancho")
+
+    # Con menos de 2 puntos no hay gráfico: intenta tomar un snapshot en vivo ahora mismo.
+    if (not history or len(history) < 2) and username:
+        try:
+            live_user = await bot.osu_service.get_user(username, mode=mode)
+            if live_user and isinstance(live_user, dict):
+                st = live_user.get("statistics", {}) or {}
+                await analytics.record_osu_snapshot(
+                    member.id,
+                    float(st.get("pp", 0.0) or 0.0),
+                    st.get("global_rank"),
+                    st.get("country_rank"),
+                    float(st.get("hit_accuracy", 0.0) or 0.0),
+                    mode,
+                )
+                history = await analytics.get_osu_progress(member.id, mode=mode, limit=30)
+        except Exception as snap_err:
+            logger.debug(f"[ProgressSnapshot] Error tomando snapshot en vivo: {snap_err}")
+
+    if not history or len(history) < 2:
+        snap_count = len(history) if history else 0
+        return CardReply(text=f"{DaletAtoms.GLYPH_POINTER} {t('osu.progress_need_snapshots', lang)} (`{snap_count}/2`)")
+
+    loop = asyncio.get_running_loop()
+    chart_file = await loop.run_in_executor(
+        None, OsuPresenter.generate_progress_chart, member.display_name, history, lang
+    )
+
+    display_name = username or member.display_name
+    embed = discord.Embed(
+        title=f"✦ {t('osu.progress_title', lang, username=display_name, mode=OsuPresenter.mode_title(mode))}",
+        color=DaletAtoms.COLOR_PRIMARY,
+    )
+    first_pp = float(history[-1]["pp"] or 0.0)
+    last_pp = float(history[0]["pp"] or 0.0)
+    delta = last_pp - first_pp
+    delta_str = f"+{delta:.1f}pp" if delta >= 0 else f"{delta:.1f}pp"
+    embed.add_field(
+        name=f"{DaletAtoms.GLYPH_POINTER} {t('osu.progress_summary', lang)}",
+        value=(
+            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.progress_current_pp', lang)}**: `{last_pp:,.1f}pp`\n"
+            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.progress_change', lang)}**: `{delta_str}`\n"
+            f"{DaletAtoms.GLYPH_POINTER} **{t('osu.progress_snapshots', lang)}**: `{len(history)}`"
+        ),
+        inline=False,
+    )
+    # Spec-032: adelanto de los 3 últimos logros
+    add_teaser_field(embed, await teaser_rows(member.id, mode), lang)
+
+    if chart_file:
+        embed.set_image(url="attachment://progress.png")
+    return CardReply(embed=embed, file=chart_file)
