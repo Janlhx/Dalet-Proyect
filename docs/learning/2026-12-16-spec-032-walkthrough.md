@@ -351,3 +351,51 @@ con 0.58 GB libres. El lab ya lo soporta: `REPLAY_JUDGE_BIN=<binario>` y se suma
 
 **Conclusión para el coach:** los 300/100/50 ya vienen en la cabecera del replay; el simulador sirve para decir *dónde*
 pasó cada fallo y con qué timing. Para eso el juez de Python alcanza y corre en Render sin binarios.
+
+## 10. Fase 1: el coach (`/coach` y `d.coach`)
+
+**Qué hace.** Subes un `.osr` (o respondes a un mensaje que lo tenga) y Dalet devuelve una tarjeta con lo que se puede medir
+de ese replay, sin inventar nada.
+
+**De dónde sale cada número.**
+
+- 300/100/50/miss, combo y accuracy: siempre de la cabecera del replay, nunca del simulador.
+- Nivel **full**: solo cuando la simulación da exactamente los mismos conteos que la cabecera. Entonces se puede decir de
+  qué tipo fue cada miss (sin tocar, te pasaste, te quedaste corto, de lado, temprano, tarde, notelock), qué patrón te cuesta
+  (streams, saltos, sliders, después de un break, partes más difíciles) y si te pasas o te quedas corto en los saltos.
+- Nivel **timing**: si la simulación se desvía poco (≤ 3% de los objetos o 5), solo se dan datos agregados: UR real y error
+  medio con intervalo de confianza del 95%, UR por tercios y por sección, uso de teclas y caídas de la barra de vida. Sin
+  afirmaciones sobre objetos concretos.
+- Cada afirmación tiene su umbral (sección 6.3 del spec): sesgo solo con |media| ≥ 3 ms, el intervalo sin el 0 y ≥ 50 notas;
+  comparación de grupos solo con ≥ 20 notas por grupo y diferencia real.
+
+**Por dónde pasa el replay** (`services/osu_coach/`):
+
+1. `osr.py`: lee el archivo con límites (3 MB, LZMA acotado, solo osu! standard) y rechaza RX/AP/Auto/Cinema/TP.
+2. `service.py`: busca el mapa por MD5 vía `OsuService` y comprueba el MD5 del `.osu` descargado.
+3. `engine.py`: corre el juez en `asyncio.to_thread` con 20 s de tope, un análisis a la vez y cola de 3. El resultado se
+   guarda en caché 24 h por hash.
+4. `metrics.py`: calcula todo lo anterior.
+5. `facts.py`: arma una lista cerrada de hechos (F1, F2…) y de sugerencias permitidas (`data/osu_coach_suggestions.json`).
+6. `commentary.py`: le pasa esos hechos a la IA (DeepSeek, con Groq de respaldo) y valida la respuesta: solo números que
+   estén en los hechos, sin temas que un replay no muestra (lectura, nervios, equipo, pp), sin emojis, máximo 600 caracteres.
+   Si falla dos veces, usa una plantilla escrita en código.
+
+**Detalle que costó encontrar:** el modelo de DeepSeek razona antes de contestar y gastaba todos los tokens pensando, así que
+devolvía texto vacío y siempre salía la plantilla. Se arregló pidiendo `thinking: disabled` solo para esta llamada.
+
+**Límites:** 60 s de cooldown compartido entre `/coach` y `d.coach`; 3 análisis por usuario y 30 por servidor al día
+(guardados en `AiUsageDaily`, así que sobreviven a un reinicio). Si el análisis falla antes de empezar no se cobra.
+
+**Historial y logros:** solo se guarda en `OsuReplayAnalyses` (Turso) si el replay es tuyo (tu cuenta vinculada) y aceptas
+que Dalet guarde datos. Con ≥ 3 replays parecidos (±0.75★) la tarjeta te compara contigo mismo. Los logros de Coach solo se
+dan con nivel full, replay propio y la puntuación encontrada en osu!. `/forget me` borra todo esto.
+
+**Ejemplos reales (tus replays):**
+
+- Lazer, Thaehan - Help [Serendipity] 7.26★, nivel full: 90.59%, 26 misses, UR 159 sin sesgo, tercios 127·163·165,
+  streams 25% de error contra 10% del resto; misses: te pasaste 11, corto 8, de lado 6, sin tocar 1.
+- Stable, Aki - Wanna Be My Dream [Insane] +HDDT 6.77★, nivel timing (la simulación se desvía 8 objetos): UR 117 (pasado a
+  tiempo real desde 1.5x), sin sesgo, tercios 118·128·100, vida baja al 47% en 1:11.
+
+**Lo que queda para después:** botones por miss (fase 2), métrica del coach en el dashboard y probarlo en el bot de dev.

@@ -1,6 +1,6 @@
 # Spec-032 · Coach de replays de osu! y logros: el código mide, Dalet explica
 
-**Estado:** Aprobado para empezar (2026-12-16): fase 2b (logros con datos de la API) y fase 0 (laboratorio de replays) en implementación; el coach (`/coach`) espera el resultado de la fase 0 · **Dueño:** Claude · **Rama:** `spec-032-osu-achievements` · **Depende de:** Spec-016 (cliente osu! compartido), Spec-017/028 (presupuesto IA), Spec-029 (voz de Dalet en osu! y tabla de hitos)
+**Estado:** Fase 1 (coach `/coach` y `d.coach`) implementada en la rama `spec-032-coach` (2026-12-16), pendiente de probar en el bot de dev · **Dueño:** Claude · **Rama:** `spec-032-osu-achievements` · **Depende de:** Spec-016 (cliente osu! compartido), Spec-017/028 (presupuesto IA), Spec-029 (voz de Dalet en osu! y tabla de hitos)
 
 ## 1. Problema
 
