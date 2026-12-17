@@ -1,0 +1,11 @@
+# Todos los archivos de texto se guardan en el repo con fin de línea LF (Spec-034).
+# Git decide qué es texto; en Windows tu editor puede seguir mostrando CRLF sin problema.
+* text=auto eol=lf
+
+# Binarios: nunca tocar
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.db binary
+*.osr binary
