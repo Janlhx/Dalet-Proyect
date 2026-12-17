@@ -126,6 +126,8 @@ class AiBudget:
             self.user_images.clear()
             self.server_osu_lines.clear()
             self.user_osu_lines.clear()
+            self.server_coach.clear()
+            self.user_coach.clear()
             self.supporter_pool_tokens = 0
             self.supporter_pool_images = 0
 
@@ -164,8 +166,6 @@ class AiBudget:
             "pool_limit": self.supporter_pool_limit,
             "pool_images": self.supporter_pool_images,
         }
-            self.server_coach.clear()
-            self.user_coach.clear()
 
     @property
     def day(self) -> str:
