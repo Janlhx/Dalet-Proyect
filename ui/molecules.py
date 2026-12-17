@@ -1,5 +1,5 @@
 import discord
-from ui.atoms import DaletAtoms
+
 
 class DaletMolecules:
     """Componentes visuales reutilizables de Dalet."""

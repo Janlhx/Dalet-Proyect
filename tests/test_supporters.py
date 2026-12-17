@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import discord
 import pytest
 
-from services.ai_budget import AiBudget, AiScope
 from services import supporters as mod
+from services.ai_budget import AiBudget, AiScope
 
 
 def run(coro):

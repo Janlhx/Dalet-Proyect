@@ -2,7 +2,11 @@ import discord
 
 from services.changelog_service import ChangelogService
 from ui.embed_limits import (
-    EMBED_TOTAL_MAX, FIELD_VALUE_MAX, add_long_field, fit_embed, split_text,
+    EMBED_TOTAL_MAX,
+    FIELD_VALUE_MAX,
+    add_long_field,
+    fit_embed,
+    split_text,
 )
 
 

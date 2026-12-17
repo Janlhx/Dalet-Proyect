@@ -1,5 +1,6 @@
 from database.repositories.base_repository import BaseRepository
 
+
 class OsuRepository(BaseRepository):
     _server_links_cache: dict[tuple[int, str], str] = {}
     _schema_ensured: bool = False

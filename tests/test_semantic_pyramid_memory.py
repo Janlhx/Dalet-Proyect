@@ -1,6 +1,8 @@
 import json
 from unittest.mock import AsyncMock, MagicMock
+
 import pytest
+
 from services.memory_service import MemoryService
 
 
@@ -451,8 +453,8 @@ def test_osu_analyzer_v2_math_and_compare_common_maps():
     3. Que build_compare_card incluye los Mapas en Común y el Veredicto del Duelo, y build_skills_card
        muestra las barras tipográficas y el filtro +mods.
     """
-    from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
     from handlers.dalet_osu_presenter import OsuPresenter
+    from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
 
     # Scores donde beatmap NO trae count_circles/sliders pero statistics sí trae los hits reales
     sample_scores = [
@@ -616,7 +618,7 @@ def test_spec_004_multiserver_normalizers_and_bitmask():
     Verifica la decodificación de mods bitmask, parseo de song_name y normalización
     de perfiles/scores de Akatsuki (Vanilla/Relax) y Gatari al esquema Bancho v2.
     """
-    from services.osu_service import decode_mods_bitmask, parse_song_name, OsuService
+    from services.osu_service import OsuService, decode_mods_bitmask, parse_song_name
 
     # 1. Bitmask decoding (HDDT = 8 + 64 = 72; HDNC = 8 + 64 + 512 = 584 -> ['HD', 'NC']; RX = 128)
     assert decode_mods_bitmask(72) == ["HD", "DT"]
@@ -731,8 +733,8 @@ async def test_spec_004_plain_country_flag_spacious_cards_and_language_cascade()
     3. build_top_card y build_firsts_card separan cada mapa con doble salto de línea ('\\n\\n').
     4. AdminRepository.resolve_language aplica la cascada Usuario > Servidor > Default en O(1).
     """
-    from handlers.dalet_osu_presenter import OsuPresenter
     from database.repositories.admin_repository import AdminRepository
+    from handlers.dalet_osu_presenter import OsuPresenter
 
     assert OsuPresenter.mode_title("mania") == "Mania"
     assert OsuPresenter.server_title("akatsuki_rx") == "Akatsuki (Relax)"

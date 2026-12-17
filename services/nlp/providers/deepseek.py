@@ -74,7 +74,7 @@ class DeepSeekMixin:
             response = await self._http_client.post(url, headers=headers, json=data, timeout=10.0)
 
             if response.status_code == 429:
-                logger.warning(f"DeepSeek 429 Rate Limit. Circuit Breaker abierto por 30s.")
+                logger.warning("DeepSeek 429 Rate Limit. Circuit Breaker abierto por 30s.")
                 self._deepseek_cooldown_until = time.time() + 30
                 self.telemetry["deepseek"]["errors"] += 1
                 return None

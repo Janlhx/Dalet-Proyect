@@ -1,22 +1,25 @@
+import asyncio
+import logging
 import time
 import typing
-import logging
-import asyncio
 
 import discord
 from discord.ext import commands
 
+from handlers.dalet_osu_presenter import OsuPresenter
+from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
+from handlers.modules.osu_achievements_view import (
+    achievement_args,
+    achievements_response,
+    add_teaser_field,
+    teaser_rows,
+)
+from handlers.modules.osu_achievements_view import clean_mode as clean_achievement_mode
+from handlers.modules.osu_card_voice import finish_profile_card, finish_recent_card, finish_top_card
+from handlers.modules.osu_coach_view import pick_replay, run_coach
+from services.osu_service import OsuService, OsuUserNotFoundError
 from ui.atoms import DaletAtoms
 from ui.locales import t
-from services.osu_service import OsuService, OsuUserNotFoundError
-from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
-from handlers.dalet_osu_presenter import OsuPresenter
-from handlers.modules.osu_achievements_view import (
-    achievements_response, add_teaser_field, clean_mode as clean_achievement_mode, teaser_rows,
-    achievement_args,
-)
-from handlers.modules.osu_coach_view import pick_replay, run_coach
-from handlers.modules.osu_card_voice import finish_profile_card, finish_recent_card, finish_top_card
 
 logger = logging.getLogger("dalet.handlers.osu")
 
@@ -90,7 +93,7 @@ class OsuHandler(commands.Cog, name="osu!"):
 
     async def cog_check(self, ctx) -> bool:
         """Spec-016: cooldown por usuario compartido con los slash commands de osu!."""
-        from services.cooldowns import osu_cooldowns, PREFIX_COMMAND_BUCKETS
+        from services.cooldowns import PREFIX_COMMAND_BUCKETS, osu_cooldowns
         bucket = PREFIX_COMMAND_BUCKETS.get(ctx.command.name if ctx.command else "")
         if not bucket:
             return True

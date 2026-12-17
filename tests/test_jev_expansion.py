@@ -1,8 +1,8 @@
+import json
 import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
-import json
-import os
-from services.nlp_service import NLPService, ACTION_TO_TOOL_MAP, BEATMAP_VIBE_KEYWORDS
+
+from services.nlp_service import ACTION_TO_TOOL_MAP, BEATMAP_VIBE_KEYWORDS, NLPService
 
 
 class TestJevExpansion(unittest.IsolatedAsyncioTestCase):

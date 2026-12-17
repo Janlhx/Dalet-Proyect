@@ -1,9 +1,10 @@
-import unittest
-import json
 import asyncio
+import json
+import unittest
 from unittest.mock import AsyncMock, MagicMock
-from services.nlp_service import NLPService
+
 from database.repositories.user_repository import UserRepository
+from services.nlp_service import NLPService
 
 
 class TestDSMLAndChatFlow(unittest.TestCase):
@@ -140,7 +141,7 @@ class TestDSMLAndChatFlow(unittest.TestCase):
 
     def test_proactive_meaningful_filter_and_per_channel_isolation(self):
         """Verifica que el filtro proactivo descarte ruido y mantenga contadores independientes por canal."""
-        from handlers.dalet_nlpchat import DaletNLPChat, MIN_MESSAGES_BETWEEN_REPLIES, MAX_MESSAGES_WINDOW
+        from handlers.dalet_nlpchat import MAX_MESSAGES_WINDOW, MIN_MESSAGES_BETWEEN_REPLIES, DaletNLPChat
 
         self.assertFalse(DaletNLPChat._is_meaningful_proactive_message("xd"))
         self.assertFalse(DaletNLPChat._is_meaningful_proactive_message("jajajajaja lol"))

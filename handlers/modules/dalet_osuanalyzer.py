@@ -1,6 +1,7 @@
-import logging
 import json
+import logging
 import os
+
 from ui.locales import t
 
 logger = logging.getLogger('dalet.handlers.osuanalyzer')

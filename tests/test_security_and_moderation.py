@@ -17,11 +17,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from services.nlp_service import NLPService, is_safe_public_url
-from services.moderation_service import ModerationService
-from services.dashboard_service import DashboardService
 import dalet_main
-
+from services.dashboard_service import DashboardService
+from services.moderation_service import ModerationService
+from services.nlp_service import NLPService, is_safe_public_url
 
 # ==============================================================================
 # 1. PROTECCIÓN SSRF (services/nlp_service.py)
@@ -237,8 +236,8 @@ class TestModerationServiceSecurity:
 
     def test_moderation_never_bans_and_has_no_vision(self):
         """Spec-026: sin ban (configs antiguas se tratan como timeout) y sin escaneo de imágenes."""
-        from handlers.dalet_moderation import _effective_action
         import services.moderation_service as ms_module
+        from handlers.dalet_moderation import _effective_action
 
         legacy_ban = {"action": "ban", "auto_ban_on_illegal": True}
         for severity in ("adult", "illegal", "flood"):
@@ -318,6 +317,7 @@ class TestCogRegistrationIntegrity:
 class TestSpec006LegacyCleanupAndGlyphs:
     def test_dalet_atoms_defines_glyphs_without_colorful_emojis(self):
         import re
+
         from ui.atoms import DaletAtoms
 
         emoji_re = re.compile(r"[\U0001F300-\U0001FAFF]")
@@ -409,6 +409,7 @@ class TestOsuMultiServerLinkingAndIsolation:
     @pytest.mark.asyncio
     async def test_osu_repository_sqlite_roundtrip_and_strict_server_isolation(self, tmp_path):
         import aiosqlite
+
         from database.repositories.osu_repository import OsuRepository
 
         db_file = str(tmp_path / "test_osu_links.db")
@@ -567,6 +568,7 @@ class TestSpec012SecurityHardening:
     async def test_owner_only_commands_and_ssrf_image_guards(self):
         import discord
         from discord.ext import commands
+
         from services.nlp_service import NLPService
 
         intents = discord.Intents.default()

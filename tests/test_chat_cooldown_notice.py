@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock, MagicMock
 import discord
 import pytest
 
-from handlers.dalet_nlpchat import DaletNLPChat, NOTICE_KEYS
+from handlers.dalet_nlpchat import NOTICE_KEYS, DaletNLPChat
 from services import ai_budget as budget_mod
-from services.notice_throttle import NOTICE_REACTION, NoticeThrottle, REACT, SEND, SILENT
+from services.notice_throttle import NOTICE_REACTION, REACT, SEND, SILENT, NoticeThrottle
 from ui.locales import t
 
 

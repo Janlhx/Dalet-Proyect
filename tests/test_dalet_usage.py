@@ -242,8 +242,9 @@ async def test_achievements_command_shows_usage_without_link(monkeypatch, usage)
 # -- avisos ------------------------------------------------------------------------------
 @pytest.mark.asyncio
 async def test_card_line_added_once_to_command_card():
-    import discord
     from unittest.mock import AsyncMock, MagicMock
+
+    import discord
 
     from services.command_telemetry import announce_usage_achievements
 

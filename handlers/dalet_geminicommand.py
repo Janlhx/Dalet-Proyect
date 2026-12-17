@@ -1,14 +1,12 @@
-import time
 import logging
+import time
+
 import discord
 from discord.ext import commands
 
+from handlers.dalet_nlpchat import BASE_RESPONSE_RATE, COOLDOWN_TIME, MAX_MESSAGES_WINDOW, MIN_MESSAGES_BETWEEN_REPLIES
 from ui.atoms import DaletAtoms
 from ui.locales import t
-from handlers.dalet_nlpchat import (
-    BASE_RESPONSE_RATE, COOLDOWN_TIME,
-    MIN_MESSAGES_BETWEEN_REPLIES, MAX_MESSAGES_WINDOW
-)
 
 logger = logging.getLogger("dalet.handlers.aiconfig")
 
@@ -135,7 +133,7 @@ class AIConfigCommands(commands.Cog, name="Configuración de IA"):
                 c_tokens = 5.0  # Canal fresco, bucket lleno
 
             embed = discord.Embed(
-                title=f"Diagnóstico del Sistema Proactivo",
+                title="Diagnóstico del Sistema Proactivo",
                 color=DaletAtoms.COLOR_PRIMARY
             )
             embed.add_field(

@@ -1,8 +1,8 @@
+import asyncio
 import logging
 import random
 import re
 import time
-import asyncio
 
 try:
     from cachetools import TTLCache
@@ -15,15 +15,21 @@ except ImportError:
 
 import discord
 from discord.ext import commands
+
 import config
-from services.persona.tone import RecentReplies, is_too_similar, pick_non_repeating
-from services.persona import addressing
-from services.nlp.vision import collect_image_urls, max_images_per_message
 from services.discord_guard import (
-    can_react, can_reply_with_reference, can_send, handle_send_forbidden, is_paused, pause_for_ip_block,
+    can_react,
+    can_reply_with_reference,
+    can_send,
+    handle_send_forbidden,
+    is_paused,
+    pause_for_ip_block,
 )
 from services.message_split import split_message
-from services.notice_throttle import NoticeThrottle, NOTICE_REACTION, SEND, REACT
+from services.nlp.vision import collect_image_urls, max_images_per_message
+from services.notice_throttle import NOTICE_REACTION, REACT, SEND, NoticeThrottle
+from services.persona import addressing
+from services.persona.tone import RecentReplies, is_too_similar, pick_non_repeating
 
 logger = logging.getLogger("dalet.handlers.nlp")
 

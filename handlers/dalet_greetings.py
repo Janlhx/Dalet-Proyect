@@ -1,7 +1,8 @@
-import discord
-from discord.ext import commands
 import logging
 import random
+
+import discord
+from discord.ext import commands
 
 logger = logging.getLogger("dalet.handlers.greetings")
 

@@ -8,7 +8,6 @@ Servidor MCP nativo de Dalet que expone herramientas en tiempo real a los agente
 """
 
 import json
-import os
 import sqlite3
 import sys
 from pathlib import Path

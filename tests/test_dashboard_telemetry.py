@@ -2,8 +2,8 @@
 import unittest
 from types import SimpleNamespace
 
-from services.health_history import HealthHistory
 from services.dashboard_service import DashboardService
+from services.health_history import HealthHistory
 
 
 def provider(healthy=True, cooldown=0, latency=900, requests=3, tokens=100):

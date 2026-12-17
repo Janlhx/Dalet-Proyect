@@ -1,5 +1,6 @@
-import unittest
 import re
+import unittest
+
 from services.nlp_service import NLPService
 
 
@@ -228,6 +229,7 @@ class TestAIGuardrails(unittest.TestCase):
     def test_custom_emoji_resolution_and_prompt_injection(self):
         """Verifica que Dalet pueda resolver emojis propios [CUSTOM_EMOJI: ...] e inyectarlos al prompt."""
         from types import SimpleNamespace
+
         from ui.atoms import DaletAtoms
 
         DaletAtoms.CUSTOM_EMOJIS.clear()
@@ -270,6 +272,7 @@ class TestAIGuardrails(unittest.TestCase):
         import os
         from types import SimpleNamespace
         from unittest.mock import AsyncMock, patch
+
         from services.memory_service import MemoryService
 
         class _FakeResponse:

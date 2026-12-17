@@ -1,13 +1,13 @@
-import time
-import os
+import asyncio
 import json
 import logging
 import math
-import asyncio
+import os
 import sqlite3
+import time
+
 import config
 from database.turso_client import TursoClient
-from database.sqlite_manager import SQLiteManager
 from services.health_history import health_history
 
 logger = logging.getLogger("dalet.services.dashboard")

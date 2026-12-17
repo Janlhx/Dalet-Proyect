@@ -21,7 +21,8 @@ from dataclasses import dataclass, field
 
 from cachetools import TTLCache
 
-from services.osu_coach import commentary, engine, facts as fmod
+from services.osu_coach import commentary, engine
+from services.osu_coach import facts as fmod
 from services.osu_coach.engine import CoachInputError
 from services.osu_coach.osr import MAX_FILE_BYTES
 

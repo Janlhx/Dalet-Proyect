@@ -1,7 +1,9 @@
-import discord
-from discord.ext import commands, tasks
 import logging
 import re
+
+import discord
+from discord.ext import commands, tasks
+
 import config
 
 logger = logging.getLogger("dalet.handlers.chatlogger")

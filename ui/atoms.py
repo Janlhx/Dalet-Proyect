@@ -1,5 +1,7 @@
+from datetime import datetime
+
 import discord
-from datetime import datetime, timezone
+
 
 class DaletAtomsMeta(type):
     @property

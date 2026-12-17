@@ -1,4 +1,5 @@
 import unittest
+
 from handlers.dalet_osu_presenter import OsuPresenter
 
 
@@ -172,6 +173,7 @@ class TestRosuPPAndMapCard(unittest.TestCase):
 
     def test_simulate_map_pp_table_monotonic(self):
         import asyncio
+
         from services.osu_service import OsuService
 
         svc = OsuService(0, "")
@@ -261,6 +263,7 @@ class TestRosuPPAndMapCard(unittest.TestCase):
     def test_extract_beatmap_from_external_bot_embeds_and_map_compare_card(self):
         import asyncio
         from types import SimpleNamespace
+
         from services.osu_service import OsuService
 
         # Simula embed estilo Bathbot (beatmap URL en description y cover en thumbnail)
@@ -362,6 +365,7 @@ class TestRosuPPAndMapCard(unittest.TestCase):
 
     def test_dalet_atoms_application_emojis_and_fallbacks(self):
         from types import SimpleNamespace
+
         from ui.atoms import DaletAtoms
 
         DaletAtoms.CUSTOM_EMOJIS.clear()
@@ -442,6 +446,7 @@ class TestRosuPPAndMapCard(unittest.TestCase):
         import asyncio
         import sqlite3
         from unittest.mock import patch
+
         from database.repositories.analytics_repository import AnalyticsRepository
 
         conn = sqlite3.connect(":memory:")
@@ -483,8 +488,8 @@ class TestRosuPPAndMapCard(unittest.TestCase):
             conn.close()
 
     def test_rate_change_mods_and_profile_extra_stats(self):
-        from services.osu_service import OsuService
         from handlers.dalet_osu_presenter import _format_mods
+        from services.osu_service import OsuService
 
         mods_lazer = ["HD", {"acronym": "NC", "settings": {"speed_change": 1.15}}]
         self.assertEqual(_format_mods(mods_lazer), "+HDNC(1.15x)")
@@ -532,6 +537,7 @@ class TestRosuPPAndMapCard(unittest.TestCase):
     def test_smart_beatmap_recommender_and_card(self):
         import asyncio
         from unittest.mock import AsyncMock
+
         from services.osu_service import OsuService
 
         svc = OsuService(client_id=0, client_secret="")

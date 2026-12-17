@@ -3,14 +3,15 @@ Handler de Eventos Globales de Discord.
 Maneja: on_ready, on_command_error, on_guild_join.
 """
 import logging
+
 import discord
 from discord import app_commands
 from discord.ext import commands, tasks
 
+from handlers.dalet_helpcommands_handlers import HelpPaginator, build_help_pages
+from services.command_telemetry import prefix_name, slash_name, track_command
 from ui.atoms import DaletAtoms
 from ui.molecules import DaletMolecules
-from services.command_telemetry import track_command, slash_name, prefix_name
-from handlers.dalet_helpcommands_handlers import build_help_pages, HelpPaginator
 
 logger = logging.getLogger("dalet.handlers.events")
 

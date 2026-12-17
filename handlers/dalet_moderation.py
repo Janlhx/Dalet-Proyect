@@ -1,4 +1,3 @@
-import asyncio
 import logging
 from datetime import timedelta
 from typing import Literal
@@ -7,7 +6,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from services.moderation_service import ModerationService, ModerationResult
+from services.moderation_service import ModerationResult, ModerationService
 from ui.atoms import DaletAtoms
 from ui.molecules import DaletMolecules
 

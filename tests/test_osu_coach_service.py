@@ -6,7 +6,8 @@ import sqlite3
 import pytest
 
 from services import ai_budget as ab
-from services.osu_coach import facts, service as cs
+from services.osu_coach import facts
+from services.osu_coach import service as cs
 from services.osu_coach.engine import CoachInputError
 from tests.coach_helpers import make_osr, make_osu
 

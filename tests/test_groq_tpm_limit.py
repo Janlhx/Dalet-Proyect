@@ -3,13 +3,10 @@ import asyncio
 import logging
 from unittest.mock import MagicMock
 
-import pytest
-
 from services.memory_service import MemoryService
 from services.nlp import groq_limits
 from services.nlp_service import NLPService
-from tests.test_memory_provider_cascade import _FakeHTTP, _Resp, _gemini_ok, _nlp, _openai_ok
-
+from tests.test_memory_provider_cascade import _FakeHTTP, _gemini_ok, _nlp, _openai_ok, _Resp
 
 # -- helpers ----------------------------------------------------------------
 
@@ -118,7 +115,6 @@ def test_chat_groq_small_request_unchanged(monkeypatch):
     http = _ChatHTTP()
     nlp = _chat_nlp(http)
     _run_groq(nlp, "[kuro]: hola")
-    system = http.calls[0]["messages"][0]["content"]
     total = groq_limits.estimate_tokens(*(m["content"] for m in http.calls[0]["messages"])) + http.calls[0]["max_tokens"]
     assert total <= groq_limits.groq_request_budget(groq_limits.CHAT_SHARE)
     assert http.calls[0]["max_tokens"] >= 600

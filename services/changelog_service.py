@@ -1,8 +1,8 @@
+import logging
 import os
 import re
 import subprocess
 import time
-import logging
 
 logger = logging.getLogger("dalet.services.changelog")
 
@@ -286,9 +286,10 @@ class ChangelogService:
     def build_embed(cls, server_lang: str = "es", custom_banner: str | None = None):
         """Construye un Embed enriquecido de Discord con el hito mayor y los últimos commits usando glifos tipográficos."""
         import discord
+
         from ui.atoms import DaletAtoms
+        from ui.embed_limits import DESCRIPTION_MAX, add_long_field, fit_embed, truncate
         from ui.molecules import DaletMolecules
-        from ui.embed_limits import add_long_field, fit_embed, truncate, DESCRIPTION_MAX
 
         version = cls.get_version()
         entries = cls.get_entries(limit=10)

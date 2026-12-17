@@ -1,17 +1,20 @@
 import io
 from datetime import datetime
+
 import discord
-import numpy as np
 import matplotlib
+import numpy as np
+
 matplotlib.use("Agg")  # Backend no interactivo sin GUI
-import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
+import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 
-from ui.atoms import DaletAtoms
-from ui.molecules import DaletMolecules
-from ui.locales import t
 from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
+from ui.atoms import DaletAtoms
+from ui.locales import t
+from ui.molecules import DaletMolecules
+
 
 def _format_mods(mods: list) -> str:
     """Formatea la lista de mods en un string compacto tipo +HDDT o +NC(1.15x) o +NM."""
@@ -518,7 +521,6 @@ class OsuPresenter:
             actual_user = user_data or {}
             actual_lang = lang
 
-        user_id = actual_user.get("id", 0)
         stats = actual_user.get("statistics", {})
 
         pp_real = stats.get("pp", 0) or 0
@@ -724,7 +726,7 @@ class OsuPresenter:
             buf.seek(0)
             return discord.File(buf, filename="pp_distribution.png")
 
-        except Exception as e:
+        except Exception:
             return None
 
     @staticmethod
@@ -978,7 +980,6 @@ class OsuPresenter:
         for i, s in enumerate(firsts[:10], 1):
             bm = s.get("beatmap", {}) or {}
             bms = s.get("beatmapset", {}) or {}
-            pp_val = s.get("pp")
             acc = _format_acc(s.get("accuracy", 0.0))
             mods_str = _format_mods(s.get("mods", []))
             grade = str(s.get("rank", "?")).upper()

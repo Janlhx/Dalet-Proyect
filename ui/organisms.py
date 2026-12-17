@@ -1,6 +1,8 @@
 import discord
+
 from ui.atoms import DaletAtoms
 from ui.molecules import DaletMolecules
+
 
 class DaletOrganisms:
     """Componentes complejos que forman una sección completa de la UI."""

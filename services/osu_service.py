@@ -1,13 +1,14 @@
-import httpx
+import asyncio
+import logging
+import os
+import random
 import re
 import time
-import random
-import logging
-import asyncio
-import os
+from collections import OrderedDict
 from datetime import datetime, timezone
 from urllib.parse import quote
-from collections import OrderedDict
+
+import httpx
 
 try:
     from cachetools import TTLCache

@@ -1,6 +1,8 @@
+import logging
+
 import discord
 from discord.ext import commands
-import logging
+
 from ui.atoms import DaletAtoms
 from ui.molecules import DaletMolecules
 

@@ -5,12 +5,13 @@ Sistema interactivo y paginado con botones, categorías de slash commands,
 comandos de prefijo y un banner visual en la portada.
 """
 import os
+
 import discord
 from discord.ext import commands
-from discord.ui import View, Button, Modal, TextInput, Select
-from ui.organisms import DaletOrganisms
-from ui.molecules import DaletMolecules
+from discord.ui import Button, Modal, Select, TextInput, View
+
 from ui.atoms import DaletAtoms
+from ui.molecules import DaletMolecules
 
 # ─── URL pública del banner (Dibujo original en Paint de Dalet) ──────────────
 BANNER_URL: str | None = "https://raw.githubusercontent.com/Janlhx/Dalet-Proyect/main/assets/bannersito.png"

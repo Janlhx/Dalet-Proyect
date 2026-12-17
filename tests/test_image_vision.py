@@ -143,8 +143,8 @@ def test_collect_image_urls_filters_type_and_size():
 
 # -- flujo completo en NLPService ------------------------------------------------
 def _nlp(monkeypatch):
-    from services.nlp_service import NLPService
     import services.ai_budget as ai_budget_mod
+    from services.nlp_service import NLPService
 
     monkeypatch.setattr(ai_budget_mod, "ai_budget", _budget(monkeypatch))
     nlp = NLPService()

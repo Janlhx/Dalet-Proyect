@@ -1,9 +1,7 @@
 """Spec-017: presupuesto de IA por servidor/usuario y límite por canal."""
 import asyncio
 
-import pytest
-
-from services.ai_budget import AiBudget, AiScope, set_ai_scope, get_ai_scope
+from services.ai_budget import AiBudget, AiScope, get_ai_scope, set_ai_scope
 
 
 def _budget(monkeypatch, **env):

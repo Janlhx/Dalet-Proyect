@@ -1,7 +1,8 @@
-import logging
 import datetime
-from database.sqlite_manager import SQLiteManager
+import logging
+
 from database.repositories.base_repository import BaseRepository
+from database.sqlite_manager import SQLiteManager
 
 logger = logging.getLogger("dalet.repository.analytics")
 

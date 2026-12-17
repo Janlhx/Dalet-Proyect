@@ -111,7 +111,9 @@ def test_budget_counts_blocks():
 
 def test_watchdog_restarts_stopped_loop():
     from types import SimpleNamespace
+
     from discord.ext import commands, tasks
+
     from handlers.dalet_health_watch import HealthWatch
 
     class Dummy(commands.Cog):

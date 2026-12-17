@@ -1,5 +1,6 @@
 import logging
 from typing import Any
+
 from database.turso_client import get_db
 
 logger = logging.getLogger("dalet.repository.base")

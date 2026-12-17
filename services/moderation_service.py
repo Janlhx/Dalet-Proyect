@@ -1,9 +1,9 @@
-import re
 import hashlib
 import logging
+import re
 import time
-from dataclasses import dataclass
 from collections import defaultdict
+from dataclasses import dataclass
 
 logger = logging.getLogger("dalet.services.moderation")
 

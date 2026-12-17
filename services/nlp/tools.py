@@ -1,7 +1,6 @@
 """Esquemas de herramientas (function calling) y keywords de enrutamiento (Spec-020)."""
 from services.nlp._imports import *  # noqa: F401,F403
 
-
 # Herramientas osu! expuestas a DeepSeek V3 vía Function Calling
 OSU_TOOLS = [
     {

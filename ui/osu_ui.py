@@ -1,5 +1,6 @@
 import discord
 
+
 class UniversalPaginator(discord.ui.View):
     """Paginador definitivo para el Súper Análisis de Dalet (3 Páginas)."""
     def __init__(self, pages, embed_shell):

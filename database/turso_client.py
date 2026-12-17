@@ -1,9 +1,10 @@
+import asyncio
+import logging
 import os
 import time
-import logging
-import asyncio
-from dotenv import load_dotenv
+
 import libsql_client
+from dotenv import load_dotenv
 
 load_dotenv()
 

@@ -227,8 +227,8 @@ def test_cog_mention_mode_ignores_name():
 # --- Juez en NLPService: presupuesto agotado = no se llama a nadie ---
 
 def test_judge_short_respects_budget(monkeypatch):
-    from services.nlp.judge import JudgeMixin
     from services import ai_budget as budget_mod
+    from services.nlp.judge import JudgeMixin
 
     monkeypatch.setattr(budget_mod.ai_budget, "check", lambda *a, **k: "server")
     svc = JudgeMixin.__new__(JudgeMixin)

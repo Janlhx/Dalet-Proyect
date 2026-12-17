@@ -1,8 +1,14 @@
 """Spec-024: dial de tono adaptativo y anti-repetición."""
 from services.persona.tone import (
-    FAMILIARITY_CLOSE, FAMILIARITY_NEW, FAMILIARITY_REGULAR,
-    RecentReplies, build_tone_block, classify_familiarity, compute_tone,
-    is_too_similar, pick_non_repeating,
+    FAMILIARITY_CLOSE,
+    FAMILIARITY_NEW,
+    FAMILIARITY_REGULAR,
+    RecentReplies,
+    build_tone_block,
+    classify_familiarity,
+    compute_tone,
+    is_too_similar,
+    pick_non_repeating,
 )
 
 
@@ -65,9 +71,10 @@ def test_pick_non_repeating_never_repeats_last():
 
 # --- Integración con MemoryService y prompts ---------------------------------------------
 
-import pytest
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 from services.memory_service import MemoryService, _filter_fresh_history
 
@@ -170,6 +177,7 @@ def test_repeat_notice_strings_exist_in_both_languages():
 async def test_scoped_insights_never_cross_servers():
     """La consulta real (SQLite en memoria): lecciones del usuario > del server > semillas; nunca de otro server."""
     import sqlite3
+
     from database.repositories.user_repository import UserRepository
 
     db = sqlite3.connect(":memory:")

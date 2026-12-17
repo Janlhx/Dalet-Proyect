@@ -1,11 +1,10 @@
+import asyncio
+import inspect
+import json
 import logging
 import os
 import re
-import json
 import time
-import asyncio
-import inspect
-from collections import deque
 from datetime import datetime, timezone
 
 logger = logging.getLogger("dalet.services.memory")
@@ -396,7 +395,6 @@ class MemoryService:
                     if hasattr(self.repo, "get_user_persona"):
                         persona_data = await self.repo.get_user_persona(user_id)
                         if persona_data:
-                            p_l3 = (persona_data.get("persona_l3") or "").strip()
                             s_l2 = (persona_data.get("scenario_l2") or "").strip()
                             updated_at = persona_data.get("updated_at") or ""
                             age_days, age_label = _parse_timestamp_age(updated_at)
@@ -492,7 +490,7 @@ class MemoryService:
         - familiaridad: new / regular / close según la actividad del usuario EN ESTE servidor
         - calibración: el perfil L3 del usuario (cómo tratarlo), recortado; se inyecta en cada respuesta
         """
-        from services.persona.tone import classify_familiarity, FAMILIARITY_NEW
+        from services.persona.tone import FAMILIARITY_NEW, classify_familiarity
 
         persona_l3 = ""
         try:

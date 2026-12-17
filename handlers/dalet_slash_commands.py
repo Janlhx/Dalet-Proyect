@@ -6,26 +6,30 @@ import asyncio
 import logging
 import time
 from typing import Literal
+
 import discord
 from discord import app_commands
 from discord.ext import commands
 from discord.utils import format_dt
 
-from ui.organisms import DaletOrganisms
-from ui.atoms import DaletAtoms
-from ui.molecules import DaletMolecules
-from ui.locales import t
+from handlers.dalet_helpcommands_handlers import HelpPaginator, build_donate_embed, build_donate_view, build_help_pages
+from handlers.dalet_osu_presenter import OsuPresenter
+from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
+from handlers.modules.osu_achievements_view import (
+    achievements_response,
+    add_teaser_field,
+    teaser_rows,
+)
+from handlers.modules.osu_achievements_view import clean_mode as clean_achievement_mode
+from handlers.modules.osu_achievements_view import parse_category as parse_achievement_category
+from handlers.modules.osu_card_voice import finish_profile_card, finish_recent_card, finish_top_card
+from handlers.modules.osu_coach_view import run_coach
 from services.feedback_service import FeedbackService
 from services.osu_service import OsuService, OsuUserNotFoundError
-from handlers.dalet_osu_presenter import OsuPresenter
-from handlers.modules.osu_achievements_view import (
-    achievements_response, add_teaser_field, clean_mode as clean_achievement_mode, teaser_rows,
-    parse_category as parse_achievement_category,
-)
-from handlers.modules.osu_coach_view import run_coach
-from handlers.modules.osu_card_voice import finish_profile_card, finish_recent_card, finish_top_card
-from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
-from handlers.dalet_helpcommands_handlers import build_help_pages, HelpPaginator, build_donate_embed, build_donate_view
+from ui.atoms import DaletAtoms
+from ui.locales import t
+from ui.molecules import DaletMolecules
+from ui.organisms import DaletOrganisms
 
 logger = logging.getLogger("dalet.handlers.slash")
 
@@ -58,7 +62,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         """Spec-016: cooldown por usuario en comandos de osu! (compartido con los comandos d.)."""
         from services.ai_budget import set_ai_scope
         set_ai_scope(interaction.guild_id, interaction.user.id, interaction.channel_id)  # Spec-017
-        from services.cooldowns import osu_cooldowns, SLASH_COMMAND_BUCKETS
+        from services.cooldowns import SLASH_COMMAND_BUCKETS, osu_cooldowns
         cmd = interaction.command
         bucket = SLASH_COMMAND_BUCKETS.get(cmd.name if cmd else "")
         if not bucket:
@@ -1650,7 +1654,6 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         language: str = None,
         scope: str = "user",
     ):
-        effective_lang = await self._resolve_lang(interaction)
         if not language:
             user_pref = await self.bot.admin_repo.get_user_language(interaction.user.id)
             srv_pref = await self.bot.admin_repo.get_server_language(interaction.guild_id) if interaction.guild_id else "en"

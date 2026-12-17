@@ -1,4 +1,5 @@
 import logging
+
 from database.turso_client import TursoClient, get_db
 
 logger = logging.getLogger("dalet.database")

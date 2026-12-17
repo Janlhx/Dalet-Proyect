@@ -1,17 +1,21 @@
 """NLPService: orquestador (Spec-020). La lógica vive en los mixins de services/nlp/."""
 from services.nlp._base import *  # noqa: F401,F403
-from services.nlp.telemetry import TelemetryMixin
-from services.nlp.text import TextMixin
+from services.nlp.judge import JudgeMixin
 from services.nlp.prompting import PromptMixin
-from services.nlp.routing import RoutingMixin
-from services.nlp.tool_exec import ToolExecMixin
 from services.nlp.providers.deepseek import DeepSeekMixin
 from services.nlp.providers.gemini import GeminiMixin
 from services.nlp.providers.groq import GroqMixin
 from services.nlp.providers.openrouter import OpenRouterMixin
-from services.nlp.judge import JudgeMixin
+from services.nlp.routing import RoutingMixin
+from services.nlp.telemetry import TelemetryMixin
+from services.nlp.text import TextMixin
+from services.nlp.tool_exec import ToolExecMixin
 from services.nlp.vision import (
-    fetch_image_data_url, max_images_per_message, seen_image_note, unseen_image_note, vision_enabled,
+    fetch_image_data_url,
+    max_images_per_message,
+    seen_image_note,
+    unseen_image_note,
+    vision_enabled,
 )
 
 

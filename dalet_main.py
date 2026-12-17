@@ -1,23 +1,24 @@
 import asyncio
-from discord.ext import commands
-import os
 import hmac
-import discord
-from dotenv import load_dotenv
-from flask import Flask, jsonify, Response, request, session, redirect
+import logging
+import os
+import signal
+import sys
 from datetime import timedelta
-from urllib.parse import urlparse
 from functools import wraps
 from threading import Thread
-import sys
-import logging
-import signal
-import sqlite3
-from database.turso_client import TursoClient
-from database.sqlite_manager import SQLiteManager, DB_PATH
-from services.dashboard_service import DashboardService
-from services import dashboard_auth
+from urllib.parse import urlparse
+
+import discord
+from discord.ext import commands
+from dotenv import load_dotenv
+from flask import Flask, Response, jsonify, redirect, request, session
+
 import config
+from database.sqlite_manager import SQLiteManager
+from database.turso_client import TursoClient
+from services import dashboard_auth
+from services.dashboard_service import DashboardService
 
 # --- Configuración de Logging ---
 file_handler = logging.FileHandler("dalet.log", encoding='utf-8')
@@ -400,12 +401,12 @@ async def main():
             # Inicializar Turso client
             TursoClient.get_client()
 
-            from database.repositories.user_repository import UserRepository
-            from database.repositories.osu_repository import OsuRepository
             from database.repositories.admin_repository import AdminRepository
             from database.repositories.analytics_repository import AnalyticsRepository
-            from services.nlp_service import NLPService
+            from database.repositories.osu_repository import OsuRepository
+            from database.repositories.user_repository import UserRepository
             from services.memory_service import MemoryService
+            from services.nlp_service import NLPService
             from services.osu_service import OsuService
 
             # Gateway Intents optimizados: activamos solo lo necesario y omitimos 'presences'
