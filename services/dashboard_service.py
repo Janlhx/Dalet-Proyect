@@ -208,6 +208,7 @@ class DashboardService:
                 row["name"] = (u.display_name if u else None) or row["user_id"]
             ai_stats["top_users_today"] = top_users
             ai_stats["budget_day"] = ai_budget.day
+            ai_stats["supporters"] = ai_budget.supporter_stats()  # Spec-031
         except Exception:
             pass
 

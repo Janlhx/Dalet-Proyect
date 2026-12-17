@@ -66,6 +66,7 @@ Evalúa los mejores 50 a 100 puntajes de un jugador mediante heurísticas estad�
 - **`/usercompare` (`d.usercompare` / `d.vs` / `d.uc`)**: Duelo cara a cara 1v1 entre dos jugadores con estadísticas comparadas, **duelo de mapas en común en el Top** y veredicto con IA.
 - **`/progress` (`d.prog`)**: Gráfico histórico de progreso de PP a lo largo del tiempo con diseño tipográfico y sin emojis.
 - **`/achievements` (`d.achievements` / `d.logros` / `d.ach`)**: Colección permanente de logros de osu! verificados solo con datos oficiales de la API (marcas de pp y rank, primeros FC de 5/6/7★ con estrellas con mods, jugadas de 100/200/300pp, la racha de fails "Casi" y ocultos que se ven como `???`), con fecha, rareza entre los jugadores vinculados y una revisión retroactiva única de tus top plays. Los logros nuevos aparecen como una línea en `/recent`, `/top` y `/op`. La categoría **Con Dalet** premia usarla: primer `/recent`, `/top`, `/op`, `/usercompare` y `/skills`, vincular la cuenta, su primera respuesta en el chat, 5 comandos de osu! distintos, 7 y 30 días distintos, y rachas (`/progress` 5 días seguidos, `/recent` 7, hablar con ella 3). Cuenta días UTC distintos, nunca usos totales, se guarda en Turso para que las rachas sobrevivan a los deploys y se ve aunque no tengas osu! vinculado. La tarjeta va por páginas: un resumen (total, conteo por categoría, el más reciente y el más raro) y una página por categoría, con un menú de categorías y botones Anterior/Siguiente que solo usa quien la abrió; `/achievements category:` o `d.ach jugadas` abre directo en una página.
+- **`/coach` (`d.coach`)**: Coach de replays para archivos `.osr` de osu!standard (Spec-032). Dalet busca el mapa exacto por MD5, vuelve a simular la jugada con los movimientos del cursor y las teclas y compara su simulación con los conteos que guardó el propio replay. Si cuadra exacto (casi todas las jugadas de lazer) habla de cada nota: qué tipo de miss fue cada uno (sin tocar, te pasaste, te quedaste corto, de lado, notelock) con el momento en formato del editor, dónde pierdes puntos por patrón (streams, bursts, saltos, sliders) y si tu cursor se pasa en los saltos. Si no cuadra (por ahora, las de stable), da solo timing: UR en tiempo real (convertido con DT/HT), temprano/tarde con intervalo del 95%, UR por tercios y por tramos, separando un mapa más difícil de un peor tú. Siempre: alternado de teclas y el BPM donde empiezas a alternar, caídas de la barra de vida, lo que hiciste bien y la comparación con tus propios replays de dificultad parecida. Conteos, combo y precisión salen siempre de la cabecera del replay. El comentario de IA solo ve los hechos medidos y se revisa número por número (sin números inventados, nada de lectura, nervios ni equipo); si falla dos veces se usa una plantilla fija. 5 análisis por persona y 50 por servidor al día, uno a la vez, con caché de 24 h. Solo se guardan métricas de tus propios replays vinculados (nunca el replay), y los logros del coach solo se desbloquean si el puntaje también existe en osu!.
 - **`/firsts` (`d.op1s`)**: Vitrina de récords #1 globales del jugador con enlaces a los mapas, precisión, mods y soporte para mapas Loved.
 - **`/rank` (`d.rank`)**: Ranking del servidor filtrable por modo con sincronización en tiempo real.
 - **`/link` & `/unlink`**: Vinculación y desvinculación de cuenta con snapshots iniciales automáticos.
@@ -141,6 +142,7 @@ Dalet es compatible tanto con comandos de barra diagonal (`/`) de Discord como c
 | `/usercompare <user1> [user2] [modo] [server]` | Slash / `d.usercompare`, `d.vs`, `d.uc` | Compara dos jugadores cara a cara con duelo de mapas en común y veredicto IA |
 | `/progress [usuario]` | Slash / `d.prog` | Muestra el gráfico histórico de progreso de PP y delta |
 | `/achievements [usuario] [modo] [categoría]` | Slash / `d.achievements`, `d.logros`, `d.ach` | Muestra los logros de osu! que Dalet ha juntado para un jugador |
+| `/coach <replay>` | Slash / `d.coach` (adjunta el `.osr` o responde a un mensaje que lo tenga) | Coach de replays: timing, misses y fortalezas medidos de tu replay, con un comentario de Dalet verificado |
 | `/firsts [usuario] [modo] [server]` | Slash / `d.op1s` | Muestra los récords #1 globales del jugador |
 | `/rank [modo]` | Slash / `d.rank` | Muestra el ranking osu! del servidor filtrable por modo |
 | `/link <usuario> [server]` | Slash / `d.link` | Vincula tu cuenta de Discord por servidor (`-bancho`, `-aka`, `-rx`, `-gatari`) |
@@ -169,6 +171,7 @@ Dalet es compatible tanto con comandos de barra diagonal (`/`) de Discord como c
 | `/ping` | Slash / `d.ping`, `d.ms` | Consulta la latencia de respuesta y websocket en milisegundos |
 | `/feedback <mensaje>` | Slash / `d.feedback` | Envía sugerencias, ideas o reportes de fallos de forma privada al creador |
 | `/donate` | Slash / `d.donate`, `d.kofi` | Muestra el Ko-fi de Dalet, para quien quiera apoyarla. Nada queda bloqueado tras un pago |
+| `/supporter` | Slash / `d.supporter` | Estado de supporter de Ko-fi, o qué incluye la membresía y cómo vincularla. Los topes gratis no cambian |
 | `/privacy me` | Slash / `d.privacy` | Muestra qué guarda Dalet sobre ti (mensajes, recuerdos, perfil, vínculo osu!) |
 | `/privacy forget` | Slash / `d.forget` | Borra tus mensajes, recuerdos y perfil de personalidad (con confirmación) |
 | `/privacy optout` / `optin` | Slash / `d.privacy optout` | Detiene (o reactiva) el registro de mensajes y la memoria para ti |
@@ -289,7 +292,7 @@ d.sync here
 
 ## Apoyo
 
-Dalet es gratis y lo va a seguir siendo: ninguna función queda bloqueada tras un pago. Si quieres ayudar a cubrir los costos del hosting y la IA, puedes apoyar el proyecto en [Ko-fi](https://ko-fi.com/daletproyect).
+Dalet es gratis y lo va a seguir siendo: ninguna función queda bloqueada tras un pago. Si quieres ayudar a cubrir los costos del hosting y la IA, puedes apoyar el proyecto en [Ko-fi](https://ko-fi.com/daletproyect). La membresía de 3 USD/mes duplica tus topes diarios de charla e imágenes con ella y te da el rol de Supporter en su [servidor de soporte](https://discord.gg/J6UTSP8gz); el extra sale de una bolsa aparte, así que los topes gratis nunca bajan (`/supporter`).
 
 ---
 

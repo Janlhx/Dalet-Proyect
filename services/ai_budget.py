@@ -18,6 +18,15 @@ Spec-017: presupuesto diario de IA por servidor y por usuario + límite de respu
     AI_DAILY_IMAGES_PER_SERVER (default 40, Spec-028: imágenes que Dalet lee por servidor al día)
     AI_DAILY_OSU_LINES_PER_USER   (default 15, Spec-029: líneas de IA en tarjetas de osu! por usuario al día)
     AI_DAILY_OSU_LINES_PER_SERVER (default 120, Spec-029: líneas de IA en tarjetas de osu! por servidor al día)
+    SUPPORTER_TOKEN_MULTIPLIER (default 2, Spec-031: supporters de Ko-fi tienen el tope de charla x2)
+    SUPPORTER_IMAGE_MULTIPLIER (default 2, Spec-031: supporters ven el doble de imágenes al día)
+    SUPPORTER_POOL_DAILY_TOKENS (default 2000000, Spec-031: techo global del EXTRA de todos los supporters)
+- Spec-031: lo que un supporter gasta por encima del tope gratis NO cuenta para el servidor; va a una
+  "bolsa" global aparte (Kind 'supporter_pool' en AiUsageDaily) con su propio techo diario. Si la bolsa
+  se llena, el supporter vuelve al tope gratis ese día. Los beneficios son multiplicadores del tope
+  gratis: si algún día sube AI_DAILY_TOKENS_PER_USER, el de supporter sube solo.
+    COACH_DAILY_PER_USER   (default 5, Spec-032: replays analizados por /coach por usuario al día)
+    COACH_DAILY_PER_SERVER (default 50, Spec-032: replays analizados por /coach por servidor al día)
 - Cada respuesta del chat cuesta varios miles de tokens (persona + memoria + historial + análisis de
   memoria en segundo plano), así que los límites se miden pensando en ~5-8k tokens por mensaje.
 """
@@ -67,6 +76,19 @@ class AiBudget:
         self.image_server_limit = _env_int("AI_DAILY_IMAGES_PER_SERVER", 40)
         self.osu_user_limit = _env_int("AI_DAILY_OSU_LINES_PER_USER", 15)
         self.osu_server_limit = _env_int("AI_DAILY_OSU_LINES_PER_SERVER", 120)
+        # Spec-031: supporters de Ko-fi (los IDs activos los mantiene services/supporters.py)
+        self.supporter_token_mult = max(1, _env_int("SUPPORTER_TOKEN_MULTIPLIER", 2))
+        self.supporter_image_mult = max(1, _env_int("SUPPORTER_IMAGE_MULTIPLIER", 2))
+        self.supporter_pool_limit = _env_int("SUPPORTER_POOL_DAILY_TOKENS", 2_000_000)
+        self.supporters: set[int] = set()
+        self.supporter_pool_tokens = 0
+        self.supporter_pool_images = 0
+        self.coach_user_limit = _env_int("COACH_DAILY_PER_USER", 5)
+        self.coach_server_limit = _env_int("COACH_DAILY_PER_SERVER", 50)
+        # Sin tope diario de coach: el dueño del bot (OWNER_ID) y el bot de pruebas (DALET_ENV=dev)
+        owner = (os.getenv("OWNER_ID") or "").strip()
+        self.coach_exempt_users = {int(owner)} if owner.isdigit() else set()
+        self.coach_unlimited = (os.getenv("DALET_ENV") or "prod").strip().lower() == "dev"
         raw = os.getenv("AI_UNLIMITED_SERVERS") or ""
         self.unlimited_servers = {int(x) for x in raw.replace(" ", "").split(",") if x.isdigit()}
         self._day = self._today()
@@ -81,6 +103,9 @@ class AiBudget:
         # Spec-029: líneas de IA en tarjetas de osu! (Kind 'osu_server' / 'osu_user' en AiUsageDaily)
         self.server_osu_lines: dict[int, int] = defaultdict(int)
         self.user_osu_lines: dict[int, int] = defaultdict(int)
+        # Spec-032: replays analizados por el coach (Kind 'coach_server' / 'coach_user' en AiUsageDaily)
+        self.server_coach: dict[int, int] = defaultdict(int)
+        self.user_coach: dict[int, int] = defaultdict(int)
         # Uso aún no guardado en la BD: (día, "server"|"user", id) -> [tokens, peticiones]
         self._pending: dict[tuple[str, str, int], list[int]] = {}
         self._channel_hits: dict[int, deque] = defaultdict(deque)
@@ -101,6 +126,46 @@ class AiBudget:
             self.user_images.clear()
             self.server_osu_lines.clear()
             self.user_osu_lines.clear()
+            self.server_coach.clear()
+            self.user_coach.clear()
+            self.supporter_pool_tokens = 0
+            self.supporter_pool_images = 0
+
+    # -- Spec-031: supporters ----------------------------------------------
+    def set_supporter(self, user_id: int, active: bool) -> None:
+        if active:
+            self.supporters.add(int(user_id))
+        else:
+            self.supporters.discard(int(user_id))
+
+    def is_supporter(self, user_id: int | None) -> bool:
+        return bool(user_id) and int(user_id) in self.supporters
+
+    def pool_open(self) -> bool:
+        """True si la bolsa global del extra de supporters aún tiene espacio hoy."""
+        self._roll_day()
+        return self.supporter_pool_limit <= 0 or self.supporter_pool_tokens < self.supporter_pool_limit
+
+    def user_limit_for(self, user_id: int | None) -> int:
+        """Tope de tokens de hoy para esta persona (x multiplicador si es supporter y la bolsa tiene espacio)."""
+        if self.user_limit > 0 and self.is_supporter(user_id) and self.pool_open():
+            return self.user_limit * self.supporter_token_mult
+        return self.user_limit
+
+    def image_limit_for(self, user_id: int | None) -> int:
+        if self.image_user_limit > 0 and self.is_supporter(user_id) and self.pool_open():
+            return self.image_user_limit * self.supporter_image_mult
+        return self.image_user_limit
+
+    def supporter_stats(self) -> dict:
+        """Para el dashboard y /supporter: cuántos supporters hay y cuánto de la bolsa se usó hoy."""
+        self._roll_day()
+        return {
+            "active": len(self.supporters),
+            "pool_tokens": self.supporter_pool_tokens,
+            "pool_limit": self.supporter_pool_limit,
+            "pool_images": self.supporter_pool_images,
+        }
 
     @property
     def day(self) -> str:
@@ -118,7 +183,7 @@ class AiBudget:
             return None
         if scope.server_id and self.server_limit > 0 and self.server_tokens.get(scope.server_id, 0) >= self.server_limit:
             return "server"
-        if scope.user_id and self.user_limit > 0 and self.user_tokens.get(scope.user_id, 0) >= self.user_limit:
+        if scope.user_id and self.user_limit > 0 and self.user_tokens.get(scope.user_id, 0) >= self.user_limit_for(scope.user_id):
             return "user"
         if count_channel_reply and scope.channel_id and self.channel_rpm > 0:
             now = time.monotonic() if now is None else now
@@ -134,8 +199,17 @@ class AiBudget:
         scope = scope or get_ai_scope()
         self._roll_day()
         tokens = max(0, int(tokens or 0))
+        # Spec-031: la parte que pasa del tope gratis de un supporter va a la bolsa, no al servidor
+        server_part = tokens
+        if scope.user_id and self.is_supporter(scope.user_id) and self.user_limit > 0:
+            free_left = max(0, self.user_limit - self.user_tokens.get(scope.user_id, 0))
+            server_part = min(tokens, free_left)
+            extra = tokens - server_part
+            if extra:
+                self.supporter_pool_tokens += extra
+                self._add_pending(self._day, "supporter_pool", 0, extra, 1)
         if scope.server_id:
-            self.server_tokens[scope.server_id] += tokens
+            self.server_tokens[scope.server_id] += server_part
             self.server_requests[scope.server_id] += 1
             self._add_pending(self._day, "server", scope.server_id, tokens, 1)
         if scope.user_id:
@@ -151,11 +225,16 @@ class AiBudget:
         wanted = max(0, int(wanted or 0))
         if scope.server_id and scope.server_id in self.unlimited_servers:
             return wanted
+        used = self.user_images.get(scope.user_id, 0) if scope.user_id else 0
         allowed = wanted
         if scope.user_id and self.image_user_limit > 0:
-            allowed = min(allowed, max(0, self.image_user_limit - self.user_images.get(scope.user_id, 0)))
+            allowed = min(allowed, max(0, self.image_user_limit - used))
         if scope.server_id and self.image_server_limit > 0:
             allowed = min(allowed, max(0, self.image_server_limit - self.server_images.get(scope.server_id, 0)))
+        # Spec-031: cuando un supporter ya usó sus imágenes gratis, las extra no cuentan para el servidor
+        if scope.user_id and self.image_user_limit > 0 and allowed < wanted and used + allowed >= self.image_user_limit:
+            extra_left = max(0, self.image_limit_for(scope.user_id) - max(used, self.image_user_limit))
+            allowed += min(wanted - allowed, extra_left)
         return allowed
 
     def record_images(self, count: int, scope: AiScope | None = None) -> None:
@@ -165,9 +244,17 @@ class AiBudget:
         count = max(0, int(count or 0))
         if not count:
             return
-        if scope.server_id:
-            self.server_images[scope.server_id] += count
-            self._add_pending(self._day, "img_server", scope.server_id, 0, count)
+        server_count = count
+        if scope.user_id and self.is_supporter(scope.user_id) and self.image_user_limit > 0:
+            free_left = max(0, self.image_user_limit - self.user_images.get(scope.user_id, 0))
+            server_count = min(count, free_left)
+            extra = count - server_count
+            if extra:
+                self.supporter_pool_images += extra
+                self._add_pending(self._day, "supporter_img", 0, 0, extra)
+        if scope.server_id and server_count:
+            self.server_images[scope.server_id] += server_count
+            self._add_pending(self._day, "img_server", scope.server_id, 0, server_count)
         if scope.user_id:
             self.user_images[scope.user_id] += count
             self._add_pending(self._day, "img_user", scope.user_id, 0, count)
@@ -195,6 +282,34 @@ class AiBudget:
         if scope.user_id:
             self.user_osu_lines[scope.user_id] += 1
             self._add_pending(self._day, "osu_user", scope.user_id, 0, 1)
+
+    # -- Spec-032: análisis del coach -----------------------------------------
+    def coach_block(self, scope: AiScope | None = None, exempt: bool = False) -> str | None:
+        """None si hoy se puede analizar otro replay; si no, "user" o "server" (qué tope se alcanzó).
+
+        `exempt=True` (el dueño del bot) o DALET_ENV=dev: sin tope diario. El cooldown no se toca aquí."""
+        scope = scope or get_ai_scope()
+        self._roll_day()
+        if exempt or self.coach_unlimited or (scope.user_id and scope.user_id in self.coach_exempt_users):
+            return None
+        if scope.server_id and scope.server_id in self.unlimited_servers:
+            return None
+        if scope.user_id and self.coach_user_limit > 0 and self.user_coach.get(scope.user_id, 0) >= self.coach_user_limit:
+            return "user"
+        if scope.server_id and self.coach_server_limit > 0 and self.server_coach.get(scope.server_id, 0) >= self.coach_server_limit:
+            return "server"
+        return None
+
+    def record_coach(self, scope: AiScope | None = None) -> None:
+        """Cuenta un análisis hecho (no los que salen de la caché ni los rechazados)."""
+        scope = scope or get_ai_scope()
+        self._roll_day()
+        if scope.server_id:
+            self.server_coach[scope.server_id] += 1
+            self._add_pending(self._day, "coach_server", scope.server_id, 0, 1)
+        if scope.user_id:
+            self.user_coach[scope.user_id] += 1
+            self._add_pending(self._day, "coach_user", scope.user_id, 0, 1)
 
     # -- persistencia (la usa services/ai_budget_store.py) -------------------
     def _add_pending(self, day: str, kind: str, entity_id: int, tokens: int, requests: int) -> None:
@@ -234,12 +349,20 @@ class AiBudget:
                 self.server_osu_lines[entity_id] += requests
             elif kind == "osu_user":
                 self.user_osu_lines[entity_id] += requests
+            elif kind == "supporter_pool":
+                self.supporter_pool_tokens += tokens
+            elif kind == "supporter_img":
+                self.supporter_pool_images += requests
+            elif kind == "coach_server":
+                self.server_coach[entity_id] += requests
+            elif kind == "coach_user":
+                self.user_coach[entity_id] += requests
 
     def top_users(self, limit: int = 10) -> list[dict]:
         self._roll_day()
         rows = sorted(self.user_tokens.items(), key=lambda kv: kv[1], reverse=True)[:limit]
         return [
-            {"user_id": str(uid), "tokens": tok, "requests": self.user_requests.get(uid, 0), "limit": self.user_limit}
+            {"user_id": str(uid), "tokens": tok, "requests": self.user_requests.get(uid, 0), "limit": self.user_limit_for(uid)}
             for uid, tok in rows
         ]
 

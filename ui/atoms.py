@@ -19,6 +19,7 @@ class DaletAtoms(metaclass=DaletAtomsMeta):
 
     # --- Apoyo (Ko-fi): solo se muestra si alguien lo busca, nada queda tras un pago ---
     KOFI_URL = "https://ko-fi.com/daletproyect"
+    SUPPORT_INVITE_URL = "https://discord.gg/J6UTSP8gz"  # Spec-031: servidor de soporte de Dalet
 
     # --- Paleta de Colores ---
     COLOR_PRIMARY = discord.Color.from_rgb(255, 105, 180)  # #FF69B4 (Dalet Pink)
