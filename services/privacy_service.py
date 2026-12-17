@@ -139,6 +139,12 @@ class PrivacyService(BaseRepository):
             achievements = await osu_achievements.count_for_user(uid)
         except Exception:
             pass
+        coach = 0
+        try:
+            from database.repositories.osu_coach_repository import osu_coach_repo
+            coach = await osu_coach_repo.count_for_user(uid)
+        except Exception:
+            pass
         moments = opinions = 0
         try:
             from database.repositories.moments_repository import moments_repo
@@ -151,6 +157,7 @@ class PrivacyService(BaseRepository):
             "opinions": opinions,
             "osu_milestones": milestones,
             "osu_achievements": achievements,
+            "osu_coach": coach,
             "messages": _count(msgs),
             "memories": _count(mems),
             "has_persona": persona is not None,
@@ -184,6 +191,13 @@ class PrivacyService(BaseRepository):
                 await osu_achievements.delete_user(uid)
         except Exception:
             pass
+        # Spec-032: historial del coach (métricas de sus replays, nunca el replay)
+        try:
+            from database.repositories.osu_coach_repository import osu_coach_repo
+            if await osu_coach_repo.ensure_schema():
+                await osu_coach_repo.delete_user(uid)
+        except Exception:
+            pass
         # Spec-030: bromas internas en las que aparece y opiniones formadas con sus preguntas
         try:
             from database.repositories.moments_repository import moments_repo
@@ -195,7 +209,7 @@ class PrivacyService(BaseRepository):
         try:
             from services.ai_budget_store import AiBudgetStore
             if await AiBudgetStore().ensure_schema():
-                await self.execute("DELETE FROM AiUsageDaily WHERE Kind IN ('user', 'img_user', 'osu_user') AND EntityID = ?", uid)
+                await self.execute("DELETE FROM AiUsageDaily WHERE Kind IN ('user', 'img_user', 'osu_user', 'coach_user') AND EntityID = ?", uid)
         except Exception:
             pass
         if unlink_osu:

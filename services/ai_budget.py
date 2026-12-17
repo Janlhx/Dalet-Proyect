@@ -18,6 +18,8 @@ Spec-017: presupuesto diario de IA por servidor y por usuario + límite de respu
     AI_DAILY_IMAGES_PER_SERVER (default 40, Spec-028: imágenes que Dalet lee por servidor al día)
     AI_DAILY_OSU_LINES_PER_USER   (default 15, Spec-029: líneas de IA en tarjetas de osu! por usuario al día)
     AI_DAILY_OSU_LINES_PER_SERVER (default 120, Spec-029: líneas de IA en tarjetas de osu! por servidor al día)
+    COACH_DAILY_PER_USER   (default 5, Spec-032: replays analizados por /coach por usuario al día)
+    COACH_DAILY_PER_SERVER (default 50, Spec-032: replays analizados por /coach por servidor al día)
 - Cada respuesta del chat cuesta varios miles de tokens (persona + memoria + historial + análisis de
   memoria en segundo plano), así que los límites se miden pensando en ~5-8k tokens por mensaje.
 """
@@ -67,6 +69,12 @@ class AiBudget:
         self.image_server_limit = _env_int("AI_DAILY_IMAGES_PER_SERVER", 40)
         self.osu_user_limit = _env_int("AI_DAILY_OSU_LINES_PER_USER", 15)
         self.osu_server_limit = _env_int("AI_DAILY_OSU_LINES_PER_SERVER", 120)
+        self.coach_user_limit = _env_int("COACH_DAILY_PER_USER", 5)
+        self.coach_server_limit = _env_int("COACH_DAILY_PER_SERVER", 50)
+        # Sin tope diario de coach: el dueño del bot (OWNER_ID) y el bot de pruebas (DALET_ENV=dev)
+        owner = (os.getenv("OWNER_ID") or "").strip()
+        self.coach_exempt_users = {int(owner)} if owner.isdigit() else set()
+        self.coach_unlimited = (os.getenv("DALET_ENV") or "prod").strip().lower() == "dev"
         raw = os.getenv("AI_UNLIMITED_SERVERS") or ""
         self.unlimited_servers = {int(x) for x in raw.replace(" ", "").split(",") if x.isdigit()}
         self._day = self._today()
@@ -81,6 +89,9 @@ class AiBudget:
         # Spec-029: líneas de IA en tarjetas de osu! (Kind 'osu_server' / 'osu_user' en AiUsageDaily)
         self.server_osu_lines: dict[int, int] = defaultdict(int)
         self.user_osu_lines: dict[int, int] = defaultdict(int)
+        # Spec-032: replays analizados por el coach (Kind 'coach_server' / 'coach_user' en AiUsageDaily)
+        self.server_coach: dict[int, int] = defaultdict(int)
+        self.user_coach: dict[int, int] = defaultdict(int)
         # Uso aún no guardado en la BD: (día, "server"|"user", id) -> [tokens, peticiones]
         self._pending: dict[tuple[str, str, int], list[int]] = {}
         self._channel_hits: dict[int, deque] = defaultdict(deque)
@@ -101,6 +112,8 @@ class AiBudget:
             self.user_images.clear()
             self.server_osu_lines.clear()
             self.user_osu_lines.clear()
+            self.server_coach.clear()
+            self.user_coach.clear()
 
     @property
     def day(self) -> str:
@@ -196,6 +209,34 @@ class AiBudget:
             self.user_osu_lines[scope.user_id] += 1
             self._add_pending(self._day, "osu_user", scope.user_id, 0, 1)
 
+    # -- Spec-032: análisis del coach -----------------------------------------
+    def coach_block(self, scope: AiScope | None = None, exempt: bool = False) -> str | None:
+        """None si hoy se puede analizar otro replay; si no, "user" o "server" (qué tope se alcanzó).
+
+        `exempt=True` (el dueño del bot) o DALET_ENV=dev: sin tope diario. El cooldown no se toca aquí."""
+        scope = scope or get_ai_scope()
+        self._roll_day()
+        if exempt or self.coach_unlimited or (scope.user_id and scope.user_id in self.coach_exempt_users):
+            return None
+        if scope.server_id and scope.server_id in self.unlimited_servers:
+            return None
+        if scope.user_id and self.coach_user_limit > 0 and self.user_coach.get(scope.user_id, 0) >= self.coach_user_limit:
+            return "user"
+        if scope.server_id and self.coach_server_limit > 0 and self.server_coach.get(scope.server_id, 0) >= self.coach_server_limit:
+            return "server"
+        return None
+
+    def record_coach(self, scope: AiScope | None = None) -> None:
+        """Cuenta un análisis hecho (no los que salen de la caché ni los rechazados)."""
+        scope = scope or get_ai_scope()
+        self._roll_day()
+        if scope.server_id:
+            self.server_coach[scope.server_id] += 1
+            self._add_pending(self._day, "coach_server", scope.server_id, 0, 1)
+        if scope.user_id:
+            self.user_coach[scope.user_id] += 1
+            self._add_pending(self._day, "coach_user", scope.user_id, 0, 1)
+
     # -- persistencia (la usa services/ai_budget_store.py) -------------------
     def _add_pending(self, day: str, kind: str, entity_id: int, tokens: int, requests: int) -> None:
         row = self._pending.setdefault((day, kind, int(entity_id)), [0, 0])
@@ -234,6 +275,10 @@ class AiBudget:
                 self.server_osu_lines[entity_id] += requests
             elif kind == "osu_user":
                 self.user_osu_lines[entity_id] += requests
+            elif kind == "coach_server":
+                self.server_coach[entity_id] += requests
+            elif kind == "coach_user":
+                self.user_coach[entity_id] += requests
 
     def top_users(self, limit: int = 10) -> list[dict]:
         self._roll_day()

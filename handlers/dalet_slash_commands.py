@@ -22,6 +22,7 @@ from handlers.modules.osu_achievements_view import (
     achievements_response, add_teaser_field, clean_mode as clean_achievement_mode, teaser_rows,
     parse_category as parse_achievement_category,
 )
+from handlers.modules.osu_coach_view import run_coach
 from handlers.modules.osu_card_voice import finish_profile_card, finish_recent_card, finish_top_card
 from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
 from handlers.dalet_helpcommands_handlers import build_help_pages, HelpPaginator, build_donate_embed, build_donate_view
@@ -495,6 +496,28 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         except Exception as e:
             logger.error(f"Error en /achievements: {e}", exc_info=e)
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} {t('errors.generic', server_lang)}", ephemeral=True)
+
+    @app_commands.command(name="coach", description="Analyzes an osu! replay (.osr): timing, misses and what you did well.")
+    @app_commands.describe(replay="Your .osr replay file (osu!standard)")
+    async def slash_coach(self, interaction: discord.Interaction, replay: discord.Attachment):
+        """Spec-032: gemelo de d.coach. Mide el replay; Dalet solo comenta lo medido."""
+        server_lang = await self._resolve_lang(interaction)
+        if not str(replay.filename).lower().endswith(".osr"):
+            from services.cooldowns import osu_cooldowns
+            osu_cooldowns.release(interaction.user.id, "osu_coach")
+            return await interaction.response.send_message(
+                f"{DaletAtoms.GLYPH_CROSS} {t('coach.not_osr', server_lang)}", ephemeral=True
+            )
+        await interaction.response.defer()
+        embed, text, spent = await run_coach(
+            self.bot, replay, user_id=interaction.user.id, server_id=interaction.guild_id, lang=server_lang,
+        )
+        if text:
+            if not spent:
+                from services.cooldowns import osu_cooldowns
+                osu_cooldowns.release(interaction.user.id, "osu_coach")
+            return await interaction.followup.send(text, ephemeral=True)
+        await interaction.followup.send(embed=embed)
 
     @app_commands.command(name="recommend", description="Recommends modern osu! beatmaps tailored to your skills and mods.")
     @app_commands.describe(
