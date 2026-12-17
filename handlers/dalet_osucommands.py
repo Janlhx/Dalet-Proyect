@@ -15,6 +15,7 @@ from handlers.modules.osu_achievements_view import (
     achievements_response, add_teaser_field, clean_mode as clean_achievement_mode, teaser_rows,
     achievement_args,
 )
+from handlers.modules.osu_coach_view import pick_replay, run_coach
 from handlers.modules.osu_card_voice import finish_profile_card, finish_recent_card, finish_top_card
 
 logger = logging.getLogger("dalet.handlers.osu")
@@ -940,6 +941,43 @@ class OsuHandler(commands.Cog, name="osu!"):
         except Exception as e:
             logger.error(f"Error en d.achievements: {e}", exc_info=e)
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} {t('errors.generic', server_lang)}")
+
+    # ------------------------------------------------------------------
+    # d.coach — Spec-032: coach de replays (gemelo de /coach)
+    # ------------------------------------------------------------------
+
+    @commands.command(name="coach")
+    async def osu_coach(self, ctx):
+        """Analiza un replay .osr adjunto (o el del mensaje al que respondes)."""
+        server_lang = await self._resolve_lang(ctx)
+        attachment = pick_replay(ctx.message.attachments)
+        ref = ctx.message.reference
+        if attachment is None and ref is not None:
+            msg = ref.resolved if isinstance(ref.resolved, discord.Message) else None
+            if msg is None and ref.message_id:
+                try:
+                    msg = await ctx.channel.fetch_message(ref.message_id)
+                except Exception:
+                    msg = None
+            attachment = pick_replay(msg.attachments) if msg is not None else None
+        if attachment is None:
+            from services.cooldowns import osu_cooldowns
+            osu_cooldowns.release(ctx.author.id, "osu_coach")
+            any_file = ctx.message.attachments[0] if ctx.message.attachments else None
+            key = "coach.not_osr" if any_file is not None else "coach.no_file"
+            return await ctx.reply(t(key, server_lang), mention_author=False)
+        status = await ctx.reply(f"{DaletAtoms.GLYPH_POINTER} {t('coach.analyzing', server_lang)}", mention_author=False)
+        async with ctx.typing():
+            embed, text, spent = await run_coach(
+                self.bot, attachment, user_id=ctx.author.id, server_id=ctx.guild.id if ctx.guild else None,
+                lang=server_lang,
+            )
+        if text:
+            if not spent:
+                from services.cooldowns import osu_cooldowns
+                osu_cooldowns.release(ctx.author.id, "osu_coach")
+            return await status.edit(content=text)
+        await status.edit(content=None, embed=embed)
 
     # ------------------------------------------------------------------
     # d.op1s — #1s del usuario

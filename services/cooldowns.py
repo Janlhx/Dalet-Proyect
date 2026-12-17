@@ -12,6 +12,7 @@ BUCKET_SECONDS = {
     "osu_card": 5.0,
     "osu_heavy": 30.0,
     "osu_achievements": 10.0,
+    "osu_coach": 60.0,  # Spec-032: análisis de replays (CPU + mapa + IA)
 }
 
 # Nombre del comando (prefijo: nombre principal; slash: nombre) -> bucket
@@ -24,6 +25,8 @@ PREFIX_COMMAND_BUCKETS = {
     "m": "osu_card", "c": "osu_card", "link": "osu_card",
     # Spec-032: logros (el primer uso puede hacer el retroactivo: 2 llamadas a osu!)
     "achievements": "osu_achievements",
+    # Spec-032: coach de replays
+    "coach": "osu_coach",
     # pesados
     "skills": "osu_heavy", "rec": "osu_heavy", "usercompare": "osu_heavy", "rank": "osu_heavy",
 }
@@ -32,6 +35,7 @@ SLASH_COMMAND_BUCKETS = {
     "op": "osu_card", "recent": "osu_card", "top": "osu_card", "map": "osu_card",
     "compare": "osu_card", "firsts": "osu_card", "progress": "osu_card", "link": "osu_card",
     "achievements": "osu_achievements",
+    "coach": "osu_coach",
     "skills": "osu_heavy", "recommend": "osu_heavy", "usercompare": "osu_heavy", "rank": "osu_heavy",
 }
 
@@ -58,6 +62,10 @@ class CooldownStore:
         if len(self._until) > self._max_entries:
             self._prune(now)
         return 0.0
+
+    def release(self, user_id: int, bucket: str) -> None:
+        """Devuelve el uso (p. ej. si el comando no hizo nada: faltaba el archivo). No toca el aviso."""
+        self._until.pop((int(user_id), bucket), None)
 
     def should_notify(self, user_id: int, bucket: str, now: float | None = None) -> bool:
         """True solo la primera vez que el usuario choca con el cooldown en esta ventana (evita spam de avisos)."""

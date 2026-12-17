@@ -94,6 +94,7 @@ class PrivacyCog(commands.Cog, name="Privacy"):
             f"{P} {t('privacy.row_osu', lang)}: **{yes if s['osu_linked'] else no}**",
             f"{P} {t('privacy.row_osu_milestones', lang)}: **{s.get('osu_milestones', 0)}**",
             f"{P} {t('privacy.row_osu_achievements', lang)}: **{s.get('osu_achievements', 0)}**",
+            f"{P} {t('privacy.row_osu_coach', lang)}: **{s.get('osu_coach', 0)}**",
             f"{P} {t('privacy.row_moments', lang)}: **{s.get('moments', 0)}**",
             f"{P} {t('privacy.row_opinions', lang)}: **{s.get('opinions', 0)}**",
             "",
