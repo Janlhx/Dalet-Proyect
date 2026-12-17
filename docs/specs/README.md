@@ -22,6 +22,7 @@ Goal of the week: put best practices in place before Dalet grows to more servers
 | [Spec-032](Spec-032-osu-replay-coach.md) | osu! replay coach and achievements: API achievements first (/achievements), replay lab (phase 0), coach later | Extra, Wed 16 | 016, 017, 019, 029 |
 | [Spec-030](Spec-030-inside-jokes-and-opinions.md) | Inside jokes that come back (moments) and opinions she keeps, not trainable by one person | Extra, Mon 14 | 019, 027, 029 |
 | [Spec-031](Spec-031-kofi-supporters.md) | Ko-fi supporter membership: Supporter role is the source of truth, x2 caps from a separate pool, free limits untouched | Extra, Wed 16 | 017, 019, 028 |
+| [Spec-034](Spec-034-code-health.md) | Code health: ruff + LF, one shared path per osu! command, smaller files, persistent telemetry, dashboard v2, final polish | Thu 17 | 015, 020, 025, 033 |
 
 
 ## How we work each spec
