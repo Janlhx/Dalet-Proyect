@@ -15,6 +15,7 @@ from discord.utils import format_dt
 
 from handlers.dalet_helpcommands_handlers import HelpPaginator, build_donate_embed, build_donate_view, build_help_pages
 from handlers.dalet_osu_presenter import OsuPresenter
+from handlers.modules import osu_actions
 from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
 from handlers.modules.osu_achievements_view import (
     achievements_response,
@@ -23,7 +24,6 @@ from handlers.modules.osu_achievements_view import (
 )
 from handlers.modules.osu_achievements_view import clean_mode as clean_achievement_mode
 from handlers.modules.osu_achievements_view import parse_category as parse_achievement_category
-from handlers.modules.osu_card_voice import finish_profile_card, finish_recent_card, finish_top_card
 from handlers.modules.osu_coach_view import run_coach
 from services.feedback_service import FeedbackService
 from services.osu_service import OsuService, OsuUserNotFoundError
@@ -250,27 +250,20 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
     async def _sync_slash_snapshot(
         self, discord_id: int, queried_username: str, user_data: dict, mode: str = "osu", server: str = "bancho"
     ):
-        """Sincroniza silenciosamente las estadísticas del perfil del usuario en Bancho para mantener el ranking y progreso al día."""
-        if server != "bancho":
+        """Actualiza stats cacheadas y snapshot diario si consultó su propia cuenta (compartido con d.)."""
+        await osu_actions.sync_snapshot(self.bot, discord_id, queried_username, user_data, mode=mode, server=server)
+
+    async def _send_card(self, interaction: discord.Interaction, reply: osu_actions.CardReply) -> None:
+        """Envía lo que devolvió una acción compartida y corre sus pasos posteriores."""
+        if reply.text:
+            await interaction.followup.send(reply.text)
             return
-        try:
-            linked = await self.bot.osu_repo.get_linked_username(discord_id, server="bancho")
-            if not linked or linked.lower() != queried_username.lower():
-                return
-
-            stats = user_data.get("statistics", {}) or {}
-            pp = float(stats.get("pp", 0.0) or 0.0)
-            gr = stats.get("global_rank")
-            cr = stats.get("country_rank")
-            acc = float(stats.get("hit_accuracy", 0.0) or 0.0)
-            mode_clean = (mode or user_data.get("playmode", "osu") or "osu").lower().strip()
-
-            await self.bot.osu_repo.update_cached_stats(
-                discord_id, user_data["username"], pp, gr, cr, acc, mode=mode_clean
-            )
-            await self.bot.analytics_repo.record_osu_snapshot(discord_id, pp, gr, cr, acc, mode_clean)
-        except Exception as e:
-            logger.debug(f"[SlashSnapshot] Error no crítico: {e}")
+        if reply.file:
+            msg = await interaction.followup.send(embed=reply.embed, file=reply.file, wait=True)
+        else:
+            msg = await interaction.followup.send(embed=reply.embed, wait=True)
+        if reply.finish:
+            await reply.finish(msg)
 
     @app_commands.command(name="op", description="Displays full osu! profile, rank, and stats for a player.")
     @app_commands.describe(
@@ -299,24 +292,16 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                 return await interaction.followup.send(
                     f"{DaletAtoms.GLYPH_CROSS} no tienes cuenta vinculada. usa `/link` primero.", ephemeral=True
                 )
-            server_lang = await self._resolve_lang(interaction)
-            user = await self.bot.osu_service.get_user(uname, mode, server=server)
-            embed = OsuPresenter.build_profile_card(user, mode, lang=server_lang)
-            msg = await interaction.followup.send(embed=embed, wait=True)
-            await self._sync_slash_snapshot(interaction.user.id, uname, user, mode=mode, server=server)
-            # Spec-032: logros de perfil (pp total, rank) si es tu cuenta vinculada
-            await finish_profile_card(
+            reply = await osu_actions.profile_card(
                 self.bot,
-                msg,
-                embed,
+                username=uname,
+                mode=mode,
+                server=server,
+                lang=await self._resolve_lang(interaction),
                 discord_id=interaction.user.id,
                 server_id=interaction.guild_id,
-                queried_username=uname,
-                server=server,
-                mode=mode,
-                user_data=user,
-                lang=server_lang,
             )
+            await self._send_card(interaction, reply)
         except Exception as e:
             logger.error(f"Error en /op: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} error obteniendo el perfil.", ephemeral=True)
@@ -702,58 +687,19 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                 f"{DaletAtoms.GLYPH_POINTER} no tienes cuenta vinculada.", ephemeral=True
             )
         try:
-            server_lang = await self._resolve_lang(interaction)
-            user = await self.bot.osu_service.get_user(uname, mode, server=server)
-            fetch_limit = 50 if (filter != "last" or mods) else 1
-            include_fails = 0 if filter == "pass" else 1
-            recent = await self.bot.osu_service.get_user_recent_scores(
-                user["id"], mode, limit=fetch_limit, include_fails=include_fails, server=server
-            )
-            if not recent:
-                return await interaction.followup.send(
-                    f"{DaletAtoms.GLYPH_POINTER} {t('osu.no_recent', server_lang, username=uname, mode=mode)}"
-                )
-
-            filtered = OsuPresenter.filter_recent_scores(recent, filter_by=filter, mods_filter=mods)
-            if not filtered:
-                return await interaction.followup.send(
-                    f"{DaletAtoms.GLYPH_POINTER} {t('osu.no_recent_filtered', server_lang, username=uname, mode=mode)}"
-                )
-
-            target_list = filtered[:1]
-            await self.bot.osu_service.enrich_scores_with_attributes(target_list, mode=mode)
-            if hasattr(self.bot.osu_service, "enrich_scores_with_pp"):
-                await self.bot.osu_service.enrich_scores_with_pp(target_list, mode=mode, max_maps=1)
-
-            bm0 = (target_list[0].get("beatmap") or {}) if target_list else {}
-            if bm0.get("id") and interaction.channel_id and hasattr(self.bot.osu_service, "remember_channel_map"):
-                self.bot.osu_service.remember_channel_map(interaction.channel_id, int(bm0["id"]), mode)
-
-            embed = OsuPresenter.build_recent_card(
-                user.get("username", uname),
-                mode,
-                target_list[0],
-                user_data=user,
-                lang=server_lang,
-                filter_by=filter,
-                mods_filter=mods,
-            )
-            msg = await interaction.followup.send(embed=embed, wait=True)
-            # Spec-029: hitos + línea de Dalet (edita el mensaje ya enviado)
-            await finish_recent_card(
+            reply = await osu_actions.recent_card(
                 self.bot,
-                msg,
-                embed,
+                username=uname,
+                mode=mode,
+                filter_by=filter,
+                mods=mods,
+                server=server,
+                lang=await self._resolve_lang(interaction),
                 discord_id=interaction.user.id,
                 server_id=interaction.guild_id,
-                queried_username=uname,
-                server=server,
-                mode=mode,
-                play=target_list[0],
-                user_data=user,
-                lang=server_lang,
+                channel_id=interaction.channel_id,
             )
-
+            await self._send_card(interaction, reply)
         except Exception as e:
             logger.error(f"Error en /recent: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_POINTER} error obteniendo la jugada.", ephemeral=True)
@@ -801,54 +747,18 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                 f"{DaletAtoms.GLYPH_POINTER} no tienes cuenta vinculada.", ephemeral=True
             )
         try:
-            server_lang = await self._resolve_lang(interaction)
-            user = await self.bot.osu_service.get_user(uname, mode, server=server)
-            best = await self.bot.osu_service.get_user_best_scores(user["id"], mode=mode, limit=100, server=server)
-            if not best:
-                return await interaction.followup.send(
-                    f"{DaletAtoms.GLYPH_POINTER} **{uname}** no tiene top plays en {mode}."
-                )
-
-            filtered_best = OsuPresenter.filter_and_sort_top_scores(best, sort_by=filter, mods_filter=mods)
-            if not filtered_best:
-                return await interaction.followup.send(
-                    f"{DaletAtoms.GLYPH_POINTER} {t('osu.top_none_filtered', server_lang, username=uname, mode=mode)}"
-                )
-
-            await self.bot.osu_service.enrich_scores_with_attributes(filtered_best[:5], mode=mode)
-            if hasattr(self.bot.osu_service, "enrich_scores_with_pp"):
-                await self.bot.osu_service.enrich_scores_with_pp(filtered_best[:5], mode=mode, max_maps=5)
-            embed = OsuPresenter.build_top_card(
-                user.get("username", uname),
-                mode,
-                filtered_best,
-                user_data=user,
-                lang=server_lang,
-                sort_by=filter,
-                mods_filter=mods,
-            )
-            chart_file = OsuPresenter.generate_pp_chart(user.get("username", uname), filtered_best, lang=server_lang)
-            if chart_file:
-                embed.set_image(url="attachment://pp_distribution.png")
-                msg = await interaction.followup.send(embed=embed, file=chart_file, wait=True)
-            else:
-                msg = await interaction.followup.send(embed=embed, wait=True)
-            # Spec-029: hitos + línea de Dalet (edita el mensaje ya enviado)
-            await finish_top_card(
+            reply = await osu_actions.top_card(
                 self.bot,
-                msg,
-                embed,
+                username=uname,
+                mode=mode,
+                sort_by=filter,
+                mods=mods,
+                server=server,
+                lang=await self._resolve_lang(interaction),
                 discord_id=interaction.user.id,
                 server_id=interaction.guild_id,
-                queried_username=uname,
-                server=server,
-                mode=mode,
-                scores=best,
-                shown=filtered_best,
-                user_data=user,
-                lang=server_lang,
-                sort_by=filter,
             )
+            await self._send_card(interaction, reply)
         except Exception as e:
             logger.error(f"Error en /top: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_POINTER} error obteniendo top plays.", ephemeral=True)
