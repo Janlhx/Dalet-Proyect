@@ -24,7 +24,7 @@ Por cada `.osr` de las carpetas que le pases:
 Opcional: si la variable `REPLAY_JUDGE_BIN` apunta a un binario de
 [osu-replay-judge](https://github.com/Ohdmire/osu-replay-judge), también lo corre
 (`<mapa.osu> <replay.osr> --mode classic|lazer --json`), compara sus conteos con la cabecera y suma una fila
-por cliente a la tabla del reporte.
+por cliente a la tabla del reporte. Probado con la versión 0.3.6 (lee `counts`, no `replay_header`, que es la cabecera).
 
 ## Cómo usarlo
 

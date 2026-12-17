@@ -96,6 +96,10 @@ def _find_counts(data) -> tuple[dict | None, int | None]:
     for key in ("max_combo", "maxCombo", "combo_max"):
         if isinstance(data.get(key), (int, float)):
             combo = int(data[key])
+    # osu-replay-judge 0.3.x: {"counts": {"300","100","50","miss"}, "replay_header": {...}}; replay_header es la cabecera, no el juez
+    sim = data.get("counts")
+    if isinstance(sim, dict) and all(k in sim for k in ("300", "100", "50", "miss")):
+        return {k: int(sim[k]) for k in ("300", "100", "50", "miss")}, combo
     if all(k in data for k in ("great", "ok", "meh", "miss")):
         return {"300": int(data["great"]), "100": int(data["ok"]), "50": int(data["meh"]), "miss": int(data["miss"])}, combo
     if all(k in data for k in ("count_300", "count_100", "count_50", "count_miss")):
