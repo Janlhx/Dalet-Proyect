@@ -346,8 +346,10 @@ Ningún replay de stable cuadra exacto todavía, pero el error bajó de ~2% a ~0
 `Dalet-replays/report.md`: frecuencia con la que stable mira el cursor, excepciones del notelock en stacks, vueltas de
 spinner y ScoreV2.
 
-**osu-replay-judge (Rust)** no se pudo medir: no publica binarios y compilarlo pide instalar Rust (1–1.5 GB) en un disco
-con 0.58 GB libres. El lab ya lo soporta: `REPLAY_JUDGE_BIN=<binario>` y se suma a la tabla.
+**osu-replay-judge (Rust)**, medido después (lo compilé en esta PC; binario de 1.78 MB): en stable cuadra exacto 2 de 8
+replays y se desvía 4.3 objetos de media, contra 0 de 8 y 5.3 del juez de Python; en 3 de 8 el de Python queda más cerca y
+el combo máximo de Rust coincide solo en 1 de 8. En lazer empatan (43 de 44 pasadas). No le gana claramente al de Python, así
+que el coach sigue con Python. Detalle en `Dalet-replays/report.md`.
 
 **Conclusión para el coach:** los 300/100/50 ya vienen en la cabecera del replay; el simulador sirve para decir *dónde*
 pasó cada fallo y con qué timing. Para eso el juez de Python alcanza y corre en Render sin binarios.
