@@ -67,3 +67,44 @@ def test_voice_edit_uses_sent_attachment_even_if_cdn_url_is_unknown():
     sent.set_image(url="attachment://pp_distribution.png")
     asyncio.run(osu_card_voice._apply(msg, sent, [], "buena esa.", "es"))
     assert msg.edit.await_args.kwargs["embed"].image.url == "attachment://pp_distribution.png"
+
+
+def test_reattach_media_proxy_url_with_single_image_attachment():
+    """El aviso de logros relee el mensaje del historial: la imagen puede venir del proxy de medios."""
+    msg = _sent_message()
+    e = discord.Embed()
+    e.set_image(url="https://media.discordapp.net/attachments/111/999/image.png?width=800&height=400")
+    assert reattach_embed_images(msg, e).image.url == "attachment://pp_distribution.png"
+
+
+def test_usage_achievement_edit_keeps_chart_inside_embed():
+    """'Con Dalet' (logros de uso, típicos de quien usa el comando por primera vez) también edita."""
+    from services import command_telemetry
+    msg = _sent_message()
+    bot = SimpleNamespace(admin_repo=SimpleNamespace(resolve_language=AsyncMock(return_value="es")))
+
+    async def card():
+        return msg
+
+    asyncio.run(command_telemetry.announce_usage_achievements(bot, ["first_day"], SimpleNamespace(id=5), 1, card))
+    kwargs = msg.edit.await_args.kwargs
+    assert kwargs["embed"].image.url == "attachment://pp_distribution.png"
+    assert kwargs["attachments"] == msg.attachments
+
+
+def test_usage_achievement_edit_keeps_progress_chart_inside_embed():
+    """/progress y d.progress: el aviso 'Logro: ...' tampoco debe sacar progress.png del embed."""
+    from services import command_telemetry
+    sent = discord.Embed(title="Progreso")
+    sent.set_image(url="https://media.discordapp.net/attachments/111/333/progress.png?ex=1&width=900")
+    att = SimpleNamespace(filename="progress.png", url="https://cdn.discordapp.com/attachments/111/333/progress.png?ex=2")
+    msg = SimpleNamespace(embeds=[sent], attachments=[att], edit=AsyncMock())
+    bot = SimpleNamespace(admin_repo=SimpleNamespace(resolve_language=AsyncMock(return_value="es")))
+
+    async def card():
+        return msg
+
+    asyncio.run(command_telemetry.announce_usage_achievements(bot, ["osu_variety_5"], SimpleNamespace(id=5), 1, card))
+    kwargs = msg.edit.await_args.kwargs
+    assert kwargs["embed"].image.url == "attachment://progress.png"
+    assert kwargs["attachments"] == [att]

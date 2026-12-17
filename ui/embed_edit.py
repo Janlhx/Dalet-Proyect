@@ -25,13 +25,22 @@ def _match_attachment(url, attachments):
     path = _path(url)
     if not path:
         return None
+    last = path.rsplit("/", 1)[-1].lower()
+    images = []
     for att in attachments or []:
         filename = getattr(att, "filename", None)
         if not filename:
             continue
         att_path = _path(getattr(att, "url", None))
-        if (att_path and att_path == path) or path.endswith("/" + filename):
+        if (att_path and att_path == path) or last == filename.lower():
             return filename
+        if filename.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".webp")):
+            images.append(filename)
+    # Discord sirve la imagen de un adjunto desde su CDN o su proxy de medios. Si el mensaje tiene una
+    # sola imagen adjunta y el embed apunta a Discord, es esa: mejor reengancharla que dejarla suelta.
+    host = urlparse(str(url)).netloc.lower()
+    if len(images) == 1 and host.endswith(("discordapp.com", "discordapp.net", "discord.com")):
+        return images[0]
     return None
 
 
