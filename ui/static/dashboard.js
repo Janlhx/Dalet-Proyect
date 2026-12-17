@@ -180,6 +180,7 @@ async function fetchTelemetry() {
     renderTokensPerHour(data.tokens_per_hour || []);
     renderServers((data.ai || {}).top_servers_today || []);
     renderUsers((data.ai || {}).top_users_today || []);
+    renderSupporters((data.ai || {}).supporters);
     renderCommands(data.commands || {});
     renderFeed((data.ai || {}).recent_interactions || []);
     renderProviders(data.ai || {});
@@ -316,6 +317,13 @@ function renderServers(rows) {
 }
 
 /* Spec-017: same table for users (their budget is global across servers). */
+/* Spec-031: supporters de Ko-fi y su bolsa aparte (el extra no sale del presupuesto de los servidores) */
+function renderSupporters(s) {
+    if (!s) { setText('supporters-line', ''); return; }
+    const cap = s.pool_limit > 0 ? compact(s.pool_limit) : 'no cap';
+    setText('supporters-line', `Ko-fi supporters: ${fmt(s.active)} · supporter pool today: ${compact(s.pool_tokens)} / ${cap} tokens, ${fmt(s.pool_images)} images`);
+}
+
 function renderUsers(rows) {
     renderBudgetTable('users-body', rows, 'user_id', 'No AI replies to any user yet today.');
 }

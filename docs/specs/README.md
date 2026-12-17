@@ -21,6 +21,7 @@ Goal of the week: put best practices in place before Dalet grows to more servers
 | [Spec-029](Spec-029-osu-in-her-voice.md) | osu! in her voice: a line on /recent and /top, milestones she remembers, one prefix command per action | Extra, Mon 14 | 016, 017, 019, 026 |
 | [Spec-032](Spec-032-osu-replay-coach.md) | osu! replay coach and achievements: API achievements first (/achievements), replay lab (phase 0), coach later | Extra, Wed 16 | 016, 017, 019, 029 |
 | [Spec-030](Spec-030-inside-jokes-and-opinions.md) | Inside jokes that come back (moments) and opinions she keeps, not trainable by one person | Extra, Mon 14 | 019, 027, 029 |
+| [Spec-031](Spec-031-kofi-supporters.md) | Ko-fi supporter membership: Supporter role is the source of truth, x2 caps from a separate pool, free limits untouched | Extra, Wed 16 | 017, 019, 028 |
 
 
 ## How we work each spec

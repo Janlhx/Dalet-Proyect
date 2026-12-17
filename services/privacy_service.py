@@ -152,7 +152,14 @@ class PrivacyService(BaseRepository):
             opinions = await moments_repo.count_user_opinions(uid)
         except Exception:
             pass
+        supporter = False
+        try:
+            from services.ai_budget import ai_budget
+            supporter = ai_budget.is_supporter(uid)
+        except Exception:
+            pass
         return {
+            "supporter": supporter,
             "moments": moments,
             "opinions": opinions,
             "osu_milestones": milestones,
@@ -210,6 +217,12 @@ class PrivacyService(BaseRepository):
             from services.ai_budget_store import AiBudgetStore
             if await AiBudgetStore().ensure_schema():
                 await self.execute("DELETE FROM AiUsageDaily WHERE Kind IN ('user', 'img_user', 'osu_user', 'coach_user') AND EntityID = ?", uid)
+        except Exception:
+            pass
+        # Spec-031: estado de supporter (si sigue con el rol de Ko-fi, se vuelve a detectar al verificar)
+        try:
+            from services.supporters import supporters
+            await supporters.forget(uid)
         except Exception:
             pass
         if unlink_osu:

@@ -97,6 +97,7 @@ class PrivacyCog(commands.Cog, name="Privacy"):
             f"{P} {t('privacy.row_osu_coach', lang)}: **{s.get('osu_coach', 0)}**",
             f"{P} {t('privacy.row_moments', lang)}: **{s.get('moments', 0)}**",
             f"{P} {t('privacy.row_opinions', lang)}: **{s.get('opinions', 0)}**",
+            f"{P} {t('privacy.row_supporter', lang)}: **{yes if s.get('supporter') else no}**",
             "",
             f"{DaletAtoms.GLYPH_SUB} {t('privacy.status_optout' if s['opted_out'] else 'privacy.status_optin', lang)}",
             f"{DaletAtoms.GLYPH_SUB} {t('privacy.how_to', lang)}",
