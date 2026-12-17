@@ -1,4 +1,5 @@
 import os
+import re
 import subprocess
 import time
 import logging
@@ -21,6 +22,7 @@ class ChangelogService:
     REPO_URL = "https://github.com/Janlhx/Dalet-Proyect"
 
     _FALLBACK_COMMITS = [
+        ("autolog", "feat(changelog): /changelog builds itself from the PRs merged on GitHub, and /stats keeps per-server counters in Turso so they survive deploys", "✦"),
         ("spec-031", "feat(support): Ko-fi supporter membership: /supporter (d.supporter) shows your status or how to join; members get x2 daily chat and images, the Supporter role in her support server and a one-time thanks she remembers; the extra comes from a separate capped pool, so free and server limits stay the same (Spec-031)", "✦"),
         ("spec-032-coach", "feat(osu): /coach (d.coach) analyzes your .osr replay: she replays it against the map, checks her simulation against the replay's own score, and only then talks about every note (miss types with editor timestamps, patterns, overshoot on jumps); otherwise timing only (real-time UR, early/late with a 95% interval, thirds and stretches), plus keys and life bar, what you did well, a comparison with your own past replays and an AI comment where every number is checked; 5 a day per person, coach achievements only for verified scores (Spec-032)", "✦"),
         ("v5.1.0", "feat(release): Dalet v5.1: she comments your osu! plays, /achievements with 17 osu! and 13 With Dalet achievements, inside jokes (/moments) and opinions she wrote herself (/opinions), plus quieter notices and fixes for lazer mods, missing permissions and Groq limits", "✦"),
@@ -107,6 +109,97 @@ class ChangelogService:
     _last_cache_time: float = 0.0
     _CACHE_TTL: float = 60.0  # 1 minuto de caché en memoria
 
+    # --- Changelog automático desde los PRs mergeados en GitHub ---
+    # El repo es público: la API no necesita token (60 peticiones/hora por IP) y lo cacheamos 1 hora.
+    GITHUB_API_PRS = "https://api.github.com/repos/Janlhx/Dalet-Proyect/pulls"
+    _GITHUB_TTL: float = 3600.0
+    _GITHUB_RETRY_AFTER_FAIL: float = 600.0
+    _github_entries: list[dict] | None = None
+    _github_fetched_at: float = 0.0
+    _github_failed_at: float = 0.0
+
+    _CATEGORIES = (
+        ("feat", "✦"),
+        ("fix", "▪"),
+        ("perf", "»"),
+        ("docs", "◈"),
+        ("refactor", "⟡"),
+        ("test", "◎"),
+    )
+    _CONVENTIONAL_PREFIX = re.compile(r"^[a-z]+(\([^)]*\))?!?:\s*", re.IGNORECASE)
+
+    @classmethod
+    def _classify(cls, message: str) -> tuple[str, str]:
+        """Glifo y categoría según el prefijo Conventional Commits (feat, fix, ...)."""
+        lower = (message or "").lower()
+        for category, glyph in cls._CATEGORIES:
+            if lower.startswith(category):
+                return glyph, category
+        return "▫", "chore"
+
+    @classmethod
+    def _clean_title(cls, message: str) -> str:
+        """Quita el prefijo 'feat(scope):' para mostrar solo la frase."""
+        text = cls._CONVENTIONAL_PREFIX.sub("", (message or "").strip(), count=1)
+        return text[:1].upper() + text[1:] if text else (message or "")
+
+    @classmethod
+    async def refresh_from_github(cls, limit: int = 10, timeout: float = 2.5) -> bool:
+        """Trae los últimos PRs mergeados a main. Usa caché de 1 h y, si GitHub falla,
+        espera 10 min antes de reintentar. Devuelve True si hay datos de GitHub para usar."""
+        now = time.time()
+        if cls._github_entries is not None and now - cls._github_fetched_at < cls._GITHUB_TTL:
+            return True
+        if now - cls._github_failed_at < cls._GITHUB_RETRY_AFTER_FAIL:
+            return cls._github_entries is not None
+
+        import httpx
+
+        params = {"state": "closed", "base": "main", "sort": "updated", "direction": "desc", "per_page": 30}
+        headers = {"Accept": "application/vnd.github+json", "User-Agent": "Dalet-Discord-Bot"}
+        token = os.getenv("GITHUB_TOKEN")
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        try:
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                resp = await client.get(cls.GITHUB_API_PRS, params=params, headers=headers)
+            resp.raise_for_status()
+            entries = cls._parse_github_prs(resp.json(), limit)
+        except Exception as e:
+            logger.warning(f"No se pudo leer el changelog desde GitHub: {e}")
+            cls._github_failed_at = now
+            return cls._github_entries is not None
+
+        if entries:
+            cls._github_entries = entries
+            cls._github_fetched_at = now
+        return cls._github_entries is not None
+
+    @classmethod
+    def _parse_github_prs(cls, payload, limit: int) -> list[dict]:
+        merged = [pr for pr in (payload or []) if isinstance(pr, dict) and pr.get("merged_at")]
+        merged.sort(key=lambda pr: pr["merged_at"], reverse=True)
+        entries = []
+        for pr in merged[:limit]:
+            title = (pr.get("title") or "").strip()
+            glyph, category = cls._classify(title)
+            entries.append({
+                "hash": f"#{pr.get('number')}",
+                "url": pr.get("html_url") or f"{cls.REPO_URL}/pulls",
+                "message": title,
+                "date": pr["merged_at"][:10],
+                "glyph": glyph,
+                "category": category,
+            })
+        return entries
+
+    @classmethod
+    def get_entries(cls, limit: int = 10) -> list[dict]:
+        """Entradas del changelog: PRs de GitHub si ya se trajeron; si no, git local o la lista de respaldo."""
+        if cls._github_entries:
+            return cls._github_entries[:limit]
+        return cls.get_recent_commits(limit=limit)
+
     @classmethod
     def get_version(cls) -> str:
         """Calcula la versión (v5.1.<patch>): PRs mergeados desde el hito, sin contar el del release."""
@@ -154,28 +247,7 @@ class ChangelogService:
                         if raw_msg.startswith("Merge pull request") and body:
                             raw_msg = body.splitlines()[0].strip()
 
-                        lower_msg = raw_msg.lower()
-                        if lower_msg.startswith("feat"):
-                            glyph = "✦"
-                            category = "feat"
-                        elif lower_msg.startswith("fix"):
-                            glyph = "▪"
-                            category = "fix"
-                        elif lower_msg.startswith("perf"):
-                            glyph = "»"
-                            category = "perf"
-                        elif lower_msg.startswith("docs"):
-                            glyph = "◈"
-                            category = "docs"
-                        elif lower_msg.startswith("refactor"):
-                            glyph = "⟡"
-                            category = "refactor"
-                        elif lower_msg.startswith("test"):
-                            glyph = "◎"
-                            category = "test"
-                        else:
-                            glyph = "▫"
-                            category = "chore"
+                        glyph, category = cls._classify(raw_msg)
 
                         commits.append({
                             "hash": chash,
@@ -205,7 +277,7 @@ class ChangelogService:
                 "message": msg,
                 "date": "2026-11-05",
                 "glyph": glyph,
-                "category": "update",
+                "category": cls._classify(msg)[1],
             }
             for h, msg, glyph in cls._FALLBACK_COMMITS
         ]
@@ -219,7 +291,7 @@ class ChangelogService:
         from ui.embed_limits import add_long_field, fit_embed, truncate, DESCRIPTION_MAX
 
         version = cls.get_version()
-        commits = cls.get_recent_commits(limit=6)
+        entries = cls.get_entries(limit=10)
         is_es = server_lang == "es"
 
         title = f"{DaletAtoms.EMOJI_DALET} Dalet {version} {DaletAtoms.GLYPH_PIPE} {'Novedades y Registro de Cambios' if is_es else 'Updates & Changelog'}"
@@ -233,23 +305,27 @@ class ChangelogService:
             m_title, m_desc = cls._MILESTONES_ES["v5.1"]
             milestone_title = f"{DaletAtoms.GLYPH_POINTER} {m_title}"
             milestone_desc = m_desc
-            commits_header = f"{DaletAtoms.GLYPH_POINTER} Últimos Cambios (Git Commits)"
+            group_names = {"feat": "Lo nuevo", "fix": "Arreglos", "other": "Mantenimiento"}
         else:
             m_title, m_desc = cls._MILESTONES_EN["v5.1"]
             milestone_title = f"{DaletAtoms.GLYPH_POINTER} {m_title}"
             milestone_desc = m_desc
-            commits_header = f"{DaletAtoms.GLYPH_POINTER} Recent Commits & Patches"
+            group_names = {"feat": "What's new", "fix": "Fixes", "other": "Maintenance"}
 
         # Discord limita cada field a 1024 caracteres: el hito se reparte en varios fields.
         add_long_field(embed, milestone_title, milestone_desc)
 
-        commit_lines = []
-        for c in commits:
+        # Últimos PRs agrupados: lo nuevo, arreglos y el resto.
+        groups: dict[str, list[str]] = {"feat": [], "fix": [], "other": []}
+        for c in entries:
             glyph = c.get("glyph") or c.get("icon") or DaletAtoms.GLYPH_SUB
-            commit_lines.append(f"{glyph} [`{c['hash']}`]({c['url']}) {c['message']}")
+            category = c.get("category")
+            key = category if category in ("feat", "fix") else "other"
+            groups[key].append(f"{glyph} [`{c['hash']}`]({c['url']}) {cls._clean_title(c['message'])}")
 
-        if commit_lines:
-            add_long_field(embed, commits_header, "\n".join(commit_lines))
+        for key in ("feat", "fix", "other"):
+            if groups[key]:
+                add_long_field(embed, f"{DaletAtoms.GLYPH_POINTER} {group_names[key]}", "\n".join(groups[key]))
 
         footer_text = f"Dalet {version} {DaletAtoms.GLYPH_PIPE} github.com/Janlhx/Dalet-Proyect"
         DaletMolecules.add_standard_footer(embed, context_text=footer_text)

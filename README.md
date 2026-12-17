@@ -198,7 +198,7 @@ Dalet supports both native Discord Slash Commands (`/`) and the traditional `d.`
 | `/userinfo [user]` | Slash / `d.userinfo` | Member account creation, server join date, roles, and details |
 | `/serverinfo` | Slash / `d.serverinfo` | Overview of server members, ownership, and creation date |
 | `/help` | Slash / `d.help` | Interactive categorized command navigator and overview |
-| `/changelog` | Slash / `d.changelog` | Displays version release notes, major milestone, and recent commits |
+| `/changelog` | Slash / `d.changelog` | Displays version release notes, the major milestone, and recently merged PRs (read live from GitHub) |
 | `/info` | Slash / `d.info` | Displays Dalet's version, status, and system information |
 | `/ping` | Slash / `d.ping`, `d.ms` | Checks bot response and websocket latency in milliseconds |
 | `/feedback <message>` | Slash / `d.feedback` | Privately sends feedback, suggestions, or bug reports directly to the developer |
