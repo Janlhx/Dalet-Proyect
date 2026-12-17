@@ -906,94 +906,16 @@ class OsuHandler(commands.Cog, name="osu!"):
 
         try:
             async with ctx.typing():
-                user = await self.osu.get_user(username, mode, server=server)
-                best = await self.osu.get_user_best_scores(user["id"], mode, limit=100, server=server)
-
-            if not best:
-                return await ctx.send(
-                    f"{DaletAtoms.GLYPH_POINTER} **{username}** no tiene mejores jugadas registradas en {mode}."
+                reply = await osu_actions.skills_card(
+                    self.bot,
+                    username=username,
+                    mode=mode,
+                    mods=mods_filter,
+                    server=server,
+                    lang=server_lang,
+                    discord_id=ctx.author.id,
                 )
-
-            target_scores = best
-            if mods_filter:
-                target_scores = OsuPresenter.filter_and_sort_top_scores(best, sort_by="pp", mods_filter=mods_filter)
-                if not target_scores:
-                    return await ctx.send(
-                        f"{DaletAtoms.GLYPH_POINTER} {t('osu.top_none_filtered', server_lang, username=username, mode=mode)}"
-                    )
-
-            await self.osu.enrich_scores_with_attributes(target_scores[:15], mode=mode)
-
-            # 1. Calcular habilidades ponderadas según el modo
-            skills_data = OsuAnalyzer.calculate_skills(target_scores, mode=mode, lang=server_lang)
-
-            # 2. Construir prompt y fallback consciente de arquetipo y rango (APEX_TITAN, ALL_ROUNDER, SPECIALIST, RISING_GRINDER)
-            verdict_ctx = OsuAnalyzer.build_skill_verdict_context(
-                user.get("username", username),
-                user,
-                skills_data,
-                mode=mode,
-                lang=server_lang,
-                server=server,
-            )
-
-            def _is_valid_roast(txt: str) -> bool:
-                if not txt or not isinstance(txt, str):
-                    return False
-                t_str = txt.strip()
-                words = t_str.split()
-                if len(words) < 5:
-                    return False
-                if t_str[-1] not in ('.', '!', '?', '"', '”', '*'):
-                    return False
-                dangling = (
-                    ' de',
-                    ' que',
-                    ' con',
-                    ' en',
-                    ' por',
-                    ' para',
-                    ' a',
-                    ' del',
-                    ' al',
-                    ' of',
-                    ' to',
-                    ' the',
-                    ' with',
-                    ' and',
-                    ' or',
-                    ' but',
-                    ' in',
-                    ' on',
-                    ' at',
-                )
-                clean_no_punct = t_str.rstrip('.!?*"” ').lower()
-                for d in dangling:
-                    if clean_no_punct.endswith(d):
-                        return False
-                return True
-
-            roast_text = None
-            try:
-                roast_text = await self.bot.nlp_service.generate_reply(
-                    verdict_ctx["micro_prompt"],
-                    "Skill Verdict",
-                    user.get("username", username),
-                    max_tokens_override=350,
-                    system_prompt_override=verdict_ctx["system_override"],
-                    language=server_lang,
-                )
-            except Exception as nlp_err:
-                logger.warning(f"No se pudo generar veredicto para skills ({username}): {nlp_err}")
-
-            if not _is_valid_roast(roast_text):
-                roast_text = verdict_ctx["fallback_text"]
-
-            embed = OsuPresenter.build_skills_card(
-                user, skills_data, roast_text=roast_text, mode=mode, lang=server_lang, mods_filter=mods_filter
-            )
-            await ctx.send(embed=embed)
-            await self._maybe_snapshot(ctx.author.id, username, user, mode=mode, server=server)
+            await self._send_card(ctx, reply)
 
         except Exception as e:
             logger.error(f"Error en d.skills para {username}: {e}", exc_info=True)

@@ -792,91 +792,16 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                     ephemeral=True,
                 )
 
-            user = await self.bot.osu_service.get_user(uname, mode, server=server)
-            best = await self.bot.osu_service.get_user_best_scores(user["id"], mode=mode, limit=100, server=server)
-            if not best:
-                return await interaction.followup.send(
-                    f"{DaletAtoms.GLYPH_POINTER} **{uname}** no tiene mejores jugadas registradas en {mode}."
-                )
-
-            server_lang = await self._resolve_lang(interaction)
-
-            target_scores = best
-            if mods and mods.strip():
-                target_scores = OsuPresenter.filter_and_sort_top_scores(best, sort_by="pp", mods_filter=mods)
-                if not target_scores:
-                    return await interaction.followup.send(
-                        f"{DaletAtoms.GLYPH_POINTER} {t('osu.top_none_filtered', server_lang, username=uname, mode=mode)}"
-                    )
-
-            await self.bot.osu_service.enrich_scores_with_attributes(target_scores[:15], mode=mode)
-            skills_data = OsuAnalyzer.calculate_skills(target_scores, mode=mode, lang=server_lang)
-
-            verdict_ctx = OsuAnalyzer.build_skill_verdict_context(
-                user.get("username", uname),
-                user,
-                skills_data,
+            reply = await osu_actions.skills_card(
+                self.bot,
+                username=uname,
                 mode=mode,
-                lang=server_lang,
+                mods=mods,
                 server=server,
+                lang=await self._resolve_lang(interaction),
+                discord_id=interaction.user.id,
             )
-
-            def _is_valid_roast(txt: str) -> bool:
-                if not txt or not isinstance(txt, str):
-                    return False
-                t_str = txt.strip()
-                words = t_str.split()
-                if len(words) < 5:
-                    return False
-                if t_str[-1] not in ('.', '!', '?', '"', '”', '*'):
-                    return False
-                dangling = (
-                    ' de',
-                    ' que',
-                    ' con',
-                    ' en',
-                    ' por',
-                    ' para',
-                    ' a',
-                    ' del',
-                    ' al',
-                    ' of',
-                    ' to',
-                    ' the',
-                    ' with',
-                    ' and',
-                    ' or',
-                    ' but',
-                    ' in',
-                    ' on',
-                    ' at',
-                )
-                clean_no_punct = t_str.rstrip('.!?*"” ').lower()
-                for d in dangling:
-                    if clean_no_punct.endswith(d):
-                        return False
-                return True
-
-            roast_text = None
-            try:
-                roast_text = await self.bot.nlp_service.generate_reply(
-                    verdict_ctx["micro_prompt"],
-                    "Skill Verdict",
-                    user.get("username", uname),
-                    max_tokens_override=350,
-                    system_prompt_override=verdict_ctx["system_override"],
-                    language=server_lang,
-                )
-            except Exception as nlp_err:
-                logger.warning(f"No se pudo generar veredicto para slash skills ({uname}): {nlp_err}")
-
-            if not _is_valid_roast(roast_text):
-                roast_text = verdict_ctx["fallback_text"]
-
-            embed = OsuPresenter.build_skills_card(
-                user, skills_data, roast_text=roast_text, mode=mode, lang=server_lang, mods_filter=mods
-            )
-            await interaction.followup.send(embed=embed)
+            await self._send_card(interaction, reply)
         except Exception as e:
             logger.error(f"Error en /skills: {e}")
             await interaction.followup.send(

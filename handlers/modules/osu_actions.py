@@ -21,6 +21,7 @@ from dataclasses import dataclass
 import discord
 
 from handlers.dalet_osu_presenter import OsuPresenter
+from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
 from handlers.modules.osu_achievements_view import add_teaser_field, teaser_rows
 from handlers.modules.osu_card_voice import finish_profile_card, finish_recent_card, finish_top_card
 from ui.atoms import DaletAtoms
@@ -463,3 +464,77 @@ async def compare_card(
         user, bm, shown, mode=eff_mode, mods_filter=mods, total_unfiltered=len(all_scores), lang=lang
     )
     return CardReply(embed=embed)
+
+
+_DANGLING_ENDINGS = (
+    " de", " que", " con", " en", " por", " para", " a", " del", " al",
+    " of", " to", " the", " with", " and", " or", " but", " in", " on", " at",
+)  # fmt: skip
+
+
+def is_valid_verdict(txt: str | None) -> bool:
+    """El veredicto de la IA vale si es una frase completa: 5+ palabras, puntuación final y sin cortar a medias."""
+    if not txt or not isinstance(txt, str):
+        return False
+    text = txt.strip()
+    if len(text.split()) < 5:
+        return False
+    if text[-1] not in (".", "!", "?", '"', "”", "*"):
+        return False
+    clean = text.rstrip('.!?*"” ').lower()
+    return not any(clean.endswith(d) for d in _DANGLING_ENDINGS)
+
+
+async def skills_card(
+    bot,
+    *,
+    username: str,
+    mode: str,
+    mods: str | None,
+    server: str,
+    lang: str,
+    discord_id: int,
+) -> CardReply:
+    """Desglose de habilidades con veredicto de Dalet (/skills, d.skills). La IA pasa por NLPService (presupuesto)."""
+    osu = bot.osu_service
+    user = await osu.get_user(username, mode, server=server)
+    best = await osu.get_user_best_scores(user["id"], mode, limit=100, server=server)
+    if not best:
+        return _notice("osu.skills_none", lang, username=username, mode=mode)
+
+    scores = best
+    if mods and mods.strip():
+        scores = OsuPresenter.filter_and_sort_top_scores(best, sort_by="pp", mods_filter=mods)
+        if not scores:
+            return _notice("osu.top_none_filtered", lang, username=username, mode=mode)
+
+    await osu.enrich_scores_with_attributes(scores[:15], mode=mode)
+    skills_data = OsuAnalyzer.calculate_skills(scores, mode=mode, lang=lang)
+    display_name = user.get("username", username)
+    verdict_ctx = OsuAnalyzer.build_skill_verdict_context(
+        display_name, user, skills_data, mode=mode, lang=lang, server=server
+    )
+
+    verdict = None
+    try:
+        verdict = await bot.nlp_service.generate_reply(
+            verdict_ctx["micro_prompt"],
+            "Skill Verdict",
+            display_name,
+            max_tokens_override=350,
+            system_prompt_override=verdict_ctx["system_override"],
+            language=lang,
+        )
+    except Exception as nlp_err:
+        logger.warning(f"No se pudo generar veredicto para skills ({username}): {nlp_err}")
+    if not is_valid_verdict(verdict):
+        verdict = verdict_ctx["fallback_text"]
+
+    embed = OsuPresenter.build_skills_card(
+        user, skills_data, roast_text=verdict, mode=mode, lang=lang, mods_filter=mods
+    )
+
+    async def finish(msg: discord.Message) -> None:
+        await sync_snapshot(bot, discord_id, username, user, mode=mode, server=server)
+
+    return CardReply(embed=embed, finish=finish)
