@@ -1,6 +1,8 @@
 # Local test scripts & scratch (not for public repo)
 scripts/
 scratch/
+_commit_steps/
+dalet.log
 *.db
 *.db-shm
 *.db-wal

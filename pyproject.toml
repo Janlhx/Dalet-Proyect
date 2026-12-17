@@ -1,0 +1,22 @@
+# Configuración de herramientas (Spec-034). Dalet no se instala como paquete:
+# este archivo solo configura ruff (linter + formateador).
+
+[tool.ruff]
+target-version = "py313"
+line-length = 120
+extend-exclude = ["_commit_steps", "scratch", "scripts", "graphify-out", "docs"]
+
+[tool.ruff.lint]
+# Fase 0: solo errores reales.
+#   E9 = errores de sintaxis, F = pyflakes (imports sin usar, nombres no definidos...), I = orden de imports.
+select = ["E9", "F", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+# services/nlp/_imports.py es un "hub" de imports compartidos que los módulos de nlp
+# traen con `from ._imports import *` (Spec-020). Se limpia al partir archivos (fase 2).
+"services/nlp/_imports.py" = ["F401"]
+"services/nlp/*.py" = ["F403", "F405"]
+"services/nlp/providers/*.py" = ["F403", "F405"]
+
+[tool.ruff.format]
+quote-style = "preserve"
