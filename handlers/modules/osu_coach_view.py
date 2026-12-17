@@ -80,6 +80,9 @@ def _timing_lines(ev: dict, lang: str) -> list[str]:
     else:
         bias = m.get("bias")
         key = {"early": "coach.bias_early", "late": "coach.bias_late"}.get(bias, "coach.bias_none")
+        if key == "coach.bias_none" and (lo > 0 or hi < 0):
+            # IC95 sin el 0 pero |media| < 3 ms: hay sesgo, solo que despreciable (no es "sin sesgo")
+            key = "coach.bias_tiny_late" if st["mean"] > 0 else "coach.bias_tiny_early"
         mean = f"{st['mean']:.1f}" if bias in ("early", "late") else _signed(st["mean"])
         lines.append(f"{P} {t(key, lang, mean=mean, lo=_signed(lo), hi=_signed(hi))}")
     th = m.get("thirds") or []
@@ -244,6 +247,14 @@ def error_text(e: Exception, lang: str) -> str:
     return f"{X} {t('errors.generic', lang)}"
 
 
+def is_bot_owner(bot, user_id: int) -> bool:
+    """Dueño del bot (bot.owner_id / owner_ids de la aplicación): sin tope diario de coach."""
+    ids = set(getattr(bot, "owner_ids", None) or ())
+    if getattr(bot, "owner_id", None):
+        ids.add(bot.owner_id)
+    return int(user_id) in {int(i) for i in ids if i}
+
+
 async def run_coach(bot, attachment, *, user_id: int, server_id, lang: str):
     """(embed, None, True) o (None, texto de error, gastó). Lo comparten /coach y d.coach.
 
@@ -260,6 +271,7 @@ async def run_coach(bot, attachment, *, user_id: int, server_id, lang: str):
         data = await attachment.read()
         report = await get_coach_service(bot).analyze(
             data, user_id=user_id, server_id=server_id, lang=lang, osu_repo=getattr(bot, "osu_repo", None),
+            exempt=is_bot_owner(bot, user_id),
         )
     except (CoachBusy, CoachLimit) as e:
         return None, error_text(e, lang), False

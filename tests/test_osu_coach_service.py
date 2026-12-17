@@ -81,6 +81,10 @@ class FakeAch:
 
 @pytest.fixture(autouse=True)
 def fresh_budget(monkeypatch):
+    monkeypatch.delenv("DALET_ENV", raising=False)
+    monkeypatch.delenv("OWNER_ID", raising=False)
+    monkeypatch.delenv("COACH_DAILY_PER_USER", raising=False)
+    monkeypatch.delenv("COACH_DAILY_PER_SERVER", raising=False)
     b = ab.AiBudget()
     monkeypatch.setattr(ab, "ai_budget", b)
     ab.set_ai_scope(10, 1, 100)
@@ -132,6 +136,8 @@ def test_score_not_on_osu_blocks_achievements():
 def test_daily_caps_and_cache(fresh_budget):
     osu_text, md5, _ = _map_and_replay()
     svc = _svc(FakeOsu(osu_text, md5))
+    assert fresh_budget.coach_user_limit == 5 and fresh_budget.coach_server_limit == 50  # defaults
+    fresh_budget.coach_user_limit = 3
     replays = []
     for k in range(4):  # 4 replays distintos (cambia el jugador -> cambia el hash)
         replays.append(_map_and_replay(player=f"p{k}")[2])
@@ -157,6 +163,46 @@ def test_server_cap(fresh_budget):
     with pytest.raises(cs.CoachLimit) as e:
         run(svc.analyze(_map_and_replay(player="x")[2], user_id=2, server_id=10, lang="en"))
     assert e.value.scope == "server"
+
+
+def test_owner_and_dev_skip_daily_cap(fresh_budget, monkeypatch):
+    fresh_budget.coach_user_limit = 1
+    osu_text, md5, _ = _map_and_replay()
+    svc = _svc(FakeOsu(osu_text, md5))
+    replays = [_map_and_replay(player=f"o{k}")[2] for k in range(3)]
+    run(svc.analyze(replays[0], user_id=1, server_id=10, lang="en"))
+    with pytest.raises(cs.CoachLimit):
+        run(svc.analyze(replays[1], user_id=1, server_id=10, lang="en"))
+    # el dueño del bot (bot.owner_id) no tiene tope diario
+    run(svc.analyze(replays[1], user_id=1, server_id=10, lang="en", exempt=True))
+    # OWNER_ID y DALET_ENV=dev tampoco
+    monkeypatch.setenv("OWNER_ID", "1")
+    assert ab.AiBudget().coach_exempt_users == {1}
+    monkeypatch.delenv("OWNER_ID")
+    monkeypatch.setenv("DALET_ENV", "dev")
+    dev = ab.AiBudget()
+    dev.coach_user_limit = 1
+    dev.user_coach[1] = 99
+    assert dev.coach_block(ab.AiScope(10, 1, 100)) is None
+    monkeypatch.setenv("DALET_ENV", "prod")
+    prod = ab.AiBudget()
+    prod.coach_user_limit = 1
+    prod.user_coach[1] = 1
+    assert prod.coach_block(ab.AiScope(10, 1, 100)) == "user"
+
+
+def test_is_bot_owner():
+    from handlers.modules.osu_coach_view import is_bot_owner
+
+    class B:
+        owner_id = 7
+        owner_ids = None
+    assert is_bot_owner(B(), 7) and not is_bot_owner(B(), 8)
+
+    class C:
+        owner_id = None
+        owner_ids = {3, 4}
+    assert is_bot_owner(C(), 4) and not is_bot_owner(C(), 7)
 
 
 def test_queue_full_raises_busy():

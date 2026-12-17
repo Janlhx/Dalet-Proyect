@@ -2,7 +2,8 @@
 
 Orden (sección 4):
 1. Tamaño <= 3 MB (el comando ya lo miró antes de descargar), caché por hash del replay (24 h).
-2. Topes diarios (`ai_budget.coach_block`): 3 por usuario y 30 por servidor, guardados en AiUsageDaily.
+2. Topes diarios (`ai_budget.coach_block`): 5 por usuario y 50 por servidor, guardados en AiUsageDaily
+   (sin tope para el dueño del bot ni en DALET_ENV=dev; el cooldown sigue).
 3. Un análisis a la vez en todo el bot (`asyncio.Semaphore(1)`), con cola máxima de 3.
 4. Lectura segura del .osr y simulación en `asyncio.to_thread` con 20 s de timeout (fuera del event loop).
 5. Mapa por MD5 con el cliente compartido de osu! (`OsuService._request`, limitador y Retry-After) y
@@ -184,7 +185,8 @@ class CoachService:
         return bool(osu_id and int(ev["lazer_user_id"]) == osu_id), osu_id
 
     # -- principal ---------------------------------------------------------------------
-    async def analyze(self, data: bytes, *, user_id: int, server_id: int | None, lang: str, osu_repo=None) -> CoachReport:
+    async def analyze(self, data: bytes, *, user_id: int, server_id: int | None, lang: str, osu_repo=None,
+                      exempt: bool = False) -> CoachReport:
         if len(data) > MAX_FILE_BYTES:
             raise CoachInputError("too_big")
         h = hashlib.sha256(data).hexdigest()
@@ -196,7 +198,7 @@ class CoachService:
         cached = self._ev_cache.get(h)
         if cached is None:
             from services.ai_budget import ai_budget
-            block = ai_budget.coach_block()
+            block = ai_budget.coach_block(exempt=exempt)
             if block:
                 raise CoachLimit(block)
             if self._sem.locked() and self._waiting >= QUEUE_MAX:

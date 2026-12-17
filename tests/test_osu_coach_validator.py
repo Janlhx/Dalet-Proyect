@@ -38,9 +38,20 @@ def test_unknown_fact_id_is_rejected():
 def test_forbidden_topics_es_en():
     for bad in ("Fallaste porque estabas nervioso.", "Maybe your tablet area is too small.",
                 "Te falta lectura en los saltos.", "You look tired at the end.", "Deberías tener más pp.",
+                "Even though it isn't harder: stamina.", "Te falta resistencia al final.",
+                "That's fatigue.", "Se nota el cansancio.",
                 "Eso parece trampa."):
         _, reasons = commentary.validate(bad, PAYLOAD, "es")
         assert any("forbidden" in r for r in reasons), bad
+
+
+def test_no_suggestion_names_a_cause():
+    for sid in ("S1", "S2", "S3", "S4", "S5"):
+        for lang in ("es", "en"):
+            txt = facts.suggestion_text(sid, lang) or ""
+            folded = commentary._fold(txt)
+            for word in ("stamina", "resistencia", "fatig", "cansa", "tired", "endurance"):
+                assert word not in folded, (sid, lang, txt)
 
 
 def test_emoji_and_length_are_rejected():

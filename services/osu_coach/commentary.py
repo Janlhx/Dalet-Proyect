@@ -27,7 +27,7 @@ _NUM_RE = re.compile(r"(?<![\w.])[-−]?\d+(?:[.,]\d+)?")
 FORBIDDEN = [
     r"\blectur", r"\bleer el mapa", r"\bleiste", r"\bread(ing)?\b", r"\bnerv", r"\bpresion", r"\bpressure",
     r"\bconcentra", r"\bfocus", r"\bdistrai", r"\bdistract", r"\bmotivac", r"\bmotivat", r"\bansiedad", r"\banxi",
-    r"\bcansa", r"\btired", r"\bfatig", r"\bagotad", r"\bexhaust",
+    r"\bcansa", r"\btired", r"\bfatig", r"\bagotad", r"\bexhaust", r"\bstamina", r"\bresistencia", r"\bendurance",
     r"\btablet", r"\btableta", r"\bmouse\b", r"\braton\b", r"\bsensibilidad", r"\bsensitiv", r"\bfps\b", r"\blag\b",
     r"\bteclado", r"\bkeyboard", r"\bmonitor", r"\bhz\b", r"\boffset",
     r"\bpp\b", r"\brank", r"\botros jugadores", r"\bother players", r"\bdeberias tener", r"\bshould have",
@@ -42,7 +42,7 @@ SYSTEM_PROMPT = (
     "1. Use ONLY the facts given. Every sentence with a number ends with the id of its fact, like [F2].\n"
     "2. You may only conclude what a fact's `claim` says. If claim is \"none\", you may state the number but "
     "draw no conclusion from it.\n"
-    "3. Never talk about anything in `not_measurable` (reading, nerves, focus, tiredness as a cause, equipment, "
+    "3. Never talk about anything in `not_measurable` (reading, nerves, focus, stamina, tiredness or fatigue as a cause, equipment, "
     "offset, other players, pp, rank, cheating).\n"
     "4. Suggestions: only those in `allowed_suggestions`, copying their text, introduced as a suggestion.\n"
     "5. If level is \"timing\", talk only about timing, keys and life; never about single notes or misses' causes.\n"

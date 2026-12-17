@@ -254,8 +254,9 @@ def life_drops(life: list) -> dict:
         peak_t, peak_v = max(life[j:i + 1], key=lambda p: p[1])
         if peak_v - v >= LIFE_DROP and (not drops or t - drops[-1]["t"] > LIFE_DROP_WINDOW_MS):
             drops.append({"t": t, "from": peak_v, "to": v})
-    drops.sort(key=lambda d: d["from"] - d["to"], reverse=True)
-    return {"available": True, "min": low_v, "min_t": low_t, "drops": drops[:3]}
+    # Las 3 caídas más grandes, mostradas en orden cronológico.
+    drops = sorted(sorted(drops, key=lambda d: d["from"] - d["to"], reverse=True)[:3], key=lambda d: d["t"])
+    return {"available": True, "min": low_v, "min_t": low_t, "drops": drops}
 
 
 # -- misses (6.4) --------------------------------------------------------------------------

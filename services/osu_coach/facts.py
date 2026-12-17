@@ -83,7 +83,7 @@ def strengths(ev: dict, hist: dict | None) -> list[dict]:
     m = ev.get("metrics") or {}
     out = []
     st = m.get("timing")
-    if st and st["n"] >= 50 and -3 <= st["ci95"][0] and st["ci95"][1] <= 3:
+    if st and st["n"] >= 50 and -3 <= st["ci95"][0] <= 0 <= st["ci95"][1] <= 3:
         out.append({"code": "no_bias", "lo": _r(st["ci95"][0], 1), "hi": _r(st["ci95"][1], 1)})
     if hist and hist.get("enough") and hist.get("claim") in ("best", "near_best"):
         out.append({"code": "history_best", "rank": hist["rank"], "total": hist["total"]})
@@ -164,7 +164,7 @@ def build(ev: dict, hist: dict | None = None, history: list[dict] | None = None)
         add("key_alternation", value_pct=_r(100 * keys["alternation"]), switch_bpm=keys.get("switch_bpm"), claim="none")
     life = m.get("life") or {}
     if life.get("available") and life.get("drops"):
-        d = life["drops"][0]
+        d = max(life["drops"], key=lambda x: x["from"] - x["to"])
         add("life_drop", at=_short(d["t"]), from_pct=_r(100 * d["from"]), to_pct=_r(100 * d["to"]), claim="none")
     if ev.get("level") == "full":
         counts = miss_type_counts(m.get("misses"))

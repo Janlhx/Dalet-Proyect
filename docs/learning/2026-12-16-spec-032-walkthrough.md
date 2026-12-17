@@ -386,7 +386,7 @@ de ese replay, sin inventar nada.
 **Detalle que costó encontrar:** el modelo de DeepSeek razona antes de contestar y gastaba todos los tokens pensando, así que
 devolvía texto vacío y siempre salía la plantilla. Se arregló pidiendo `thinking: disabled` solo para esta llamada.
 
-**Límites:** 60 s de cooldown compartido entre `/coach` y `d.coach`; 3 análisis por usuario y 30 por servidor al día
+**Límites:** 60 s de cooldown compartido entre `/coach` y `d.coach`; 5 análisis por usuario y 50 por servidor al día
 (guardados en `AiUsageDaily`, así que sobreviven a un reinicio). Si el análisis falla antes de empezar no se cobra.
 
 **Historial y logros:** solo se guarda en `OsuReplayAnalyses` (Turso) si el replay es tuyo (tu cuenta vinculada) y aceptas

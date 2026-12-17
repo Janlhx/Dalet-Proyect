@@ -113,7 +113,17 @@ def test_life_drops():
     life = [(0, 1.0), (2000, 0.95), (4000, 0.6), (6000, 0.7), (20000, 1.0), (22000, 0.4)]
     out = metrics.life_drops(life)
     assert out["min"] == 0.4 and out["min_t"] == 22000
-    assert out["drops"][0]["t"] == 22000 and len(out["drops"]) == 2
+    assert len(out["drops"]) == 2
+    assert [d["t"] for d in out["drops"]] == sorted(d["t"] for d in out["drops"])  # orden cronológico
+    assert out["drops"][-1]["t"] == 22000
+
+
+def test_life_drops_keep_biggest_three_in_time_order():
+    # 4 caídas: 40% a los 2 s, 30% a los 22 s, 70% a los 42 s, 50% a los 62 s
+    life = [(0, 1.0), (2000, 0.6), (20000, 1.0), (22000, 0.7), (40000, 1.0), (42000, 0.3),
+            (60000, 1.0), (62000, 0.5), (80000, 1.0)]
+    drops = metrics.life_drops(life)["drops"]
+    assert [d["t"] for d in drops] == [2000, 42000, 62000]  # las 3 más grandes, en orden
 
 
 def test_proportion_test():
