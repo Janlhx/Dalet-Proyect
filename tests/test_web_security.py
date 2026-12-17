@@ -69,15 +69,20 @@ class TestWebSecurityAndEndpoints(unittest.TestCase):
             res_bearer = self.app.get('/api/telemetry', headers={"Authorization": "Bearer test_super_secret_key_123"})
             self.assertEqual(res_bearer.status_code, 200)
 
-            # 5. Petición con query param ?key=
+            # 5. ?key= ya no se acepta (Spec-033): filtraba la clave en URLs y logs
             res_query = self.app.get('/api/telemetry?key=test_super_secret_key_123')
-            self.assertEqual(res_query.status_code, 200)
+            self.assertEqual(res_query.status_code, 401)
         finally:
             dalet_main.DASHBOARD_SECRET = original_secret
 
     def test_dashboard_html_serves_clean_template(self):
         """Verifica que el dashboard web cargue correctamente el template desacoplado."""
-        res = self.app.get('/')
+        original_secret = dalet_main.DASHBOARD_SECRET
+        dalet_main.DASHBOARD_SECRET = ""
+        try:
+            res = self.app.get('/')
+        finally:
+            dalet_main.DASHBOARD_SECRET = original_secret
         self.assertEqual(res.status_code, 200)
         html = res.data.decode('utf-8')
         self.assertIn("<!DOCTYPE html>", html)

@@ -63,7 +63,8 @@
 | Variable | Required | Description | Default / Example |
 | :--- | :--- | :--- | :--- |
 | `PORT` | No | Port for the live Flask web dashboard and Render health checks | `8080` |
-| `DASHBOARD_SECRET` | No | Bearer token to protect the `/api/telemetry` and `/api/feedbacks` endpoints | Any random string; omit to allow open access in local development |
+| `DASHBOARD_SECRET` | No | Dashboard password, typed on `/login` (sets a signed HttpOnly session cookie). Scripts may also send it as `Authorization: Bearer`. `?key=` is no longer accepted | Long random string; empty disables the dashboard unless `DALET_DEV_MODE=1` |
+| `DASHBOARD_SESSION_KEY` | No | Key that signs the dashboard session cookie (Spec-033). Rotating it logs everyone out | `python -c "import secrets; print(secrets.token_urlsafe(48))"`; derived from `DASHBOARD_SECRET` if unset |
 | `OWNER_ID` | No | Discord User ID of the bot creator (grants administrative override) | Numeric Discord Snowflake (e.g. `293847582910293847`) |
 
 ---
@@ -89,6 +90,7 @@ OPENROUTER_API_KEY=sk-or-your_openrouter_key
 # Optional
 PORT=8080
 DASHBOARD_SECRET=your_random_secret
+DASHBOARD_SESSION_KEY=another_long_random_value
 ```
 
 ---

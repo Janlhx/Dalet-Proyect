@@ -29,10 +29,12 @@
             <button class="nav-item" data-page="memory">Memory &amp; data</button>
             <button class="nav-item" data-page="system">System</button>
         </nav>
-        <button class="key-btn" id="btn-key" type="button">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
-            <span id="label-key">Set access key</span>
-        </button>
+        <form method="post" action="/logout" class="logout-form">
+            <button class="key-btn" id="btn-logout" type="submit">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg>
+                <span>Log out</span>
+            </button>
+        </form>
     </aside>
 
     <main class="main">
@@ -220,7 +222,7 @@
                 <dl class="facts" id="system-facts"></dl>
             </div>
             <div class="card">
-                <div class="card-head"><h2>Endpoints</h2><span class="muted small">everything under /api needs the access key</span></div>
+                <div class="card-head"><h2>Endpoints</h2><span class="muted small">everything under /api needs a logged-in session</span></div>
                 <dl class="facts">
                     <dt class="mono">/health, /ping</dt><dd>public, used by Render to check the bot is alive</dd>
                     <dt class="mono">/terms, /privacy</dt><dd>public, linked from the Discord app page</dd>
@@ -232,19 +234,6 @@
         </section>
     </main>
 </div>
-
-<dialog id="key-dialog" class="dialog">
-    <form method="dialog" id="key-form">
-        <h2>Access key</h2>
-        <p class="muted small">Paste the value of DASHBOARD_SECRET. It is saved only in this browser.</p>
-        <label class="sr-only" for="key-input">Access key</label>
-        <input id="key-input" class="control wide" type="password" autocomplete="off">
-        <div class="dialog-actions">
-            <button value="cancel" class="control" type="submit">Cancel</button>
-            <button value="save" class="control primary" type="submit">Save</button>
-        </div>
-    </form>
-</dialog>
 
 <!-- Spec-025: la lógica vive en ui/static/dashboard.js y se incrusta al servir la página -->
 <script>/*__DASHBOARD_JS__*/</script>

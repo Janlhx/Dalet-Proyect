@@ -4,7 +4,9 @@ import os
 import hmac
 import discord
 from dotenv import load_dotenv
-from flask import Flask, jsonify, Response, request
+from flask import Flask, jsonify, Response, request, session, redirect
+from datetime import timedelta
+from urllib.parse import urlparse
 from functools import wraps
 from threading import Thread
 import sys
@@ -14,6 +16,7 @@ import sqlite3
 from database.turso_client import TursoClient
 from database.sqlite_manager import SQLiteManager, DB_PATH
 from services.dashboard_service import DashboardService
+from services import dashboard_auth
 import config
 
 # --- Configuración de Logging ---
@@ -56,53 +59,73 @@ def validate_environment() -> None:
 
 def _check_secret_constant_time(candidate: str, expected: str) -> bool:
     """Compara dos secretos en tiempo constante usando hmac.compare_digest."""
-    if not candidate or not expected:
+    return dashboard_auth.constant_time_equals(candidate, expected)
+
+
+def _dev_open() -> bool:
+    return os.getenv("DALET_DEV_MODE", "").strip() == "1"
+
+
+def _has_valid_session() -> bool:
+    """La cookie firmada vale solo si se creó con la contraseña actual."""
+    secret = (DASHBOARD_SECRET or "").strip()
+    if not secret or not session.get("dash_ok"):
         return False
-    return hmac.compare_digest(candidate.encode("utf-8"), expected.encode("utf-8"))
+    expected = dashboard_auth.secret_fingerprint(app.secret_key, secret)
+    return hmac.compare_digest(str(session.get("dash_fp", "")), expected)
+
+
+def _has_valid_header(secret: str) -> bool:
+    """Para scripts (curl): la clave va en una cabecera, nunca en la URL."""
+    auth_header = request.headers.get("Authorization", "").strip()
+    if auth_header.startswith("Bearer ") and _check_secret_constant_time(auth_header.split(" ", 1)[1].strip(), secret):
+        return True
+    return _check_secret_constant_time(request.headers.get("X-Dashboard-Secret", "").strip(), secret)
 
 
 def require_dashboard_auth(f):
     """
-    Protege endpoints sensibles de telemetría, memorias y feedbacks en tiempo constante.
-    Permite acceso si:
-    - DASHBOARD_SECRET no está configurado (modo desarrollo local).
-    - Se envía cabecera 'Authorization: Bearer <secret>' o 'X-Dashboard-Secret: <secret>'.
-    - Se envía query param '?key=<secret>'.
+    Protege los endpoints /api del Dashboard. Permite acceso si:
+    - DASHBOARD_SECRET no está configurado y DALET_DEV_MODE=1 (solo desarrollo local).
+    - Hay una sesión válida (cookie creada en /login).
+    - Se envía 'Authorization: Bearer <secret>' o 'X-Dashboard-Secret: <secret>'.
+    El parámetro '?key=' ya NO se acepta: filtraba la clave en historial y logs.
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
         active_secret = (DASHBOARD_SECRET or "").strip()
         if not active_secret:
-            if os.getenv("DALET_DEV_MODE", "").strip() == "1":
+            if _dev_open():
                 return f(*args, **kwargs)
             return jsonify({
                 "error": "Service Unavailable",
                 "message": "DASHBOARD_SECRET no configurado. Endpoint deshabilitado por seguridad (usa DALET_DEV_MODE=1 solo en desarrollo local)."
             }), 503
 
-        auth_header = request.headers.get("Authorization", "").strip()
-        if auth_header.startswith("Bearer "):
-            token = auth_header.split(" ", 1)[1].strip()
-            if _check_secret_constant_time(token, active_secret):
-                return f(*args, **kwargs)
-
-        custom_header = request.headers.get("X-Dashboard-Secret", "").strip()
-        if _check_secret_constant_time(custom_header, active_secret):
-            return f(*args, **kwargs)
-
-        query_key = request.args.get("key", "").strip()
-        if _check_secret_constant_time(query_key, active_secret):
+        if _has_valid_session() or _has_valid_header(active_secret):
             return f(*args, **kwargs)
 
         return jsonify({
             "error": "Unauthorized",
-            "message": "Acceso restringido. Proporciona una clave válida vía header o parámetro '?key='."
+            "message": "Acceso restringido. Inicia sesión en /login."
         }), 401
     return decorated_function
 
 
 # --- Servidor Web (Dashboard & Health Check) ---
 app = Flask(__name__)
+app.secret_key = dashboard_auth.session_signing_key(DASHBOARD_SECRET)
+app.config.update(
+    SESSION_COOKIE_NAME=dashboard_auth.SESSION_COOKIE_NAME,
+    SESSION_COOKIE_HTTPONLY=True,   # el JavaScript de la página no puede leerla
+    SESSION_COOKIE_SAMESITE="Strict",  # otros sitios no pueden usarla
+    # Solo por HTTPS. En local (http://localhost) se puede apagar con DALET_DEV_MODE=1.
+    SESSION_COOKIE_SECURE=not _dev_open(),
+    PERMANENT_SESSION_LIFETIME=timedelta(hours=dashboard_auth.SESSION_HOURS),
+)
+# Werkzeug escribe cada petición con su URL completa en INFO; lo bajamos a WARNING
+# para que ninguna URL antigua con ?key= termine en los logs de Render.
+logging.getLogger("werkzeug").setLevel(logging.WARNING)
 
 
 @app.after_request
@@ -112,14 +135,84 @@ def apply_security_headers(response):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
-    if request.path.startswith("/api/"):
+    if request.path.startswith("/api/") or request.path in ("/", "/dashboard", "/login"):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return response
+
+
+@app.before_request
+def drop_legacy_key_param():
+    """Marcadores viejos con ?key=: se ignora la clave y se manda al login sin ella en la URL."""
+    if "key" in request.args and not request.path.startswith("/api/"):
+        return redirect("/login", code=302)
+    return None
+
+
+def _same_origin_post() -> bool:
+    """Si el navegador manda Origin, tiene que ser este mismo sitio (anti-CSRF básico)."""
+    origin = request.headers.get("Origin")
+    if not origin or origin == "null":
+        return origin != "null"
+    return urlparse(origin).netloc == request.host
+
+
+def _login_page(message: str = "", status: int = 200):
+    return Response(DashboardService.get_login_html(message), status=status, mimetype="text/html")
+
+
+@app.route('/login', methods=["GET", "POST"])
+def login():
+    """Formulario de acceso: la contraseña viaja en el cuerpo del POST, no en la URL."""
+    secret = (DASHBOARD_SECRET or "").strip()
+    if request.method == "GET":
+        if not secret:
+            return _login_page("DASHBOARD_SECRET no está configurado en el servidor: el login está desactivado.", 503)
+        if _has_valid_session():
+            return redirect("/dashboard", code=302)
+        return _login_page()
+
+    if not _same_origin_post():
+        return _login_page("Petición rechazada.", 403)
+    if not secret:
+        return _login_page("DASHBOARD_SECRET no está configurado en el servidor: el login está desactivado.", 503)
+
+    ip = dashboard_auth.client_ip(request.remote_addr, request.headers.get("X-Forwarded-For"))
+    wait = dashboard_auth.login_limiter.retry_after(ip)
+    if wait:
+        resp = _login_page(f"Demasiados intentos. Prueba otra vez en {max(1, wait // 60)} min.", 429)
+        resp.headers["Retry-After"] = str(wait)
+        return resp
+
+    password = request.form.get("password", "")
+    if not _check_secret_constant_time(password.strip(), secret):
+        dashboard_auth.login_limiter.record_failure(ip)
+        logger.warning("[Dashboard] Login fallido desde %s", ip)  # nunca se registra la clave
+        return _login_page("Contraseña incorrecta.", 401)
+
+    dashboard_auth.login_limiter.record_success(ip)
+    session.clear()  # sesión nueva tras el login (evita fijación de sesión)
+    session.permanent = True
+    session["dash_ok"] = True
+    session["dash_fp"] = dashboard_auth.secret_fingerprint(app.secret_key, secret)
+    return redirect("/dashboard", code=303)
+
+
+@app.route('/logout', methods=["POST"])
+def logout():
+    """Cierra la sesión borrando la cookie."""
+    if not _same_origin_post():
+        return Response("Forbidden", status=403)
+    session.clear()
+    return redirect("/login", code=303)
+
 
 @app.route('/')
 @app.route('/dashboard')
 def home():
-    """Sirve la interfaz web del Dashboard de telemetría."""
+    """Sirve la interfaz web del Dashboard; sin sesión manda al login."""
+    secret = (DASHBOARD_SECRET or "").strip()
+    if secret and not _has_valid_session():
+        return redirect("/login", code=302)
     return Response(DashboardService.get_dashboard_html(), mimetype='text/html')
 
 @app.route('/api/telemetry')

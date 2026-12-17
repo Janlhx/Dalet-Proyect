@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Dalet • Log in</title>
+    <style>
+        :root { --bg: #0f1012; --surface: #16171a; --border: #26282d; --text: #e6e6e6; --muted: #a1a3aa; --accent: #e0527f; --down: #f85149; }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text);
+               font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .card { width: min(360px, 92vw); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+        h1 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+        .sub { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
+        label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+        input { width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; }
+        input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+        button { margin-top: 16px; width: 100%; padding: 10px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .msg { margin: 0 0 16px; padding: 8px 10px; border: 1px solid var(--down); border-radius: 6px; color: var(--down); font-size: 13px; }
+    </style>
+</head>
+<body>
+<main class="card">
+    <h1>Dalet dashboard</h1>
+    <p class="sub">System telemetry. Admin access only.</p>
+    __MESSAGE__
+    <form method="post" action="/login" autocomplete="off">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+        <button type="submit">Log in</button>
+    </form>
+</main>
+</body>
+</html>

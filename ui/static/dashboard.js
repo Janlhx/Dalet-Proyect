@@ -3,7 +3,6 @@
    and redraws a few lists. Every value that comes from Discord users goes through esc(). */
 'use strict';
 
-const KEY_STORAGE = 'dalet_dashboard_key';
 const PAGES = { overview: 'Overview', ai: 'AI usage', feedback: 'Feedback', memory: 'Memory & data', system: 'System' };
 const STATE_WORDS = { up: 'up', degraded: 'degraded', down: 'down', off: 'off', null: 'no data' };
 
@@ -45,44 +44,18 @@ function setText(id, text) {
     if (el) el.textContent = text;
 }
 
-/* ---------- auth (same storage key and ?key= support as before) ---------- */
-function getKey() {
-    const urlKey = new URLSearchParams(window.location.search).get('key');
-    if (urlKey) localStorage.setItem(KEY_STORAGE, urlKey.trim());
-    return (urlKey || localStorage.getItem(KEY_STORAGE) || '').trim();
-}
-
-function authHeaders() {
-    const key = getKey();
-    return key ? { 'X-Dashboard-Secret': key } : {};
-}
-
-function updateKeyButton() {
-    const ok = Boolean(localStorage.getItem(KEY_STORAGE));
-    $('btn-key').classList.toggle('ok', ok);
-    setText('label-key', ok ? 'Access key saved' : 'Set access key');
-}
-
-function openKeyDialog() {
-    const dialog = $('key-dialog');
-    if (dialog.open) return;
-    $('key-input').value = localStorage.getItem(KEY_STORAGE) || '';
-    dialog.showModal();
-}
-
-$('key-dialog').addEventListener('close', () => {
-    if ($('key-dialog').returnValue !== 'save') return;
-    localStorage.setItem(KEY_STORAGE, $('key-input').value.trim());
-    updateKeyButton();
-    refresh();
-});
+/* ---------- auth (Spec-033) ----------
+   The login lives on /login and the browser keeps a signed HttpOnly cookie, so this
+   script never sees or stores the password. Old versions saved it in localStorage:
+   wipe that copy so it does not stay on the machine. */
+const OLD_KEY_STORAGE = 'dalet_dashboard_key';
+try { localStorage.removeItem(OLD_KEY_STORAGE); } catch (e) { /* storage blocked */ }
 
 /* fetch + the 401/503 handling every endpoint needs */
 async function api(path) {
-    const res = await fetch(path, { headers: authHeaders() });
+    const res = await fetch(path, { credentials: 'same-origin' });
     if (res.status === 401) {
-        showBanner('This page needs the access key. Use "Set access key" in the sidebar.', true);
-        openKeyDialog();
+        window.location.assign('/login');
         return null;
     }
     if (res.status === 503) {
@@ -155,7 +128,6 @@ function setCadence(msValue) {
 
 $('cadence').addEventListener('change', (e) => setCadence(Number(e.target.value)));
 $('btn-refresh').addEventListener('click', refresh);
-$('btn-key').addEventListener('click', openKeyDialog);
 
 /* "updated 4s ago" ticks every second without refetching */
 setInterval(() => {
@@ -567,7 +539,6 @@ async function fetchModActions() {
 }
 
 /* ---------- start ---------- */
-updateKeyButton();
 refresh();
 fetchFeedbacks().catch(() => {}); // fills the sidebar count once
 setCadence(10000);
