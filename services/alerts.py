@@ -3,21 +3,29 @@ Spec-018: alertas de errores a un canal privado de Discord vía webhook (ALERT_W
 
 - Envía todos los logs ERROR/CRITICAL y los WARNING que coinciden con patrones importantes
   (circuit breaker de proveedores de IA, 429 en el login).
-- Deduplica: el mismo error (logger + primera línea) se envía como máximo una vez cada 10 min,
-  y el siguiente envío indica cuántas veces se repitió.
+- Deduplica: el mismo error (logger + primera línea, sin números ni nombres entre comillas) se envía
+  como máximo una vez por hora, y el siguiente envío indica cuántas veces se repitió.
+- No alerta lo que no necesita al dueño: 429 de proveedores de IA (el bot cambia de proveedor solo)
+  ni usuarios de osu! que no existen (error de quien escribe el comando). Eso va al resumen diario.
+- Cuenta todos los WARNING/ERROR para el resumen diario de salud (handlers/dalet_health_watch.py).
 - Tope global de alertas por hora para no inundar el canal ni el webhook.
 - Envío en un hilo de fondo con `requests` para no bloquear el event loop ni el logging.
 """
 import logging
 import os
 import queue
+import re
 import threading
 import time
 import traceback
 
 import requests
 
-WARNING_PATTERNS = ("Circuit Breaker abierto", "Rate Limit 429 en login", "429 persistente")
+WARNING_PATTERNS = ("Rate Limit 429 en login", "429 persistente")
+# Errores causados por la persona que usa el comando (no por el bot): solo cuentan en el resumen.
+_USER_CAUSED = re.compile(r"user (id )?'[^']*' not found", re.IGNORECASE)
+_QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")
+_NUMBERS = re.compile(r"\d+(\.\d+)?")
 _IGNORED_LOGGERS = ("dalet.alerts", "urllib3", "requests", "werkzeug")
 
 _logger = logging.getLogger("dalet.alerts")
@@ -25,7 +33,7 @@ _logger = logging.getLogger("dalet.alerts")
 
 class DiscordWebhookAlertHandler(logging.Handler):
     def __init__(self, webhook_url: str, env_label: str = "PROD",
-                 dedup_seconds: float = 600, max_per_hour: int = 30):
+                 dedup_seconds: float = 3600, max_per_hour: int = 12):
         super().__init__(level=logging.WARNING)
         self.webhook_url = webhook_url
         self.env_label = env_label
@@ -35,6 +43,10 @@ class DiscordWebhookAlertHandler(logging.Handler):
         self._suppressed: dict[str, int] = {}
         self._hour_window: list[float] = []
         self._lock = threading.Lock()
+        # Resumen diario: cuántas veces apareció cada tipo de WARNING/ERROR desde el último resumen
+        self.started_at = time.time()
+        self._counts: dict[str, int] = {}
+        self._counts_since = time.time()
         self._queue: "queue.Queue[dict]" = queue.Queue(maxsize=200)
         self._worker = threading.Thread(target=self._run, name="dalet-alerts", daemon=True)
         self._worker.start()
@@ -43,14 +55,39 @@ class DiscordWebhookAlertHandler(logging.Handler):
     def _should_consider(self, record: logging.LogRecord) -> bool:
         if record.name.startswith(_IGNORED_LOGGERS):
             return False
+        msg = record.getMessage()
+        if _USER_CAUSED.search(msg):
+            return False
         if record.levelno >= logging.ERROR:
             return True
-        msg = record.getMessage()
         return any(p in msg for p in WARNING_PATTERNS)
 
+    @staticmethod
+    def _normalize(line: str) -> str:
+        """Quita números y textos entre comillas: 'user 123 failed' y 'user 456 failed' son el mismo error."""
+        return _NUMBERS.sub("N", _QUOTED.sub("'…'", line))
+
     def _key(self, record: logging.LogRecord) -> str:
-        first_line = record.getMessage().splitlines()[0][:160] if record.getMessage() else ""
-        return f"{record.name}|{record.levelname}|{first_line}"
+        msg = record.getMessage()
+        first_line = msg.splitlines()[0][:160] if msg else ""
+        return f"{record.name}|{record.levelname}|{self._normalize(first_line)}"
+
+    # -- resumen diario -------------------------------------------------------
+    def count(self, record: logging.LogRecord) -> None:
+        if record.levelno < logging.WARNING or record.name.startswith(_IGNORED_LOGGERS):
+            return
+        key = self._key(record)
+        with self._lock:
+            if key not in self._counts and len(self._counts) >= 500:
+                key = "otros|WARNING|(demasiados tipos distintos)"
+            self._counts[key] = self._counts.get(key, 0) + 1
+
+    def take_counts(self) -> tuple[dict[str, int], float]:
+        """Devuelve los contadores desde el último resumen y los reinicia."""
+        with self._lock:
+            counts, since = self._counts, self._counts_since
+            self._counts, self._counts_since = {}, time.time()
+        return counts, since
 
     def admit(self, key: str, now: float | None = None) -> tuple[bool, int]:
         """Decide si se envía; devuelve (enviar, repeticiones suprimidas desde el último envío)."""
@@ -71,6 +108,7 @@ class DiscordWebhookAlertHandler(logging.Handler):
     # -- logging.Handler ----------------------------------------------------
     def emit(self, record: logging.LogRecord) -> None:
         try:
+            self.count(record)
             if not self._should_consider(record):
                 return
             send, repeats = self.admit(self._key(record))
@@ -142,6 +180,10 @@ def install_alerts(env_label: str = "PROD") -> DiscordWebhookAlertHandler | None
     _handler = DiscordWebhookAlertHandler(url, env_label=env_label)
     logging.getLogger().addHandler(_handler)
     _logger.info("Alertas de errores activas (webhook de Discord).")
+    return _handler
+
+
+def get_handler() -> DiscordWebhookAlertHandler | None:
     return _handler
 
 

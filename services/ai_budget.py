@@ -109,6 +109,8 @@ class AiBudget:
         # Uso aún no guardado en la BD: (día, "server"|"user", id) -> [tokens, peticiones]
         self._pending: dict[tuple[str, str, int], list[int]] = {}
         self._channel_hits: dict[int, deque] = defaultdict(deque)
+        # Resumen diario de salud: peticiones de IA frenadas por el presupuesto, por motivo
+        self.blocks: dict[str, int] = defaultdict(int)
 
     @staticmethod
     def _today() -> str:
@@ -177,6 +179,16 @@ class AiBudget:
         Devuelve None si la petición puede continuar, o el motivo ("server", "user", "channel").
         Si count_channel_reply=True y pasa, registra la respuesta en la ventana del canal.
         """
+        reason = self._check(scope, count_channel_reply, now)
+        if reason:
+            self.blocks[reason] += 1
+        return reason
+
+    def take_blocks(self) -> dict[str, int]:
+        blocks, self.blocks = dict(self.blocks), defaultdict(int)
+        return blocks
+
+    def _check(self, scope: AiScope | None, count_channel_reply: bool, now: float | None) -> str | None:
         scope = scope or get_ai_scope()
         self._roll_day()
         if scope.server_id and scope.server_id in self.unlimited_servers:

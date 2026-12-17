@@ -28,14 +28,21 @@ class UserRepository(BaseRepository):
     async def _periodic_flush(self):
         while True:
             await asyncio.sleep(self._flush_interval)
-            await self.flush_logs()
-            await self._flush_activity()  # reintenta contadores que quedaron pendientes
+            # Un error aquí no debe matar la tarea: sin ella dejan de guardarse los mensajes.
+            try:
+                await self.flush_logs()
+                await self._flush_activity()  # reintenta contadores que quedaron pendientes
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                logger.error(f"Fallo vaciando el buffer de mensajes: {e}", exc_info=e)
 
     async def flush_logs(self):
         if not self._log_buffer and not self._flushing_logs:
             return
 
-        self._flushing_logs = list(self._log_buffer)
+        # Si un vaciado anterior se cortó con una excepción, no perder lo que quedó a medias.
+        self._flushing_logs = self._flushing_logs + list(self._log_buffer)
         self._log_buffer.clear()
 
         logger.info(f"Flushing {len(self._flushing_logs)} logs to SQLite...")
@@ -52,6 +59,9 @@ class UserRepository(BaseRepository):
         else:
             logger.error("Error flushing logs. Devolviendo al buffer para reintentar.")
             self._log_buffer.extend(self._flushing_logs)
+            # Si SQLite sigue fallando, no crecer sin límite (la RAM de Render es poca)
+            if len(self._log_buffer) > 5000:
+                del self._log_buffer[:-5000]
 
         self._flushing_logs.clear()
         await self._flush_activity()

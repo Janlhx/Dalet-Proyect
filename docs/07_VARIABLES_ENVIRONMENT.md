@@ -127,7 +127,8 @@ DASHBOARD_SESSION_KEY=another_long_random_value
 | `OPINION_MIN_PEOPLE` / `OPINION_MIN_SERVERS` / `OPINIONS_MAX_TOTAL` | No | Spec-030: distinct people and distinct servers (on 2+ days) needed to weaken a learned opinion; learned opinions are global, this is the total kept | `3` / `2` / `200` |
 | `AI_REPLIES_PER_CHANNEL_PER_MINUTE` | No | Max chat replies per channel per minute | `8` |
 | `AI_UNLIMITED_SERVERS` | No | Comma-separated server IDs exempt from AI budgets | — |
-| `ALERT_WEBHOOK_URL` | No | Discord webhook of a private channel that receives error alerts and the startup health summary | — |
+| `ALERT_WEBHOOK_URL` | No | Discord webhook of a private channel that receives error alerts the startup health summary and the daily health summary | — |
+| `HEALTH_SUMMARY_HOUR_UTC` | No | UTC hour (0-23) when the daily health summary is sent to `ALERT_WEBHOOK_URL` | `12` |
 | `MESSAGES_RETENTION_HOURS` | No | How long the local message log is kept (`0` = never purge) | `720` |
 | `OWNER_ID` | No | Your Discord ID, fallback recipient for `/feedback` | — |
 
