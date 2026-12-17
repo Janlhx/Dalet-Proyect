@@ -90,3 +90,21 @@ def test_usage_achievement_edit_keeps_chart_inside_embed():
     kwargs = msg.edit.await_args.kwargs
     assert kwargs["embed"].image.url == "attachment://pp_distribution.png"
     assert kwargs["attachments"] == msg.attachments
+
+
+def test_usage_achievement_edit_keeps_progress_chart_inside_embed():
+    """/progress y d.progress: el aviso 'Logro: ...' tampoco debe sacar progress.png del embed."""
+    from services import command_telemetry
+    sent = discord.Embed(title="Progreso")
+    sent.set_image(url="https://media.discordapp.net/attachments/111/333/progress.png?ex=1&width=900")
+    att = SimpleNamespace(filename="progress.png", url="https://cdn.discordapp.com/attachments/111/333/progress.png?ex=2")
+    msg = SimpleNamespace(embeds=[sent], attachments=[att], edit=AsyncMock())
+    bot = SimpleNamespace(admin_repo=SimpleNamespace(resolve_language=AsyncMock(return_value="es")))
+
+    async def card():
+        return msg
+
+    asyncio.run(command_telemetry.announce_usage_achievements(bot, ["osu_variety_5"], SimpleNamespace(id=5), 1, card))
+    kwargs = msg.edit.await_args.kwargs
+    assert kwargs["embed"].image.url == "attachment://progress.png"
+    assert kwargs["attachments"] == [att]
