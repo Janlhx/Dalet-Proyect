@@ -1,0 +1,3 @@
+# Commits de solo formato: git blame los salta (Spec-034).
+# Activa en tu clon con: git config blame.ignoreRevsFile .git-blame-ignore-revs
+519405cb5f5203e22a18fc8fbba99c1afc71c88c
