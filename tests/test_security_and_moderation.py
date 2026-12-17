@@ -146,9 +146,9 @@ class TestDashboardAuthAndHeaders:
             )
             assert resp_header.status_code == 200
 
-            # Token válido vía query param ?key= -> 200
+            # ?key= ya no se acepta (Spec-033) -> 401
             resp_query = client.get("/api/telemetry?key=super-secret-token-123")
-            assert resp_query.status_code == 200
+            assert resp_query.status_code == 401
 
 
 # ==============================================================================

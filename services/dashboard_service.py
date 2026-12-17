@@ -389,6 +389,22 @@ class DashboardService:
             return "<h1>Error 500: No se pudo cargar el Dashboard</h1>"
 
     @classmethod
+    def get_login_html(cls, message: str = "") -> str:
+        """Página de acceso (Spec-033). El mensaje se escapa: puede incluir texto del servidor."""
+        import html as html_lib
+        template_path = os.path.join(BASE_DIR, "ui", "templates", "dashboard_login.html")
+        try:
+            with open(template_path, "r", encoding="utf-8") as f:
+                page = f.read()
+        except Exception as e:
+            logger.error(f"Error cargando plantilla de login en {template_path}: {e}", exc_info=e)
+            page = ('<!DOCTYPE html><html><body><form method="post" action="/login">'
+                    '<p>__MESSAGE__</p><input type="password" name="password" required>'
+                    '<button type="submit">Log in</button></form></body></html>')
+        msg = f'<p class="msg" role="alert">{html_lib.escape(message)}</p>' if message else ""
+        return page.replace("__MESSAGE__", msg)
+
+    @classmethod
     def _execute_query(cls, query: str, args: tuple = ()) -> list[dict]:
         """
         Ejecuta una consulta SELECT tanto en Turso (si está disponible vía async loop del bot)
