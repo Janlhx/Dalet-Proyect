@@ -1072,34 +1072,19 @@ class OsuHandler(commands.Cog, name="osu!"):
                 resolved_query = f"https://osu.ppy.sh/s/{det_bsid}"
             fallback_mode = det_mode or "osu"
 
-        mode_hint = mode_override or fallback_mode
-
         try:
             async with ctx.typing():
-                resolved = await self.osu.resolve_beatmap(
+                reply = await osu_actions.map_card(
+                    self.bot,
                     query=resolved_query,
                     preferred_id=preferred_id,
-                    mode_hint=mode_hint,
+                    mode_override=mode_override,
+                    fallback_mode=fallback_mode,
+                    mods=mods_list,
+                    lang=server_lang,
+                    channel_id=ctx.channel.id,
                 )
-                if not resolved or not resolved.get("beatmap"):
-                    return await ctx.send(t("osu.map_not_found", server_lang))
-
-                bm = resolved["beatmap"]
-                eff_mode = mode_override or resolved.get("mode") or bm.get("mode") or "osu"
-                bm_id = int(bm.get("id") or 0)
-                pp_table = await self.osu.simulate_map_pp_table(bm_id, mode=eff_mode, mods=mods_list) if bm_id else {}
-
-                if bm_id and hasattr(self.osu, "remember_channel_map"):
-                    self.osu.remember_channel_map(ctx.channel.id, bm_id, eff_mode)
-
-            embed = OsuPresenter.build_map_card(
-                bm,
-                pp_table=pp_table,
-                mode=eff_mode,
-                mods=mods_list,
-                lang=server_lang,
-            )
-            await ctx.send(embed=embed)
+            await self._send_card(ctx, reply)
 
         except Exception as e:
             logger.error(f"Error en d.m ({args}): {e}", exc_info=True)
@@ -1128,52 +1113,26 @@ class OsuHandler(commands.Cog, name="osu!"):
         if not resolved_query and not det_bid and det_bsid:
             resolved_query = f"https://osu.ppy.sh/s/{det_bsid}"
 
+        has_explicit_mode = any(
+            tok.lower().startswith("-") and tok.lower().lstrip("-") in MODE_FLAG_ALIASES
+            for tok in (user_filter_args or "").split()
+        )
         try:
             async with ctx.typing():
-                resolved = await self.osu.resolve_beatmap(
+                reply = await osu_actions.compare_card(
+                    self.bot,
+                    username=username,
                     query=resolved_query,
                     preferred_id=det_bid,
+                    mode_override=mode if has_explicit_mode else None,
+                    detected_mode=det_mode,
                     mode_hint=mode,
+                    mods=mods_filter,
+                    server=server,
+                    lang=server_lang,
+                    channel_id=ctx.channel.id,
                 )
-                if not resolved or not resolved.get("beatmap"):
-                    return await ctx.send(t("osu.map_not_found", server_lang))
-
-                bm = resolved["beatmap"]
-                bm_id = int(bm.get("id") or 0)
-                has_explicit_mode = any(
-                    tok.lower().startswith("-") and tok.lower().lstrip("-") in MODE_FLAG_ALIASES
-                    for tok in (user_filter_args or "").split()
-                )
-                eff_mode = mode if has_explicit_mode else (det_mode or bm.get("mode") or mode)
-
-                user = await self.osu.get_user(username, eff_mode, server=server)
-                all_scores = await self.osu.get_user_beatmap_scores(
-                    bm_id, user["id"], mode=eff_mode, server=server, beatmap_data=bm
-                )
-                total_unfiltered = len(all_scores)
-                filtered_scores = (
-                    [s for s in all_scores if OsuPresenter.matches_mods(s, mods_filter)] if mods_filter else all_scores
-                )
-                target_scores = filtered_scores[:6]
-                if target_scores:
-                    await self.osu.enrich_scores_with_attributes(target_scores, mode=eff_mode)
-                    if hasattr(self.osu, "enrich_scores_with_pp"):
-                        await self.osu.enrich_scores_with_pp(target_scores, mode=eff_mode, max_maps=1)
-
-                if bm_id and hasattr(self.osu, "remember_channel_map"):
-                    self.osu.remember_channel_map(ctx.channel.id, bm_id, eff_mode)
-
-            embed = OsuPresenter.build_map_compare_card(
-                user,
-                bm,
-                target_scores,
-                mode=eff_mode,
-                mods_filter=mods_filter,
-                total_unfiltered=total_unfiltered,
-                lang=server_lang,
-            )
-            await ctx.send(embed=embed)
-
+            await self._send_card(ctx, reply)
         except OsuUserNotFoundError as e:
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} {e}")
         except Exception as e:

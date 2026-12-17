@@ -254,7 +254,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
     async def _send_card(self, interaction: discord.Interaction, reply: osu_actions.CardReply) -> None:
         """Envía lo que devolvió una acción compartida y corre sus pasos posteriores."""
         if reply.text:
-            await interaction.followup.send(reply.text)
+            await interaction.followup.send(reply.text, ephemeral=reply.private)
             return
         if reply.file:
             msg = await interaction.followup.send(embed=reply.embed, file=reply.file, wait=True)
@@ -738,34 +738,18 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                 resolved_query = f"https://osu.ppy.sh/s/{det_bsid}"
             fallback_mode = det_mode or "osu"
 
-        mode_hint = mode_override or fallback_mode
         try:
-            resolved = await self.bot.osu_service.resolve_beatmap(
+            reply = await osu_actions.map_card(
+                self.bot,
                 query=resolved_query,
                 preferred_id=preferred_id,
-                mode_hint=mode_hint,
-            )
-            if not resolved or not resolved.get("beatmap"):
-                return await interaction.followup.send(t("osu.map_not_found", server_lang), ephemeral=True)
-
-            bm = resolved["beatmap"]
-            eff_mode = mode_override or resolved.get("mode") or bm.get("mode") or "osu"
-            bm_id = int(bm.get("id") or 0)
-            pp_table = (
-                await self.bot.osu_service.simulate_map_pp_table(bm_id, mode=eff_mode, mods=mods_list) if bm_id else {}
-            )
-
-            if bm_id and interaction.channel_id and hasattr(self.bot.osu_service, "remember_channel_map"):
-                self.bot.osu_service.remember_channel_map(interaction.channel_id, bm_id, eff_mode)
-
-            embed = OsuPresenter.build_map_card(
-                bm,
-                pp_table=pp_table,
-                mode=eff_mode,
+                mode_override=mode_override,
+                fallback_mode=fallback_mode,
                 mods=mods_list,
                 lang=server_lang,
+                channel_id=interaction.channel_id,
             )
-            await interaction.followup.send(embed=embed)
+            await self._send_card(interaction, reply)
         except Exception as e:
             logger.error(f"Error en /map: {e}", exc_info=True)
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} error consultando el beatmap.", ephemeral=True)
@@ -1101,46 +1085,21 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                 resolved_query = f"https://osu.ppy.sh/s/{det_bsid}"
 
         mode_override = None if mode == "auto" else mode
-        mode_hint = mode_override or det_mode or "osu"
-
         try:
-            resolved = await self.bot.osu_service.resolve_beatmap(
+            reply = await osu_actions.compare_card(
+                self.bot,
+                username=uname,
                 query=resolved_query,
                 preferred_id=det_bid,
-                mode_hint=mode_hint,
-            )
-            if not resolved or not resolved.get("beatmap"):
-                return await interaction.followup.send(t("osu.map_not_found", server_lang), ephemeral=True)
-
-            bm = resolved["beatmap"]
-            bm_id = int(bm.get("id") or 0)
-            eff_mode = mode_override or det_mode or bm.get("mode") or mode_hint
-
-            user = await self.bot.osu_service.get_user(uname, eff_mode, server=server)
-            all_scores = await self.bot.osu_service.get_user_beatmap_scores(
-                bm_id, user["id"], mode=eff_mode, server=server, beatmap_data=bm
-            )
-            total_unfiltered = len(all_scores)
-            filtered_scores = [s for s in all_scores if OsuPresenter.matches_mods(s, mods)] if mods else all_scores
-            target_scores = filtered_scores[:6]
-            if target_scores:
-                await self.bot.osu_service.enrich_scores_with_attributes(target_scores, mode=eff_mode)
-                if hasattr(self.bot.osu_service, "enrich_scores_with_pp"):
-                    await self.bot.osu_service.enrich_scores_with_pp(target_scores, mode=eff_mode, max_maps=1)
-
-            if bm_id and interaction.channel_id and hasattr(self.bot.osu_service, "remember_channel_map"):
-                self.bot.osu_service.remember_channel_map(interaction.channel_id, bm_id, eff_mode)
-
-            embed = OsuPresenter.build_map_compare_card(
-                user,
-                bm,
-                target_scores,
-                mode=eff_mode,
-                mods_filter=mods,
-                total_unfiltered=total_unfiltered,
+                mode_override=mode_override,
+                detected_mode=det_mode,
+                mode_hint=mode_override or det_mode or "osu",
+                mods=mods,
+                server=server,
                 lang=server_lang,
+                channel_id=interaction.channel_id,
             )
-            await interaction.followup.send(embed=embed)
+            await self._send_card(interaction, reply)
         except OsuUserNotFoundError as e:
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} {e}", ephemeral=True)
         except Exception as e:
