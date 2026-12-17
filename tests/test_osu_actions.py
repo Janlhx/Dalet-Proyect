@@ -131,9 +131,52 @@ def test_profile_finish_syncs_snapshot_once_per_cooldown(presenter, monkeypatch)
         (OsuHandler._run_recent, SlashCommands.slash_recent, "recent_card"),
         (OsuHandler._run_top, SlashCommands.slash_top, "top_card"),
         (OsuHandler._run_profile, SlashCommands.slash_op, "profile_card"),
+        (OsuHandler.osu_firsts.callback, SlashCommands.slash_firsts, "firsts_card"),
+        (OsuHandler.osu_server_rank.callback, SlashCommands.slash_rank, "rank_card"),
+        (OsuHandler.osu_progress.callback, SlashCommands.slash_progress, "progress_card"),
+        (OsuHandler.osu_map.callback, SlashCommands.slash_map, "map_card"),
+        (OsuHandler.osu_map_compare.callback, SlashCommands.slash_map_compare, "compare_card"),
+        (OsuHandler.osu_skills.callback, SlashCommands.slash_skills, "skills_card"),
+        (OsuHandler.osu_usercompare.callback, SlashCommands.slash_usercompare, "usercompare_card"),
     ],
 )
 def test_slash_and_prefix_share_the_same_action(prefix_fn, slash_cmd, action):
     """Paridad (AGENTS.md): / y d. llaman a la misma acción, no a dos copias."""
     assert f"osu_actions.{action}" in inspect.getsource(prefix_fn)
     assert f"osu_actions.{action}" in inspect.getsource(slash_cmd.callback)
+
+
+def test_rank_only_lists_members_of_this_server():
+    rows = [
+        {"UserID": "1", "OsuUsername": "aqui", "PP": 5000, "Accuracy": 98.0},
+        {"UserID": "99", "OsuUsername": "fuera", "PP": 9000, "Accuracy": 99.0},
+    ]
+    bot = SimpleNamespace(osu_repo=SimpleNamespace(get_ranking=AsyncMock(return_value=rows)))
+    guild = SimpleNamespace(members=[SimpleNamespace(id=1, bot=False), SimpleNamespace(id=2, bot=True)])
+    reply = asyncio.run(osu_actions.rank_card(bot, guild=guild, mode="osu", lang="es"))
+    assert "aqui" in reply.embed.description and "fuera" not in reply.embed.description
+
+
+def test_progress_with_one_snapshot_asks_for_more():
+    analytics = SimpleNamespace(get_osu_progress=AsyncMock(return_value=[{"pp": 1}]))
+    bot = SimpleNamespace(
+        analytics_repo=analytics, osu_repo=SimpleNamespace(get_linked_username=AsyncMock(return_value=None))
+    )
+    member = SimpleNamespace(id=1, display_name="kuro")
+    reply = asyncio.run(osu_actions.progress_card(bot, member=member, mode="ctb", lang="es"))
+    assert reply.embed is None and "`1/2`" in reply.text
+    analytics.get_osu_progress.assert_awaited_with(1, mode="fruits", limit=30)
+
+
+@pytest.mark.parametrize(
+    "text, ok",
+    [
+        ("tu aim es bueno pero tu lectura no.", True),
+        ("muy corto.", False),
+        ("tu aim es bueno pero sin final", False),
+        ("tu aim es bueno pero le falta mucho de.", False),
+        (None, False),
+    ],
+)
+def test_skill_verdict_must_be_a_full_sentence(text, ok):
+    assert osu_actions.is_valid_verdict(text) is ok

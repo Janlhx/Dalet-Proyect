@@ -1,4 +1,3 @@
-import asyncio
 import logging
 import typing
 
@@ -7,7 +6,6 @@ from discord.ext import commands
 
 from handlers.dalet_osu_presenter import OsuPresenter
 from handlers.modules import osu_actions
-from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
 from handlers.modules.osu_achievements_view import (
     achievement_args,
     achievements_response,
@@ -671,77 +669,10 @@ class OsuHandler(commands.Cog, name="osu!"):
 
         try:
             async with ctx.typing():
-                u1_data, u2_data = await asyncio.gather(
-                    self.osu.get_user(u1_name, mode, server=server),
-                    self.osu.get_user(u2_name, mode, server=server),
+                reply = await osu_actions.usercompare_card(
+                    self.bot, player1=u1_name, player2=u2_name, mode=mode, server=server, lang=server_lang
                 )
-
-                b1, b2 = await asyncio.gather(
-                    self.osu.get_user_best_scores(u1_data["id"], mode=mode, limit=100, server=server),
-                    self.osu.get_user_best_scores(u2_data["id"], mode=mode, limit=100, server=server),
-                    return_exceptions=True,
-                )
-                b1_list = b1 if isinstance(b1, list) else []
-                b2_list = b2 if isinstance(b2, list) else []
-
-                await asyncio.gather(
-                    self.osu.enrich_scores_with_attributes(b1_list[:12], mode=mode),
-                    self.osu.enrich_scores_with_attributes(b2_list[:12], mode=mode),
-                    return_exceptions=True,
-                )
-
-                skills1 = OsuAnalyzer.calculate_skills(b1_list, mode=mode, lang=server_lang)
-                skills2 = OsuAnalyzer.calculate_skills(b2_list, mode=mode, lang=server_lang)
-                common_maps = OsuAnalyzer.find_common_top_maps(b1_list, b2_list, limit=3)
-
-                verdict_text = None
-                try:
-                    pp1 = float((u1_data.get("statistics") or {}).get("pp") or 0.0)
-                    pp2 = float((u2_data.get("statistics") or {}).get("pp") or 0.0)
-                    dom1 = skills1.get("dominant_skill", "Aim")
-                    dom2 = skills2.get("dominant_skill", "Aim")
-                    cw1 = common_maps.get("wins1", 0)
-                    cw2 = common_maps.get("wins2", 0)
-                    tot_c = common_maps.get("total_common", 0)
-                    is_es = server_lang.startswith("es")
-                    if is_es:
-                        cmp_prompt = (
-                            f"ROL: Eres Dalet, analista mordaz de osu! ({mode}).\n"
-                            f"TAREA: Escribe un veredicto de duelo (MÁX 2 ORACIONES CORTAS, 25-35 palabras) entre {u1_data.get('username', u1_name)} ({pp1:.0f}pp, fuerte en {dom1}) "
-                            f"y {u2_data.get('username', u2_name)} ({pp2:.0f}pp, fuerte en {dom2}). "
-                            f"Mapas en común en su Top: {tot_c} ({cw1} a {cw2}). Di quién domina y por qué con sarcasmo ingenioso sin ser cruel."
-                        )
-                        sys_ov = "Eres Dalet. Da un veredicto técnico y sarcástico de 1-2 oraciones sobre este duelo de osu!."
-                    else:
-                        cmp_prompt = (
-                            f"ROLE: You are Dalet, sharp osu! analyst ({mode}).\n"
-                            f"TASK: Write a 1-2 sentence duel verdict (25-35 words) comparing {u1_data.get('username', u1_name)} ({pp1:.0f}pp, best at {dom1}) "
-                            f"vs {u2_data.get('username', u2_name)} ({pp2:.0f}pp, best at {dom2}). "
-                            f"Shared Top Maps: {tot_c} ({cw1}-{cw2}). Declare who takes the crown with witty dry humor."
-                        )
-                        sys_ov = "You are Dalet. Give a sharp 1-2 sentence technical verdict on this osu! duel."
-                    verdict_text = await self.bot.nlp_service.generate_reply(
-                        cmp_prompt,
-                        "Compare Verdict",
-                        u1_name,
-                        max_tokens_override=280,
-                        system_prompt_override=sys_ov,
-                        language=server_lang,
-                    )
-                except Exception:
-                    verdict_text = None
-
-                embed = OsuPresenter.build_compare_card(
-                    u1_data,
-                    u2_data,
-                    skills1=skills1,
-                    skills2=skills2,
-                    mode=mode,
-                    lang=server_lang,
-                    common_maps_data=common_maps,
-                    verdict_text=verdict_text,
-                )
-            await ctx.send(embed=embed)
+            await self._send_card(ctx, reply)
         except Exception as e:
             logger.error(f"Error en compare: {e}")
             await ctx.send(f"{DaletAtoms.GLYPH_POINTER} error comparando perfiles.")

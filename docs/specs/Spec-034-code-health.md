@@ -85,7 +85,11 @@ Nota: el comentario de "dashboard de 2.5k líneas inline" ya no es cierto desde 
   - "no tiene top plays" estaba escrito a mano en español (distinto en / y d.); ahora es `osu.top_none_user` en ES y EN.
   - el gráfico de pp de `d.top` usaba el nombre tal como lo escribiste; ahora usa el nombre real del jugador, como `/top`.
   - `build_top_card` se llamaba con dos firmas distintas; ahora con una sola.
-  Siguen pendientes de pasar a acciones: `firsts`, `map`, `compare`, `skills`, `rank`, `usercompare`, `progress`, `recommend`.
+  Después se sumaron `firsts_card`, `rank_card`, `progress_card`, `map_card`, `compare_card`, `skills_card` y
+  `usercompare_card`. Cambios de paso: `/skills` ahora también guarda el snapshot diario (como `d.skills`),
+  el aviso "sin mejores jugadas" sale en ES y EN (`osu.skills_none`) y el título de `d.rank` usa `rank.title` como `/rank`.
+  `recommend` se queda como está: su parte común es una sola llamada a `recommend_beatmaps_smart`, lo distinto es leer argumentos.
+  Resultado: `dalet_osucommands.py` 1346 → 1079 líneas, `dalet_slash_commands.py` 1706 → 1417 (la lógica vive una vez en `osu_actions.py`, 617); 654 tests.
 
 ## Presupuesto
 Fases 0 y 1 son las de más valor por costo. 2 y 3 son medianas. La 4 es la más grande (la 4b sobre todo);
