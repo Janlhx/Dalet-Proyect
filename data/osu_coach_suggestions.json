@@ -1,0 +1,28 @@
+{
+  "_doc": "Spec-032 sección 9.4: tabla CERRADA de sugerencias del coach. La IA solo puede usar las que el código habilita (disparador medible en services/osu_coach/facts.py). Revisada por jan antes de cambiar textos.",
+  "S1": {
+    "trigger": "Sesgo temprano/tarde significativo, en la misma dirección, en 5 o más mapas distintos de tu historial",
+    "es": "Ese sesgo se repite en varios mapas: vale la pena revisar tu offset universal.",
+    "en": "That bias repeats across several maps: it's worth checking your universal offset."
+  },
+  "S2": {
+    "trigger": "aim_over >= 60% de los misses de puntería y al menos 4 casos",
+    "es": "En los misses de puntería te pasas del círculo: practica frenar el cursor al llegar.",
+    "en": "Your aim misses overshoot the circle: practice stopping the cursor when you arrive."
+  },
+  "S3": {
+    "trigger": "Error en streams significativamente mayor que en el resto y alternado en streams < 50%",
+    "es": "En streams fallas más que en el resto y casi no alternas: prueba alternar en streams cortos.",
+    "en": "You miss more in streams than elsewhere and barely alternate: try alternating on short streams."
+  },
+  "S4": {
+    "trigger": "2 o más misses por notelock",
+    "es": "Hubo misses por notelock: en patrones rápidos no toques el siguiente antes de que termine el anterior.",
+    "en": "Some misses were notelock: in fast patterns, don't tap the next note before the previous one is done."
+  },
+  "S5": {
+    "trigger": "UR del último tercio peor que el del primero, sin que el mapa sea más difícil al final",
+    "es": "El último tercio es tu parte más inestable y el mapa no se pone más difícil ahí: vale la pena ver si se repite en otros replays.",
+    "en": "The last third is your shakiest part, and the map doesn't get harder there: worth checking if it repeats in other replays."
+  }
+}

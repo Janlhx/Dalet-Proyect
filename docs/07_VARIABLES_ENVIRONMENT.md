@@ -113,6 +113,8 @@ DASHBOARD_SECRET=your_random_secret
 | `SUPPORT_INVITE_URL` | No | Spec-031: support server invite shown in /supporter | value in `ui/atoms.py` |
 | `AI_DAILY_OSU_LINES_PER_USER` | No | Spec-029: AI lines on /recent and /top cards per user per day (`0` = unlimited); after the cap she uses a free hand-written line | `15` |
 | `AI_DAILY_OSU_LINES_PER_SERVER` | No | Spec-029: AI lines on osu! cards per server per day (`0` = unlimited) | `120` |
+| `COACH_DAILY_PER_USER` | No | Spec-032: replays analyzed by `/coach` per user per day (`0` = unlimited; the bot owner and `DALET_ENV=dev` have no cap) | `5` |
+| `COACH_DAILY_PER_SERVER` | No | Spec-032: replays analyzed by `/coach` per server per day (`0` = unlimited) | `50` |
 | `OSU_VOICE_ENABLED` | No | Spec-029: `0` turns off her line on osu! cards (no AI, no free lines) | `1` |
 | `INSIDE_JOKES_ENABLED` | No | Spec-030: `0` turns off inside jokes (no detection, no callbacks) | `1` |
 | `MOMENT_MIN_PEOPLE` | No | Spec-030: distinct people who must laugh in a normal server (small servers need 2; never 1) | `3` |

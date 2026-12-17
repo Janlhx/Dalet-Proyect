@@ -67,9 +67,13 @@ def load_catalog(path: str | None = None) -> dict:
 
 
 def active_achievements(catalog: dict | None = None) -> list[dict]:
-    """Los que se pueden desbloquear hoy. Los del coach (source 'replay') esperan a que exista /coach."""
+    """Los que se pueden desbloquear hoy: los de la API y los del coach (`/coach`, source 'replay')."""
     catalog = catalog or load_catalog()
-    return [a for a in catalog["achievements"] if a.get("source") == "api"]
+    return [a for a in catalog["achievements"] if a.get("source") in ("api", "replay")]
+
+
+def coach_achievements(catalog: dict | None = None) -> list[dict]:
+    return [a for a in (catalog or load_catalog())["achievements"] if a.get("source") == "replay"]
 
 
 def by_code(catalog: dict | None = None) -> dict:
@@ -340,6 +344,60 @@ def fc_candidates_needing_sr(scores: list, catalog: dict | None = None, limit: i
     return out[:limit]
 
 
+# -- coach (sección 13.2): solo replays verificados ------------------------------------------
+def evaluate_coach(ev: dict, history: list[dict], evidence_data: dict, catalog: dict | None = None,
+                   when: str | None = None) -> list[dict]:
+    """Logros del coach. El que llama ya comprobó: nivel completo, replay propio y puntaje que existe en osu!.
+
+    `history`: análisis previos del usuario (sin este), con `stars`, `ur_real` y `stats` (hits, misses...).
+    """
+    m = ev.get("metrics") or {}
+    st = m.get("timing") or {}
+    ur, n = st.get("ur"), int(st.get("n") or 0)
+    stars = ev.get("stars")
+    out = []
+    for a in coach_achievements(catalog):
+        r, t = a["rule"], a["rule"]["type"]
+        if t == "coach_first":
+            out.append(_hit(a["code"], None, evidence_data, when))
+        elif t == "coach_ur_below" and ur is not None and stars is not None:
+            if ur < float(r["max_ur"]) and stars >= float(r["min_stars"]) and n >= int(r["min_hits"]):
+                out.append(_hit(a["code"], round(ur, 1), {**evidence_data, "ur": round(ur, 1), "stars": stars}, when))
+        elif t == "coach_ur_record" and ur is not None and stars is not None and n >= int(r["min_hits"]):
+            band = float(r["band_stars"])
+            prev = [
+                float(h["ur_real"]) for h in history or []
+                if h.get("ur_real") is not None and h.get("stars") is not None and abs(float(h["stars"]) - stars) <= band
+                and int((h.get("stats") or {}).get("hits") or 0) >= int(r["min_hits"])
+            ]
+            if len(prev) >= int(r["min_previous"]) and ur < min(prev):
+                out.append(_hit(a["code"], round(ur, 1), {**evidence_data, "ur": round(ur, 1), "previous": len(prev)}, when))
+        elif t == "coach_no_bias" and n >= int(r["min_hits"]) and st.get("ci95"):
+            lo, hi = st["ci95"]
+            lim = float(r["max_abs_ci_ms"])
+            if -lim <= lo and hi <= lim:
+                worst = max(abs(lo), abs(hi))
+                out.append(_hit(a["code"], round(worst, 1), {**evidence_data, "ci95": [round(lo, 1), round(hi, 1)]}, when))
+        elif t == "coach_alternation":
+            alt = m.get("stream_alternation") or {}
+            if alt.get("ratio") is not None and int(alt.get("notes") or 0) >= int(r["min_stream_notes"]) \
+                    and alt["ratio"] >= float(r["min_ratio"]):
+                out.append(_hit(a["code"], round(100 * alt["ratio"], 1), {**evidence_data, "stream_notes": alt["notes"]}, when))
+        elif t == "coach_aim_over_halved":
+            window = int(r["window"])
+            misses = m.get("misses") or []
+            prev = [h for h in history or [] if int((h.get("stats") or {}).get("misses_classified") or 0) > 0][:window]
+            if len(prev) >= window and misses:
+                shares = sorted(
+                    int(h["stats"].get("aim_over") or 0) / int(h["stats"]["misses_classified"]) for h in prev
+                )
+                median = shares[len(shares) // 2]
+                share = sum(1 for x in misses if x["type"] == "aim_over") / len(misses)
+                if median > 0 and share <= median / 2:
+                    out.append(_hit(a["code"], round(100 * share, 1), {**evidence_data, "median_prev": round(100 * median, 1)}, when))
+    return out
+
+
 # -- presentación (textos) --------------------------------------------------------
 def name(code: str, lang: str) -> str:
     from ui.locales import t
@@ -375,6 +433,14 @@ def format_value(code: str, value, catalog: dict | None = None) -> str:
             return f"{float(value):.1f}%" if t == "fail_completion" else f"{int(value)}"
         if t in ("usage_days", "usage_streak", "usage_distinct"):
             return f"{int(value)}"
+        if t in ("coach_ur_below", "coach_ur_record"):
+            return f"UR {float(value):.0f}"
+        if t == "coach_no_bias":
+            return f"±{float(value):.1f} ms"
+        if t == "coach_alternation":
+            return f"{float(value):.0f}%"
+        if t == "coach_first":
+            return ""
         return f"{value}"
     except (TypeError, ValueError):
         return ""
@@ -497,6 +563,14 @@ class OsuAchievementService:
             return []
         hits = evaluate_stats((user_data or {}).get("statistics") or {}, self.catalog)
         return await self._unlock_all(user_id, server_id, mode, hits, "api", remember=True)
+
+    async def observe_coach(self, user_id, server_id, ev: dict, history: list[dict], evidence_data: dict,
+                            when: str | None = None) -> list[str]:
+        """/coach: el servicio del coach ya verificó nivel completo, replay propio y puntaje en osu!."""
+        if not await self._allowed(user_id, server_id):
+            return []
+        hits = evaluate_coach(ev, history, evidence_data, self.catalog, when)
+        return await self._unlock_all(user_id, server_id, "osu", hits, "replay", remember=True)
 
     async def needs_backfill(self, user_id: int, mode: str) -> bool:
         return not await self.repo.get_state(user_id, mode, "retro_done")

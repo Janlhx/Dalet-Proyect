@@ -1,6 +1,6 @@
 # Spec-032 · Coach de replays de osu! y logros: el código mide, Dalet explica
 
-**Estado:** Aprobado para empezar (2026-12-16): fase 2b (logros con datos de la API) y fase 0 (laboratorio de replays) en implementación; el coach (`/coach`) espera el resultado de la fase 0 · **Dueño:** Claude · **Rama:** `spec-032-osu-achievements` · **Depende de:** Spec-016 (cliente osu! compartido), Spec-017/028 (presupuesto IA), Spec-029 (voz de Dalet en osu! y tabla de hitos)
+**Estado:** Fase 1 (coach `/coach` y `d.coach`) implementada en la rama `spec-032-coach` (2026-12-16), pendiente de probar en el bot de dev · **Dueño:** Claude · **Rama:** `spec-032-osu-achievements` · **Depende de:** Spec-016 (cliente osu! compartido), Spec-017/028 (presupuesto IA), Spec-029 (voz de Dalet en osu! y tabla de hitos)
 
 ## 1. Problema
 
@@ -235,7 +235,7 @@ Escrita a mano, revisada por jan, en `data/osu_coach_suggestions.json` (ES + EN)
 | S2 | `aim_over` ≥ 60% de los misses de puntería, ≥ 4 casos | Tus saltos se pasan: practica frenar el cursor al llegar |
 | S3 | Error en streams significativamente mayor que en el resto + alternado < 50% | Practicar alternar en streams cortos |
 | S4 | ≥ 2 misses por notelock | Explicar notelock: no toques el siguiente antes de tiempo en patrones rápidos |
-| S5 | Error del último tercio mayor que el primero, sin que el mapa sea más difícil al final | Resistencia: el final te cuesta más que el inicio en este mapa |
+| S5 | Error del último tercio mayor que el primero, sin que el mapa sea más difícil al final | El último tercio es tu parte más inestable y el mapa no es más difícil ahí; ver si se repite en otros replays (sin nombrar causa) |
 
 ### 9.5 Validador después de la IA (código)
 1. Extrae todos los números de la respuesta y verifica que cada uno exista en los hechos (con tolerancia de formato: `142`, `-7.1 ms`, `7 ms` → `-7.1` redondeado).
@@ -277,7 +277,7 @@ Escrita a mano, revisada por jan, en `data/osu_coach_suggestions.json` (ES + EN)
 
 ### 11.2 Límites
 - Cooldown de 60 s por usuario.
-- `COACH_DAILY_PER_USER=3`, `COACH_DAILY_PER_SERVER=30` (persistidos en `AiUsageDaily` como los otros límites, con kinds nuevos).
+- `COACH_DAILY_PER_USER=5`, `COACH_DAILY_PER_SERVER=50` (persistidos en `AiUsageDaily` como los otros límites, con kinds nuevos). Sin tope diario para el dueño del bot (`OWNER_ID` / dueño de la aplicación) ni con `DALET_ENV=dev`; el cooldown sí aplica.
 - Caché por hash del replay (24 h): pedir el mismo replay otra vez no cuesta nada.
 - **Un análisis a la vez en todo el bot** (`asyncio.Semaphore(1)`), cola máxima de 3; si está lleno: "estoy ocupada con otro replay, intenta en un minuto".
 - Llamadas a osu! (lookup por checksum + descarga del `.osu`) por el cliente compartido de Spec-016, con caché.

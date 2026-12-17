@@ -21,7 +21,7 @@ _THINK_RE = re.compile(r"<think>.*?(</think>|$)", re.DOTALL | re.IGNORECASE)
 class JudgeMixin:
     async def _cheap_completion(
         self, messages: list[dict], max_tokens: int, timeout: float, temperature: float,
-        order: tuple[str, ...] = ("groq", "deepseek"), model_env: dict | None = None,
+        order: tuple[str, ...] = ("groq", "deepseek"), model_env: dict | None = None, no_thinking: bool = False,
     ) -> str | None:
         """Una llamada corta al proveedor barato que esté sano. Registra tokens en el presupuesto."""
         model_env = model_env or {"groq": "GROQ_JUDGE_MODEL", "deepseek": "DEEPSEEK_MODEL"}
@@ -40,6 +40,9 @@ class JudgeMixin:
                 "temperature": temperature,
                 "max_tokens": max_tokens,
             }
+            if no_thinking and provider == "deepseek":
+                # Spec-032: el modelo de DeepSeek puede gastar todo max_tokens razonando y devolver texto vacío
+                payload["thinking"] = {"type": "disabled"}
             try:
                 response = await self._http_client.post(
                     url, headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
@@ -74,6 +77,7 @@ class JudgeMixin:
 
     async def _quick_line(
         self, prompt: str, system: str, max_tokens: int = 50, timeout: float = 4.0, temperature: float = 0.9,
+        no_thinking: bool = False,
     ) -> str | None:
         """Spec-029: una frase corta en su voz (tarjetas de osu!, resúmenes de momentos).
 
@@ -84,5 +88,5 @@ class JudgeMixin:
         messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
         return await self._cheap_completion(
             messages, max_tokens=max_tokens, timeout=timeout, temperature=temperature,
-            order=("deepseek", "groq"),
+            order=("deepseek", "groq"), no_thinking=no_thinking,
         )

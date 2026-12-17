@@ -22,13 +22,14 @@ import time
 
 from tools.replay_lab import beatmap as bmod
 from tools.replay_lab import judge as jmod
+from tools.replay_lab import judge_stable as jsmod
 from tools.replay_lab import osr as osrmod
 
 CSV_FIELDS = [
     "file", "client", "passed", "mods", "rate", "size_kb", "frames", "objects", "parse_ms", "judge_ms",
     "ref_300", "ref_100", "ref_50", "ref_miss", "sim_300", "sim_100", "sim_50", "sim_miss",
-    "match", "miss_match", "ur_real", "mean_error_ms", "ci95_low", "ci95_high", "hits", "notelocks",
-    "ext_judge", "note",
+    "match", "miss_match", "abs_diff", "ref_combo", "sim_combo", "combo_match", "engine", "ur_real", "mean_error_ms", "ci95_low", "ci95_high", "hits", "notelocks",
+    "ext_judge", "ext_match", "ext_abs_diff", "ext_combo", "ext_ms", "note",
 ]
 
 
@@ -87,22 +88,49 @@ class MapSource:
             await self._svc._http.aclose()
 
 
-def run_external(osr_path: str, osu_path: str) -> str:
-    """Opcional: si REPLAY_JUDGE_BIN apunta a osu-replay-judge, lo corre y guarda su salida resumida."""
+def _find_counts(data) -> tuple[dict | None, int | None]:
+    """Busca great/ok/meh/miss y el combo máximo en el JSON de osu-replay-judge (sea cual sea el anidado)."""
+    if not isinstance(data, dict):
+        return None, None
+    combo = None
+    for key in ("max_combo", "maxCombo", "combo_max"):
+        if isinstance(data.get(key), (int, float)):
+            combo = int(data[key])
+    if all(k in data for k in ("great", "ok", "meh", "miss")):
+        return {"300": int(data["great"]), "100": int(data["ok"]), "50": int(data["meh"]), "miss": int(data["miss"])}, combo
+    if all(k in data for k in ("count_300", "count_100", "count_50", "count_miss")):
+        return {"300": int(data["count_300"]), "100": int(data["count_100"]),
+                "50": int(data["count_50"]), "miss": int(data["count_miss"])}, combo
+    for v in data.values():
+        counts, c2 = _find_counts(v)
+        if counts is not None:
+            return counts, combo if combo is not None else c2
+    return None, combo
+
+
+def run_external(osr_path: str, osu_path: str, classic: bool) -> dict:
+    """Opcional: si REPLAY_JUDGE_BIN apunta a osu-replay-judge, lo corre (modo classic para stable/CL)
+    y devuelve sus conteos. Uso del binario: `osu_replay_judge <mapa.osu> <replay.osr> --mode classic --json`."""
     binary = os.getenv("REPLAY_JUDGE_BIN")
     if not binary:
-        return ""
+        return {}
+    t0 = time.perf_counter()
     try:
-        proc = subprocess.run([binary, osr_path, osu_path], capture_output=True, text=True, timeout=30)
-        out = (proc.stdout or proc.stderr or "").strip()
+        cmd = [binary, osu_path, osr_path, "--mode", "classic" if classic else "lazer", "--json"]
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        ms = round((time.perf_counter() - t0) * 1000, 1)
+        out = (proc.stdout or "").strip()
         try:
             data = json.loads(out)
-            keys = ("great", "ok", "meh", "miss")
-            return "/".join(str(data.get(k, "?")) for k in keys)
         except ValueError:
-            return out.splitlines()[-1][:80] if out else f"exit {proc.returncode}"
+            err = (proc.stderr or out or f"exit {proc.returncode}").strip().splitlines()
+            return {"text": (err[-1] if err else "")[:80], "ms": ms}
+        counts, combo = _find_counts(data)
+        if counts is None:
+            return {"text": "json sin conteos", "ms": ms}
+        return {"counts": counts, "combo": combo, "ms": ms, "text": "/".join(str(counts[k]) for k in ("300", "100", "50", "miss"))}
     except Exception as e:
-        return f"error: {type(e).__name__}"
+        return {"text": f"error: {type(e).__name__}"}
 
 
 async def analyze(path: str, maps: MapSource) -> dict:
@@ -142,22 +170,37 @@ async def analyze(path: str, maps: MapSource) -> dict:
     t1 = time.perf_counter()
     bm = bmod.parse(text)
     timed_heads = info.is_lazer and "CL" not in mods
-    res = jmod.judge(bm, info.frames, mods, rate, timed_heads=timed_heads)
+    if timed_heads:
+        res = jmod.judge(bm, info.frames, mods, rate, timed_heads=True)
+        row["engine"] = "mínimo (lazer)"
+    else:  # stable o lazer con Classic: sliders con ticks, repeticiones y cola
+        res = jsmod.judge(bm, info.frames, mods, rate)
+        row["engine"] = "stable (python)"
     row["judge_ms"] = round((time.perf_counter() - t1) * 1000, 1)
     row["objects"] = res.objects
     for k in ("300", "100", "50", "miss"):
         row[f"sim_{k}"] = res.counts[k]
     row["match"] = "yes" if all(res.counts[k] == ref[k] for k in ref) else "no"
     row["miss_match"] = "yes" if res.counts["miss"] == ref["miss"] else "no"
+    row["abs_diff"] = sum(abs(res.counts[k] - ref[k]) for k in ref)
+    row["ref_combo"] = info.max_combo
+    if res.max_combo is not None:
+        row["sim_combo"] = res.max_combo
+        row["combo_match"] = "yes" if res.max_combo == info.max_combo else "no"
     row["ur_real"] = round(res.ur, 1) if res.ur is not None else ""
     row["mean_error_ms"] = round(res.mean_error, 2) if res.mean_error is not None else ""
     if res.ci95:
         row["ci95_low"], row["ci95_high"] = round(res.ci95[0], 2), round(res.ci95[1], 2)
     row["hits"] = len(res.errors_real)
     row["notelocks"] = res.notelocks
-    row["ext_judge"] = run_external(path, os.path.join(maps.cache_dir, f"{info.beatmap_md5}.osu"))
-    if not timed_heads:
-        row["note"] += "sliders aproximados (stable/CL: sin ticks ni cola)"
+    ext = run_external(path, os.path.join(maps.cache_dir, f"{info.beatmap_md5}.osu"), classic=not timed_heads)
+    row["ext_judge"] = ext.get("text", "")
+    row["ext_ms"] = ext.get("ms", "")
+    if ext.get("counts"):
+        row["ext_match"] = "yes" if all(ext["counts"][k] == ref[k] for k in ref) else "no"
+        row["ext_abs_diff"] = sum(abs(ext["counts"][k] - ref[k]) for k in ref)
+        if ext.get("combo") is not None:
+            row["ext_combo"] = ext["combo"]
     return row
 
 
@@ -172,18 +215,35 @@ def write_reports(rows: list[dict], out_dir: str) -> str:
     lines = ["# Laboratorio de replays (Spec-032, fase 0)", ""]
     lines.append(f"Replays leídos: **{len(rows)}** · juzgados: **{len(judged)}**")
     lines.append("")
-    lines.append("| Cliente | Juzgados | Coinciden exacto (300/100/50/miss) | Coinciden en misses | p95 parse+juez (ms) |")
-    lines.append("| :--- | ---: | ---: | ---: | ---: |")
+    lines.append("| Motor | Cliente | Juzgados | Exacto (300/100/50/miss) | Misses iguales | Combo igual | Diferencia media | p95 ms |")
+    lines.append("| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |")
     for client in ("stable", "lazer"):
         sub = [r for r in judged if r["client"] == client]
         if not sub:
-            lines.append(f"| {client} | 0 | — | — | — |")
+            lines.append(f"| Python | {client} | 0 | — | — | — | — | — |")
             continue
         exact = sum(r["match"] == "yes" for r in sub)
         miss = sum(r["miss_match"] == "yes" for r in sub)
+        combos = [r for r in sub if r["combo_match"] in ("yes", "no")]
+        combo = f"{sum(r['combo_match'] == 'yes' for r in combos)} / {len(combos)}" if combos else "—"
+        diff = statistics.fmean(float(r["abs_diff"]) for r in sub)
         p95 = _p95([float(r["parse_ms"] or 0) + float(r["judge_ms"] or 0) for r in sub])
+        engine = sub[0]["engine"]
         lines.append(
-            f"| {client} | {len(sub)} | {exact} ({exact / len(sub):.0%}) | {miss} ({miss / len(sub):.0%}) | {p95:.0f} |"
+            f"| Python: {engine} | {client} | {len(sub)} | {exact} ({exact / len(sub):.0%}) | {miss} ({miss / len(sub):.0%}) "
+            f"| {combo} | {diff:.1f} | {p95:.0f} |"
+        )
+    for client in ("stable", "lazer"):
+        sub = [r for r in judged if r["client"] == client and r["ext_match"] in ("yes", "no")]
+        if not sub:
+            continue
+        exact = sum(r["ext_match"] == "yes" for r in sub)
+        combos = [r for r in sub if r["ext_combo"] != ""]
+        combo = f"{sum(int(r['ext_combo']) == int(r['ref_combo']) for r in combos)} / {len(combos)}" if combos else "—"
+        diff = statistics.fmean(float(r["ext_abs_diff"]) for r in sub)
+        p95 = _p95([float(r["ext_ms"] or 0) for r in sub])
+        lines.append(
+            f"| osu-replay-judge | {client} | {len(sub)} | {exact} ({exact / len(sub):.0%}) | — | {combo} | {diff:.1f} | {p95:.0f} |"
         )
     passed = [r for r in judged if r["client"] == "lazer" and r["passed"] == "yes"]
     if passed:
@@ -199,8 +259,8 @@ def write_reports(rows: list[dict], out_dir: str) -> str:
     if sizes:
         lines.append(f"Tamaño de archivo: mediana {statistics.median(sizes):.0f} KB, máximo {max(sizes):.0f} KB.")
     lines.append("")
-    lines.append("| Archivo | Cliente | Mods | Frames | Objetos | Parse ms | Juez ms | Replay 300/100/50/X | Simulado | Exacto | Misses | UR real | Error medio (IC95) | Nota |")
-    lines.append("| :--- | :--- | :--- | ---: | ---: | ---: | ---: | :--- | :--- | :---: | :---: | ---: | :--- | :--- |")
+    lines.append("| Archivo | Cliente | Mods | Frames | Objetos | Parse ms | Juez ms | Replay 300/100/50/X | Simulado | Exacto | Combo replay/sim | osu-replay-judge | UR real | Error medio (IC95) | Nota |")
+    lines.append("| :--- | :--- | :--- | ---: | ---: | ---: | ---: | :--- | :--- | :---: | :--- | :--- | ---: | :--- | :--- |")
     for r in rows:
         ref = "/".join(str(r[f"ref_{k}"]) for k in ("300", "100", "50", "miss")) if r["ref_300"] != "" else ""
         sim = "/".join(str(r[f"sim_{k}"]) for k in ("300", "100", "50", "miss")) if r["sim_300"] != "" else ""
@@ -210,7 +270,7 @@ def write_reports(rows: list[dict], out_dir: str) -> str:
         name = r["file"] if len(r["file"]) <= 60 else r["file"][:57] + "..."
         lines.append(
             f"| {name} | {r['client']} | {r['mods']} | {r['frames']} | {r['objects']} | {r['parse_ms']} | {r['judge_ms']} "
-            f"| {ref} | {sim} | {r['match']} | {r['miss_match']} | {r['ur_real']} | {err} | {r['note']} |"
+            f"| {ref} | {sim} | {r['match']} | {r['ref_combo']}/{r['sim_combo']} | {r['ext_judge']} | {r['ur_real']} | {err} | {r['note']} |"
         )
     md_path = os.path.join(out_dir, "report.md")
     with open(md_path, "w", encoding="utf-8") as f:

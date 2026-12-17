@@ -13,15 +13,18 @@ Por cada `.osr` de las carpetas que le pases:
 2. **Busca el mapa por MD5** en la API v2 (`/beatmaps/lookup?checksum=`) con el mismo `OsuService` del bot
    y las credenciales de tu `.env`, baja el `.osu` y **comprueba que el MD5 coincide**. Los `.osu` quedan en
    `<salida>/.cache/` para no bajarlos otra vez.
-3. **Juzga** círculos y cabezas de slider con el juez mínimo (`judge.py`): ventanas de stable con OD/HR/EZ,
-   DT/HT, volteo vertical de HR, radio del círculo, apilado y notelock aproximado.
+3. **Juzga**: los replays de lazer (sin Classic) con el juez mínimo (`judge.py`: círculos y cabezas de slider,
+   ventanas con OD/HR/EZ, DT/HT, volteo de HR, apilado, notelock). Los de stable (o lazer con CL) con el juez de
+   stable (`judge_stable.py`): ticks, repeticiones y cola de cada slider, follow circle de 2.4×, nota por
+   proporción de partes tocadas, slider breaks, combo máximo, notelock de stable y vueltas de spinner.
 4. **Compara** los 300/100/50/miss simulados con los del replay (en lazer, con las estadísticas del bloque
    extra) y calcula UR en tiempo real, error medio e intervalo de confianza del 95%.
 5. Escribe `report.md` y `report.csv` en la carpeta de salida.
 
 Opcional: si la variable `REPLAY_JUDGE_BIN` apunta a un binario de
-[osu-replay-judge](https://github.com/Ohdmire/osu-replay-judge), también lo corre y guarda su resumen en la
-columna `ext_judge`.
+[osu-replay-judge](https://github.com/Ohdmire/osu-replay-judge), también lo corre
+(`<mapa.osu> <replay.osr> --mode classic|lazer --json`), compara sus conteos con la cabecera y suma una fila
+por cliente a la tabla del reporte.
 
 ## Cómo usarlo
 
@@ -52,3 +55,10 @@ python -m tools.replay_lab.run "$env:LOCALAPPDATA\osu!\Replays" "$env:APPDATA\os
   tiempo (corre todo el replay cientos de ms) y no acepta tiempos con decimales (algunos replays de lazer).
   Por eso los frames los arma `osr.parse_frames` con las reglas de `LegacyScoreDecoder` de lazer.
 - Tamaño: mediana 43 KB, máximo 130 KB. Tiempo: p95 por debajo de 0.3 s por replay (parseo + juez) en este PC.
+
+## Juez de stable (2026-12-16)
+
+- stable: de 15.3 a 5.2 objetos de diferencia media con la cabecera; combo máximo exacto en 4 de 8; todavía 0 de 8
+  exactos. Las causas probables y la recomendación están en `Dalet-replays/report.md` y en el walkthrough
+  (`docs/learning/2026-12-16-spec-032-walkthrough.md`, sección 9).
+- Ticks + repeticiones generados = `maximum_statistics` de lazer en todos los mapas (geometría verificada).

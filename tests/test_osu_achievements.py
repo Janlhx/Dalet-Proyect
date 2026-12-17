@@ -81,11 +81,13 @@ def test_catalog_is_valid_and_localized():
     assert t("ach.card_line", "en", names="Almost") == "Achievement: Almost"
 
 
-def test_coach_achievements_are_defined_but_inactive():
+def test_coach_achievements_are_active_with_coach():
+    """Spec-032 fase 1: con /coach, los logros del coach se pueden desbloquear y su categoría se ve."""
     active = {a["code"] for a in oa.active_achievements()}
     all_codes = {a["code"] for a in oa.load_catalog()["achievements"]}
     coach = {c for c in all_codes if c.startswith("coach_")}
-    assert coach and not (coach & active)
+    assert coach and coach <= active
+    assert {a["code"] for a in oa.coach_achievements()} == coach
 
 
 # -- reglas puras -------------------------------------------------------------------
@@ -298,9 +300,9 @@ def test_pages_hidden_and_coach_privacy():
     assert "2 / 3 logros" in _page_text(other, "summary")
     assert "???" in _page_text(other, "dalet")
     assert "1,234pp" in _page_text(other, "progress") and "12.5%" in _page_text(other, "progress")
-    assert "`87`" not in _page_text(other, "coach")  # números del coach ajenos: solo el nombre
+    assert "UR 87" not in _page_text(other, "coach")  # números del coach ajenos: solo el nombre
     mine = build_achievement_pages("jan", "osu!", summary, "es", viewer_is_owner=True)
-    assert "`87`" in _page_text(mine, "coach")
+    assert "`UR 87`" in _page_text(mine, "coach")
     import discord
     card = add_unlocked_field(discord.Embed(), ["fc_6star"], "es")
     assert card.fields[-1].value.endswith("Logro: Primer FC de 6★")
@@ -311,7 +313,7 @@ def test_summary_page_counts_order_and_rarest():
     from services.dalet_usage import usage_achievements
 
     cat = oa.load_catalog()
-    visible = oa.active_achievements(cat) + usage_achievements(cat)  # como summary(): sin los del coach
+    visible = oa.active_achievements(cat) + usage_achievements(cat)  # como summary()
     usage_code = usage_achievements(cat)[0]["code"]
     summary = {
         "unlocked": {
@@ -325,7 +327,7 @@ def test_summary_page_counts_order_and_rarest():
     }
     pages = build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True)
     keys = [k for k, _ in pages]
-    assert keys == ["summary", "progress", "plays", "dalet_use", "dalet"]  # Coach oculto: sin página
+    assert keys == ["summary", "progress", "plays", "dalet_use", "coach", "dalet"]  # Spec-032 fase 1: Coach visible
     n_progress = sum(1 for a in visible if a["category"] == "progress")
     text = _page_text(pages, "summary")
     assert f"Progress │ `2/{n_progress}`" in text

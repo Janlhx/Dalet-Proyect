@@ -155,10 +155,13 @@ class NLPService(
             # Spec-029: frase corta y barata (sin Jev, sin herramientas, sin memoria). Sin presupuesto: nada.
             if budget_block:
                 return None
+            quick_extra = {"no_thinking": True} if kwargs.get("quick_no_thinking") else {}
             return await self._quick_line(
                 trigger, system=kwargs.get("system_prompt_override") or "You are Dalet.",
                 max_tokens=int(kwargs.get("max_tokens_override") or 50),
                 temperature=float(kwargs.get("quick_temperature", 0.9)),
+                timeout=float(kwargs.get("quick_timeout", 4.0)),  # Spec-032: el coach escribe más de una línea
+                **quick_extra,
             )
         if budget_block:
             scope = get_ai_scope()
