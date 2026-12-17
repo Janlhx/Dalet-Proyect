@@ -13,6 +13,7 @@ import httpx
 try:
     from cachetools import TTLCache
 except ImportError:
+
     class TTLCache(OrderedDict):
         """Fallback LRU+TTL acotado en stdlib cuando cachetools no está instalado en el entorno."""
 
@@ -55,6 +56,7 @@ except ImportError:
             while len(self) > self._maxsize:
                 old_key, _ = self.popitem(last=False)
                 self._expiry.pop(old_key, None)
+
 
 try:
     import rosu_pp_py as rp
@@ -113,6 +115,7 @@ def _retry_after_seconds(resp: "httpx.Response", attempt: int) -> float:
     if val <= 0:
         val = float(2 ** (attempt - 1))
     return min(val, 30.0)
+
 
 MOD_BITFLAGS = [
     (1, "NF"),
@@ -203,7 +206,7 @@ def parse_song_name(song_name: str) -> tuple[str, str, str]:
     version = "Normal"
     if s.endswith("]") and "[" in s:
         idx = s.rfind("[")
-        version = s[idx + 1:-1].strip() or "Normal"
+        version = s[idx + 1 : -1].strip() or "Normal"
         s = s[:idx].strip()
     if " - " in s:
         artist, title = s.split(" - ", 1)
@@ -340,7 +343,9 @@ class OsuService:
             if attempt > self.max_429_retries:
                 logger.error(f"osu! API 429 persistente en '{endpoint}' tras {self.max_429_retries} reintentos.")
                 raise OsuRateLimitedError(endpoint, retry_after=wait)
-            logger.warning(f"osu! API 429 en '{endpoint}'. Reintentando en {wait:.1f}s (intento {attempt}/{self.max_429_retries}).")
+            logger.warning(
+                f"osu! API 429 en '{endpoint}'. Reintentando en {wait:.1f}s (intento {attempt}/{self.max_429_retries})."
+            )
             await asyncio.sleep(wait)
             resp = await _send(self.token or token)
 
@@ -407,7 +412,9 @@ class OsuService:
             data["_server"] = "bancho"
         return data
 
-    async def _get_akatsuki_user(self, username_or_id: str, mode: str = "osu", rx: int = 0, by_id: bool = False) -> dict:
+    async def _get_akatsuki_user(
+        self, username_or_id: str, mode: str = "osu", rx: int = 0, by_id: bool = False
+    ) -> dict:
         target = str(username_or_id).strip()
         params = {"id": target} if (by_id or target.isdigit()) else {"name": target}
         async with httpx.AsyncClient(timeout=15.0) as client:
@@ -606,7 +613,9 @@ class OsuService:
             },
         }
 
-    async def get_user_best_scores(self, user_id: int, mode: str = "osu", limit: int = 10, server: str = "bancho") -> list:
+    async def get_user_best_scores(
+        self, user_id: int, mode: str = "osu", limit: int = 10, server: str = "bancho"
+    ) -> list:
         """Top plays del usuario (soporta Bancho, Akatsuki y Gatari)."""
         srv = (server or "bancho").lower().strip()
         mode_int = self._mode_to_int(mode)
@@ -632,10 +641,7 @@ class OsuService:
                 scores = resp.json().get("scores") or []
                 return [self._normalize_private_score(s, "gatari") for s in scores]
 
-        return await self._get(
-            f"users/{user_id}/scores/best",
-            params={"mode": mode, "limit": limit}
-        )
+        return await self._get(f"users/{user_id}/scores/best", params={"mode": mode, "limit": limit})
 
     async def get_user_recent_scores(
         self, user_id: int, mode: str = "osu", limit: int = 10, include_fails: int = 1, server: str = "bancho"
@@ -669,16 +675,12 @@ class OsuService:
                 return [self._normalize_private_score(s, "gatari") for s in scores]
 
         return await self._get(
-            f"users/{user_id}/scores/recent",
-            params={"mode": mode, "limit": limit, "include_fails": include_fails}
+            f"users/{user_id}/scores/recent", params={"mode": mode, "limit": limit, "include_fails": include_fails}
         )
 
     async def get_user_pinned_scores(self, user_id: int, mode: str = "osu") -> list:
         """Scores anclados en el perfil del usuario."""
-        return await self._get(
-            f"users/{user_id}/scores/pinned",
-            params={"mode": mode, "limit": 10}
-        )
+        return await self._get(f"users/{user_id}/scores/pinned", params={"mode": mode, "limit": 10})
 
     async def get_user_firsts(self, user_id: int, mode: str = "osu", limit: int = 10, server: str = "bancho") -> list:
         """#1s globales del usuario."""
@@ -712,17 +714,11 @@ class OsuService:
             except Exception:
                 return []
             return []
-        return await self._get(
-            f"users/{user_id}/scores/firsts",
-            params={"mode": mode, "limit": limit}
-        )
+        return await self._get(f"users/{user_id}/scores/firsts", params={"mode": mode, "limit": limit})
 
     async def get_user_most_played(self, user_id: int, limit: int = 5) -> list:
         """Mapas más jugados / con más reintentos por el usuario."""
-        return await self._get(
-            f"users/{user_id}/beatmapsets/most_played",
-            params={"limit": limit}
-        )
+        return await self._get(f"users/{user_id}/beatmapsets/most_played", params={"limit": limit})
 
     # ------------------------------------------------------------------
     # Beatmaps
@@ -734,10 +730,7 @@ class OsuService:
 
     async def get_beatmap_scores(self, beatmap_id: int, mode: str = "osu") -> dict:
         """Top scores globales de un beatmap."""
-        return await self._get(
-            f"beatmaps/{beatmap_id}/scores",
-            params={"mode": mode}
-        )
+        return await self._get(f"beatmaps/{beatmap_id}/scores", params={"mode": mode})
 
     async def search_beatmaps(
         self,
@@ -774,10 +767,10 @@ class OsuService:
         res = await self._get("beatmapsets/search", params=params)
         sets = res.get("beatmapsets", []) if isinstance(res, dict) else []
         return [
-            s for s in sets
+            s
+            for s in sets
             if any(
-                min_stars <= float(b.get("difficulty_rating", 0) or 0) <= max_stars
-                for b in (s.get("beatmaps") or [])
+                min_stars <= float(b.get("difficulty_rating", 0) or 0) <= max_stars for b in (s.get("beatmaps") or [])
             )
         ]
 
@@ -797,7 +790,9 @@ class OsuService:
             "reading": "tech",
             "warm": "warmup",
         }
-        return aliases.get(raw, raw if raw in ("auto", "aim", "streams", "speed", "tech", "farm", "chill", "warmup") else "auto")
+        return aliases.get(
+            raw, raw if raw in ("auto", "aim", "streams", "speed", "tech", "farm", "chill", "warmup") else "auto"
+        )
 
     async def recommend_beatmaps_smart(
         self,
@@ -907,13 +902,13 @@ class OsuService:
 
         # Filtros modernos según estilo
         vibe_cfg = {
-            "aim":     {"keyword": "", "min_bpm": 165, "max_bpm": 225, "ranked_after": 2021},
+            "aim": {"keyword": "", "min_bpm": 165, "max_bpm": 225, "ranked_after": 2021},
             "streams": {"keyword": "", "min_bpm": 170, "max_bpm": 220, "ranked_after": 2020},
-            "speed":   {"keyword": "", "min_bpm": 195, "max_bpm": 280, "ranked_after": 2021},
-            "tech":    {"keyword": "", "min_bpm": 130, "max_bpm": 200, "ranked_after": 2020},
-            "farm":    {"keyword": "", "min_bpm": 165, "max_bpm": 240, "ranked_after": 2021},
-            "chill":   {"keyword": "", "min_bpm": 110, "max_bpm": 175, "ranked_after": 2019},
-            "warmup":  {"keyword": "", "min_bpm": 140, "max_bpm": 190, "ranked_after": 2020},
+            "speed": {"keyword": "", "min_bpm": 195, "max_bpm": 280, "ranked_after": 2021},
+            "tech": {"keyword": "", "min_bpm": 130, "max_bpm": 200, "ranked_after": 2020},
+            "farm": {"keyword": "", "min_bpm": 165, "max_bpm": 240, "ranked_after": 2021},
+            "chill": {"keyword": "", "min_bpm": 110, "max_bpm": 175, "ranked_after": 2019},
+            "warmup": {"keyword": "", "min_bpm": 140, "max_bpm": 190, "ranked_after": 2020},
         }.get(resolved_vibe, {"keyword": "", "min_bpm": None, "max_bpm": None, "ranked_after": 2021})
 
         min_bpm = vibe_cfg["min_bpm"]
@@ -959,7 +954,7 @@ class OsuService:
             ranked_year = int(ranked_date) if ranked_date.isdigit() else 0
             best_bm = None
             best_score = -1e9
-            for b in (s.get("beatmaps") or []):
+            for b in s.get("beatmaps") or []:
                 bid = b.get("id")
                 if not bid or int(bid) in played_bm_ids:
                     continue
@@ -991,13 +986,10 @@ class OsuService:
                 candidates.append((best_score, s, best_bm, ranked_year))
 
         candidates.sort(key=lambda x: x[0], reverse=True)
-        chosen = candidates[:max(1, min(limit, 5))]
+        chosen = candidates[: max(1, min(limit, 5))]
 
         # Simular PP real a 98% y 99% con rosu-pp en paralelo
-        sim_tasks = [
-            self.simulate_map_pp_table(int(bm["id"]), mode=m_clean, mods=clean_mods)
-            for _, _, bm, _ in chosen
-        ]
+        sim_tasks = [self.simulate_map_pp_table(int(bm["id"]), mode=m_clean, mods=clean_mods) for _, _, bm, _ in chosen]
         sims = await asyncio.gather(*sim_tasks, return_exceptions=True) if sim_tasks else []
 
         recs = []
@@ -1010,23 +1002,25 @@ class OsuService:
             raw_len = int(bm.get("total_length") or 0)
             eff_len = int(raw_len / cr) if (raw_len and cr > 0) else raw_len
 
-            recs.append({
-                "beatmap_id": int(bm["id"]),
-                "beatmapset_id": int(s["id"]),
-                "title": s.get("title", "Desconocido"),
-                "artist": s.get("artist", ""),
-                "version": bm.get("version", "Normal"),
-                "creator": s.get("creator", "?"),
-                "stars": round(eff_sr, 2),
-                "bpm": round(eff_bpm, 0),
-                "length": eff_len,
-                "ar": round(float(sim.get("ar") or bm.get("ar") or 0.0), 1),
-                "cs": round(float(sim.get("cs") or bm.get("cs") or 0.0), 1),
-                "ranked_year": r_year or None,
-                "pp_98": round(float(pp_dict.get(98, 0.0)), 0) if pp_dict.get(98) else None,
-                "pp_99": round(float(pp_dict.get(99, 0.0)), 0) if pp_dict.get(99) else None,
-                "url": f"https://osu.ppy.sh/b/{bm['id']}",
-            })
+            recs.append(
+                {
+                    "beatmap_id": int(bm["id"]),
+                    "beatmapset_id": int(s["id"]),
+                    "title": s.get("title", "Desconocido"),
+                    "artist": s.get("artist", ""),
+                    "version": bm.get("version", "Normal"),
+                    "creator": s.get("creator", "?"),
+                    "stars": round(eff_sr, 2),
+                    "bpm": round(eff_bpm, 0),
+                    "length": eff_len,
+                    "ar": round(float(sim.get("ar") or bm.get("ar") or 0.0), 1),
+                    "cs": round(float(sim.get("cs") or bm.get("cs") or 0.0), 1),
+                    "ranked_year": r_year or None,
+                    "pp_98": round(float(pp_dict.get(98, 0.0)), 0) if pp_dict.get(98) else None,
+                    "pp_99": round(float(pp_dict.get(99, 0.0)), 0) if pp_dict.get(99) else None,
+                    "url": f"https://osu.ppy.sh/b/{bm['id']}",
+                }
+            )
 
         return {
             "vibe": resolved_vibe,
@@ -1074,7 +1068,8 @@ class OsuService:
             raw_mods = p.get("mods", [])
             # Filtrar RX/AP para el endpoint de Bancho attributes que solo acepta mods estándar de dificultad
             clean_mods = [
-                m for m in raw_mods
+                m
+                for m in raw_mods
                 if (isinstance(m, str) and m.upper() not in ("RX", "AP", "V2"))
                 or (isinstance(m, dict) and str(m.get("acronym", "")).upper() not in ("RX", "AP", "V2"))
             ]
@@ -1121,7 +1116,7 @@ class OsuService:
         raw_list = []
         if isinstance(mods, str):
             clean = mods.upper().replace("+", "").replace(",", "").replace(" ", "").strip()
-            raw_list = [clean[i:i + 2] for i in range(0, len(clean), 2) if len(clean[i:i + 2]) == 2]
+            raw_list = [clean[i : i + 2] for i in range(0, len(clean), 2) if len(clean[i : i + 2]) == 2]
         else:
             for m in mods:
                 if isinstance(m, str) and m.strip():
@@ -1135,10 +1130,17 @@ class OsuService:
     def parse_map_args(cls, raw_args: str | None) -> tuple[str, list[str], str | None]:
         """Extrae query/URL/ID, lista de mods (+HDDT) y override de modo (-mania) para d.m."""
         mode_map = {
-            "osu": "osu", "std": "osu", "o": "osu",
-            "taiko": "taiko", "t": "taiko",
-            "fruits": "fruits", "ctb": "fruits", "catch": "fruits", "c": "fruits",
-            "mania": "mania", "m": "mania",
+            "osu": "osu",
+            "std": "osu",
+            "o": "osu",
+            "taiko": "taiko",
+            "t": "taiko",
+            "fruits": "fruits",
+            "ctb": "fruits",
+            "catch": "fruits",
+            "c": "fruits",
+            "mania": "mania",
+            "m": "mania",
         }
         mods_list: list[str] = []
         mode_override: str | None = None
@@ -1291,11 +1293,7 @@ class OsuService:
                 pp_is_simulated = True
 
             # Simulación "if FC" si falló, tuvo misses o rompió combo notablemente
-            needs_fc = (
-                is_failed
-                or miss > 0
-                or (bm_max_combo > 0 and max_combo < int(bm_max_combo * 0.98))
-            )
+            needs_fc = is_failed or miss > 0 or (bm_max_combo > 0 and max_combo < int(bm_max_combo * 0.98))
             fc_pp = None
             if needs_fc and total_hits > 0:
                 fc_kwargs = dict(
@@ -1354,10 +1352,7 @@ class OsuService:
             *(self.get_osu_file_bytes(bid) for bid in unique_ids),
             return_exceptions=True,
         )
-        file_map = {
-            bid: (data if isinstance(data, bytes) else None)
-            for bid, data in zip(unique_ids, files_list)
-        }
+        file_map = {bid: (data if isinstance(data, bytes) else None) for bid, data in zip(unique_ids, files_list)}
 
         for s in targets:
             bm = s.get("beatmap")
@@ -1443,7 +1438,9 @@ class OsuService:
     def _normalize_score_stats(stats: dict | None) -> dict:
         """Normaliza estadísticas Lazer (great/ok/meh/miss) y Stable (count_300/...) a esquema unificado."""
         s = dict(stats or {})
-        is_lazer_stats = any(k in s for k in ("great", "ok", "meh", "miss", "perfect", "good", "large_tick_hit", "slider_tail_hit"))
+        is_lazer_stats = any(
+            k in s for k in ("great", "ok", "meh", "miss", "perfect", "good", "large_tick_hit", "slider_tail_hit")
+        )
         if "count_300" not in s and ("great" in s or is_lazer_stats):
             s["count_300"] = int(s.get("great") or 0)
         if "count_100" not in s and ("ok" in s or is_lazer_stats):
@@ -1665,7 +1662,9 @@ class OsuService:
         )
         return normalized
 
-    async def resolve_beatmap(self, query: str | None = None, preferred_id: int | None = None, mode_hint: str = "osu") -> dict | None:
+    async def resolve_beatmap(
+        self, query: str | None = None, preferred_id: int | None = None, mode_hint: str = "osu"
+    ) -> dict | None:
         """Resuelve un beatmap completo desde ID, URL de osu!, último mapa del canal o búsqueda en Bancho."""
         bm_id, set_id, url_mode = self.parse_beatmap_reference(query or "")
         effective_mode = url_mode or mode_hint or "osu"
@@ -1720,4 +1719,3 @@ class OsuService:
             return {"beatmap": chosen, "mode": chosen.get("mode") or effective_mode}
 
         return None
-

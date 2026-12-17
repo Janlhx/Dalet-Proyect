@@ -1,4 +1,5 @@
 """Spec-032: juez con detalle por objeto y métricas del coach con mapas sintéticos."""
+
 import pytest
 
 from services.osu_coach import beatmap as bmod
@@ -47,7 +48,9 @@ def test_lazer_judge_records_dt_conversion_and_hr_flip():
     assert res.records[0]["error"] == pytest.approx(15 / 1.5)  # ms reales
     assert res.records[1]["key"] == "R"
     # HR voltea el mapa: el cursor tiene que estar en y = 384 - 100
-    hr = judge.judge(bmod.parse(make_osu(_circles([(100, 100, 1000)]))), _end(_press(1000, 100, 284)), ["HR"], 1.0, True)
+    hr = judge.judge(
+        bmod.parse(make_osu(_circles([(100, 100, 1000)]))), _end(_press(1000, 100, 284)), ["HR"], 1.0, True
+    )
     assert hr.counts["300"] == 1
 
 
@@ -55,8 +58,8 @@ def test_notelock_event_and_miss_types():
     # dos círculos casi juntos en el tiempo: tocar el segundo mientras el primero sigue vivo -> notelock
     bm = bmod.parse(make_osu(_circles([(100, 100, 1000), (400, 100, 1100), (100, 300, 2000), (400, 300, 3000)])))
     frames = (
-        _press(990, 400, 100)             # toque sobre el 2º antes de que empiece el 1º: notelock (el 2º acaba en miss)
-        + _press(2000, 160, 300, key=2)   # 3º: a tiempo pero fuera del círculo, pasado en la dirección del salto
+        _press(990, 400, 100)  # toque sobre el 2º antes de que empiece el 1º: notelock (el 2º acaba en miss)
+        + _press(2000, 160, 300, key=2)  # 3º: a tiempo pero fuera del círculo, pasado en la dirección del salto
         + [(2900, 250, 300, 0), (3500, 250, 300, 0)]  # 4º: nadie toca
     )
     res = judge.judge(bm, _end(frames), [], 1.0, timed_heads=True)
@@ -78,10 +81,10 @@ def test_aim_over_and_under_projection():
 
 
 def test_tags_stream_burst_jump_and_break():
-    pts = [(100 + 10 * i, 100, 1000 + 100 * i) for i in range(6)]          # 6 círculos a 100 ms: stream
-    pts += [(100, 100, 3000), (110, 100, 3100), (120, 100, 3200)]          # 3 a 100 ms: burst
-    pts += [(450, 350, 3400)]                                               # lejos y rápido: salto
-    pts += [(100, 100, 9000)]                                               # después de un hueco largo
+    pts = [(100 + 10 * i, 100, 1000 + 100 * i) for i in range(6)]  # 6 círculos a 100 ms: stream
+    pts += [(100, 100, 3000), (110, 100, 3100), (120, 100, 3200)]  # 3 a 100 ms: burst
+    pts += [(450, 350, 3400)]  # lejos y rápido: salto
+    pts += [(100, 100, 9000)]  # después de un hueco largo
     bm = bmod.parse(make_osu(_circles(pts)))
     pos = bmod.playfield_positions(bm, [])
     tags = metrics.tag_objects(bm.objects, pos, bmod.radius(4), 1.0)
@@ -91,7 +94,9 @@ def test_tags_stream_burst_jump_and_break():
     # con DT a 1.5x, 150 ms del mapa son 100 ms reales: también es stream
     slow = bmod.parse(make_osu(_circles([(100 + 10 * i, 100, 1000 + 150 * i) for i in range(5)])))
     assert all("stream" in tg for tg in metrics.tag_objects(slow.objects, bmod.playfield_positions(slow, []), 40, 1.5))
-    assert not any("stream" in tg for tg in metrics.tag_objects(slow.objects, bmod.playfield_positions(slow, []), 40, 1.0))
+    assert not any(
+        "stream" in tg for tg in metrics.tag_objects(slow.objects, bmod.playfield_positions(slow, []), 40, 1.0)
+    )
 
 
 def test_key_usage_alternation_and_switch_bpm():
@@ -120,8 +125,17 @@ def test_life_drops():
 
 def test_life_drops_keep_biggest_three_in_time_order():
     # 4 caídas: 40% a los 2 s, 30% a los 22 s, 70% a los 42 s, 50% a los 62 s
-    life = [(0, 1.0), (2000, 0.6), (20000, 1.0), (22000, 0.7), (40000, 1.0), (42000, 0.3),
-            (60000, 1.0), (62000, 0.5), (80000, 1.0)]
+    life = [
+        (0, 1.0),
+        (2000, 0.6),
+        (20000, 1.0),
+        (22000, 0.7),
+        (40000, 1.0),
+        (42000, 0.3),
+        (60000, 1.0),
+        (62000, 0.5),
+        (80000, 1.0),
+    ]
     drops = metrics.life_drops(life)["drops"]
     assert [d["t"] for d in drops] == [2000, 42000, 62000]  # las 3 más grandes, en orden
 
@@ -141,6 +155,7 @@ def test_stable_judge_keeps_records():
 
 def test_analyze_levels_hide_per_object_data():
     from types import SimpleNamespace
+
     bm = bmod.parse(make_osu(_circles([(100 + 30 * (i % 5), 100, 1000 + 200 * i) for i in range(60)])))
     frames = []
     for i, o in enumerate(bm.objects):

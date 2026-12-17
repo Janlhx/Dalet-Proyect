@@ -1,4 +1,5 @@
 """Spec-029: la línea de Dalet en /recent y /top."""
+
 import asyncio
 import random
 
@@ -15,10 +16,16 @@ def run(coro):
 def _play(passed=True, acc=0.95, miss=3, stars=5.5, pp=150.0, sid=1, objs=1000, hits=None):
     hits = objs if hits is None else hits
     return {
-        "id": sid, "passed": passed, "rank": "A" if passed else "F", "accuracy": acc, "pp": pp if passed else None,
+        "id": sid,
+        "passed": passed,
+        "rank": "A" if passed else "F",
+        "accuracy": acc,
+        "pp": pp if passed else None,
         "statistics": {"count_300": hits - miss, "count_100": 0, "count_50": 0, "count_miss": miss},
         "beatmap": {"version": "Insane", "difficulty_rating": stars, "count_circles": objs, "max_combo": 1200},
-        "beatmapset": {"artist": "A", "title": "Song"}, "max_combo": 500, "mods": [],
+        "beatmapset": {"artist": "A", "title": "Song"},
+        "max_combo": 500,
+        "mods": [],
     }
 
 
@@ -125,6 +132,7 @@ def test_remember_top_threshold():
 
 def test_add_line_field():
     import discord
+
     e = ov.add_line_field(discord.Embed(), "hola")
     assert e.fields[-1].name.endswith("dalet") and "hola" in e.fields[-1].value
     assert len(ov.add_line_field(discord.Embed(), None).fields) == 0

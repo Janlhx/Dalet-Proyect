@@ -89,6 +89,5 @@ class TestWebSecurityAndEndpoints(unittest.TestCase):
         self.assertIn("Dalet • System Telemetry", html)
 
 
-
 if __name__ == '__main__':
     unittest.main()

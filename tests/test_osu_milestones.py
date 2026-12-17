@@ -1,4 +1,5 @@
 """Spec-029: hitos de osu! que Dalet recuerda."""
+
 import asyncio
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -39,10 +40,15 @@ def _iso(days_ago=0.0):
 
 def _play(passed=True, pp=200.0, sid=1, hits=1000, stars=5.0, days=0.0):
     return {
-        "id": sid, "passed": passed, "rank": "S" if passed else "F", "accuracy": 0.97, "pp": pp,
+        "id": sid,
+        "passed": passed,
+        "rank": "S" if passed else "F",
+        "accuracy": 0.97,
+        "pp": pp,
         "statistics": {"count_300": hits, "count_miss": 0},
         "beatmap": {"version": "Extra", "difficulty_rating": stars, "count_circles": 1000},
-        "beatmapset": {"artist": "Camellia", "title": "Song"}, "mods": [{"acronym": "DT"}],
+        "beatmapset": {"artist": "Camellia", "title": "Song"},
+        "mods": [{"acronym": "DT"}],
         "ended_at": _iso(days),
     }
 
@@ -135,6 +141,7 @@ def svc(monkeypatch):
         return allowed["value"]
 
     from services.privacy_service import privacy
+
     monkeypatch.setattr(privacy, "can_store", can_store)
     s._allowed_flag = allowed
     return s
@@ -155,7 +162,9 @@ def test_privacy_blocks(svc):
 
 def test_stats_milestones_from_top(svc):
     user = {"statistics": {"global_rank": 9842, "pp": 6010}}
-    n = run(svc.observe_top(_OsuRepo("jan", {"global_rank": 10500, "pp": 5900}), 1, 5, "jan", "bancho", "osu", [], user))
+    n = run(
+        svc.observe_top(_OsuRepo("jan", {"global_rank": 10500, "pp": 5900}), 1, 5, "jan", "bancho", "osu", [], user)
+    )
     assert n == 2
 
 

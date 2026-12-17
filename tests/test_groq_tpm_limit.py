@@ -1,4 +1,5 @@
 """Groq plan gratis: las peticiones se mantienen bajo GROQ_TPM_LIMIT y un 413 no se reintenta."""
+
 import asyncio
 import logging
 from unittest.mock import MagicMock
@@ -9,6 +10,7 @@ from services.nlp_service import NLPService
 from tests.test_memory_provider_cascade import _FakeHTTP, _gemini_ok, _nlp, _openai_ok, _Resp
 
 # -- helpers ----------------------------------------------------------------
+
 
 def test_tpm_limit_default_and_env(monkeypatch):
     monkeypatch.delenv("GROQ_TPM_LIMIT", raising=False)
@@ -35,6 +37,7 @@ def test_keep_tail_keeps_most_recent():
 
 
 # -- memoria ------------------------------------------------------------------
+
 
 def test_memory_skips_groq_when_prompt_too_big(monkeypatch):
     monkeypatch.delenv("GROQ_TPM_LIMIT", raising=False)
@@ -69,6 +72,7 @@ def test_memory_groq_413_is_warning_and_falls_through(caplog):
 
 # -- chat -----------------------------------------------------------------------
 
+
 class _ChatHTTP:
     def __init__(self, status=200):
         self.status = status
@@ -78,7 +82,9 @@ class _ChatHTTP:
         self.calls.append(json)
         if self.status != 200:
             return _Resp(self.status, {})
-        return _Resp(200, {"choices": [{"message": {"content": "hola"}}], "usage": {"prompt_tokens": 10, "completion_tokens": 2}})
+        return _Resp(
+            200, {"choices": [{"message": {"content": "hola"}}], "usage": {"prompt_tokens": 10, "completion_tokens": 2}}
+        )
 
 
 def _chat_nlp(http):
@@ -115,7 +121,9 @@ def test_chat_groq_small_request_unchanged(monkeypatch):
     http = _ChatHTTP()
     nlp = _chat_nlp(http)
     _run_groq(nlp, "[kuro]: hola")
-    total = groq_limits.estimate_tokens(*(m["content"] for m in http.calls[0]["messages"])) + http.calls[0]["max_tokens"]
+    total = (
+        groq_limits.estimate_tokens(*(m["content"] for m in http.calls[0]["messages"])) + http.calls[0]["max_tokens"]
+    )
     assert total <= groq_limits.groq_request_budget(groq_limits.CHAT_SHARE)
     assert http.calls[0]["max_tokens"] >= 600
 

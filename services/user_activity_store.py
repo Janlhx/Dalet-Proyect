@@ -13,6 +13,7 @@ Por qué así:
 - Los mensajes ya pasan por privacy.can_store() antes de entrar al buffer, y
   PrivacyService.forget_user() borra estas filas.
 """
+
 import logging
 from datetime import datetime, timezone
 
@@ -26,6 +27,7 @@ MAX_ROWS_PER_UPSERT = 200
 
 def _db_available() -> bool:
     from database.turso_client import TursoClient
+
     return TursoClient.is_available()
 
 
@@ -106,7 +108,8 @@ class UserActivityStore(BaseRepository):
             return None
         row = await self.fetch_one(
             "SELECT Messages, Chars, DaysActive, LastDay FROM UserActivity WHERE ServerID = ? AND UserID = ?",
-            int(server_id), int(user_id),
+            int(server_id),
+            int(user_id),
         )
         msgs, chars, days, last_day = (row[0], row[1], row[2], row[3]) if row else (0, 0, 0, None)
         p_msgs, p_chars = self.pending_for(user_id, server_id)

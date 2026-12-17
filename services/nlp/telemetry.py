@@ -1,4 +1,5 @@
 """Telemetría de tokens/costos por proveedor (Spec-020: extraído de nlp_service.py sin cambios de lógica)."""
+
 from services.nlp._base import *  # noqa: F401,F403
 
 
@@ -28,7 +29,7 @@ class TelemetryMixin:
                     "requests": self.telemetry[prov]["requests"],
                     "prompt_tokens": self.telemetry[prov]["prompt_tokens"],
                     "completion_tokens": self.telemetry[prov]["completion_tokens"],
-                    "errors": self.telemetry[prov]["errors"]
+                    "errors": self.telemetry[prov]["errors"],
                 }
                 for prov in ("deepseek", "gemini", "groq", "openrouter")
             }
@@ -60,11 +61,7 @@ class TelemetryMixin:
                     elif cur_r > db_r or cur_p > db_p or cur_c > db_c:
                         cost = (cur_p * 0.00000014) + (cur_c * 0.00000028) if prov == "deepseek" else 0.0
                         await SQLiteManager.update_ai_telemetry_delta(
-                            prov,
-                            cur_r - db_r,
-                            cur_p - db_p,
-                            cur_c - db_c,
-                            cost
+                            prov, cur_r - db_r, cur_p - db_p, cur_c - db_c, cost
                         )
 
             self._db_synced = True
@@ -81,6 +78,7 @@ class TelemetryMixin:
         try:
             # Spec-017: atribuir el consumo al servidor/usuario del contexto actual
             from services.ai_budget import ai_budget
+
             ai_budget.record(int(prompt_tokens or 0) + int(completion_tokens or 0))
         except Exception as e:
             logger.debug(f"No se pudo registrar presupuesto de IA: {e}")
@@ -96,12 +94,12 @@ class TelemetryMixin:
         """Spec-025: servidor y extracto de la respuesta para el feed del Dashboard."""
         try:
             from services.ai_budget import get_ai_scope
+
             sid = get_ai_scope().server_id
         except Exception:
             sid = None
         preview = " ".join((reply_text or "").split())
-        return {"server_id": str(sid) if sid else None,
-                "reply": preview[:140] + ("..." if len(preview) > 140 else "")}
+        return {"server_id": str(sid) if sid else None, "reply": preview[:140] + ("..." if len(preview) > 140 else "")}
 
     def get_telemetry(self) -> dict:
         """Devuelve un snapshot de telemetría de IA listo para el Dashboard con costo y ratios."""
@@ -161,7 +159,7 @@ class TelemetryMixin:
                 "total_tokens": ds_p + ds_c,
                 "avg_latency_ms": avg_deepseek,
                 "cost_usd": deepseek_cost,
-                "errors": self.telemetry["deepseek"]["errors"]
+                "errors": self.telemetry["deepseek"]["errors"],
             },
             "gemini": {
                 "model": os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip(),
@@ -170,9 +168,10 @@ class TelemetryMixin:
                 "requests": self.telemetry["gemini"]["requests"],
                 "prompt_tokens": self.telemetry["gemini"]["prompt_tokens"],
                 "completion_tokens": self.telemetry["gemini"]["completion_tokens"],
-                "total_tokens": self.telemetry["gemini"]["prompt_tokens"] + self.telemetry["gemini"]["completion_tokens"],
+                "total_tokens": self.telemetry["gemini"]["prompt_tokens"]
+                + self.telemetry["gemini"]["completion_tokens"],
                 "avg_latency_ms": avg_gemini,
-                "errors": self.telemetry["gemini"]["errors"]
+                "errors": self.telemetry["gemini"]["errors"],
             },
             "groq": {
                 "model": (os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b").strip(),
@@ -184,7 +183,7 @@ class TelemetryMixin:
                 "completion_tokens": self.telemetry["groq"]["completion_tokens"],
                 "total_tokens": self.telemetry["groq"]["prompt_tokens"] + self.telemetry["groq"]["completion_tokens"],
                 "avg_latency_ms": avg_groq,
-                "errors": self.telemetry["groq"]["errors"]
+                "errors": self.telemetry["groq"]["errors"],
             },
             "openrouter": {
                 "model": (os.getenv("OPENROUTER_MODEL") or "openrouter/free").strip(),
@@ -193,9 +192,10 @@ class TelemetryMixin:
                 "requests": self.telemetry["openrouter"]["requests"],
                 "prompt_tokens": self.telemetry["openrouter"]["prompt_tokens"],
                 "completion_tokens": self.telemetry["openrouter"]["completion_tokens"],
-                "total_tokens": self.telemetry["openrouter"]["prompt_tokens"] + self.telemetry["openrouter"]["completion_tokens"],
+                "total_tokens": self.telemetry["openrouter"]["prompt_tokens"]
+                + self.telemetry["openrouter"]["completion_tokens"],
                 "avg_latency_ms": avg_openrouter,
-                "errors": self.telemetry["openrouter"]["errors"]
+                "errors": self.telemetry["openrouter"]["errors"],
             },
-            "recent_interactions": self.telemetry["recent_interactions"][-20:]
+            "recent_interactions": self.telemetry["recent_interactions"][-20:],
         }

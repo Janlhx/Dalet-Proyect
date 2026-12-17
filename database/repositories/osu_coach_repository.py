@@ -8,6 +8,7 @@
 
 Solo `CREATE TABLE IF NOT EXISTS`: no se migra ninguna tabla existente.
 """
+
 import json
 import logging
 
@@ -20,8 +21,23 @@ _COLUMNS = (
     "Misses, UrReal, MeanError, StatsJson, EngineVersion, CreatedAt"
 )
 _KEYS = (
-    "user_id", "osu_user_id", "beatmap_id", "beatmap_md5", "replay_hash", "mods", "clock_rate", "stars",
-    "played_at", "level", "acc", "misses", "ur_real", "mean_error", "stats", "engine_version", "created_at",
+    "user_id",
+    "osu_user_id",
+    "beatmap_id",
+    "beatmap_md5",
+    "replay_hash",
+    "mods",
+    "clock_rate",
+    "stars",
+    "played_at",
+    "level",
+    "acc",
+    "misses",
+    "ur_real",
+    "mean_error",
+    "stats",
+    "engine_version",
+    "created_at",
 )
 
 
@@ -67,10 +83,22 @@ class OsuCoachRepository(BaseRepository):
             "INSERT OR IGNORE INTO OsuReplayAnalyses (UserID, OsuUserID, BeatmapID, BeatmapMD5, ReplayHash, Mods, "
             "ClockRate, Stars, PlayedAt, Level, Acc, Misses, UrReal, MeanError, StatsJson, EngineVersion) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            int(row["user_id"]), row.get("osu_user_id"), row.get("beatmap_id"), row["beatmap_md5"], row["replay_hash"],
-            row.get("mods"), row.get("clock_rate"), row.get("stars"), row.get("played_at"), row["level"],
-            row.get("acc"), row.get("misses"), row.get("ur_real"), row.get("mean_error"),
-            json.dumps(row.get("stats") or {}, separators=(",", ":"))[:4000], row.get("engine_version"),
+            int(row["user_id"]),
+            row.get("osu_user_id"),
+            row.get("beatmap_id"),
+            row["beatmap_md5"],
+            row["replay_hash"],
+            row.get("mods"),
+            row.get("clock_rate"),
+            row.get("stars"),
+            row.get("played_at"),
+            row["level"],
+            row.get("acc"),
+            row.get("misses"),
+            row.get("ur_real"),
+            row.get("mean_error"),
+            json.dumps(row.get("stats") or {}, separators=(",", ":"))[:4000],
+            row.get("engine_version"),
         )
         return res is not None
 
@@ -80,7 +108,9 @@ class OsuCoachRepository(BaseRepository):
         rows = await self.fetch_all(
             f"SELECT {_COLUMNS} FROM OsuReplayAnalyses WHERE UserID = ? AND CreatedAt >= datetime('now', ?) "
             "ORDER BY CreatedAt DESC LIMIT ?",
-            int(user_id), f"-{int(days)} days", int(limit),
+            int(user_id),
+            f"-{int(days)} days",
+            int(limit),
         )
         return [_row_to_dict(r) for r in rows]
 

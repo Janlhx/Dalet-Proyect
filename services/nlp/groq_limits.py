@@ -9,6 +9,7 @@ más max_tokens pase el límite por minuto del modelo, así que se estima antes 
   (~7600) y se recorta el historial del canal; con el 75% Groq no serviría nunca de respaldo.
 - La estimación es conservadora (1 token cada 3.5 caracteres): el tokenizer real suele dar menos.
 """
+
 import math
 import os
 
@@ -47,5 +48,5 @@ def keep_tail(text: str, max_tokens: int) -> str:
     tail = text[-max_chars:]
     cut = tail.find("\n")
     if 0 <= cut < len(tail) // 3:
-        tail = tail[cut + 1:]
+        tail = tail[cut + 1 :]
     return tail

@@ -6,6 +6,7 @@ from ui.locales import t
 
 logger = logging.getLogger('dalet.handlers.osuanalyzer')
 
+
 class OsuAnalyzer:
     """Calcula el desglose de habilidades técnicas para todos los modos de osu!."""
 
@@ -43,7 +44,7 @@ class OsuAnalyzer:
         "osu": ['Aim', 'Speed', 'Accuracy', 'Stamina', 'Reading'],
         "taiko": ['Speed', 'Stamina', 'Accuracy', 'Reading', 'Patterning'],
         "fruits": ['Agility', 'Precision', 'Speed', 'Stamina', 'Reading'],
-        "mania": ['Chordjack', 'LN', 'Tech', 'Speed', 'Stamina', 'Accuracy']
+        "mania": ['Chordjack', 'LN', 'Tech', 'Speed', 'Stamina', 'Accuracy'],
     }
 
     @staticmethod
@@ -92,20 +93,15 @@ class OsuAnalyzer:
         if not best_plays:
             def_glyph, def_tier = OsuAnalyzer.get_tier_info(0.0, lang=lang)
             return {
-                skill: {
-                    'stars': 0.0,
-                    'points': 0.0,
-                    'tier_glyph': def_glyph,
-                    'tier_name': def_tier,
-                    'top_maps': []
-                } for skill in skills_def
+                skill: {'stars': 0.0, 'points': 0.0, 'tier_glyph': def_glyph, 'tier_name': def_tier, 'top_maps': []}
+                for skill in skills_def
             } | {
                 'dominant_skill': 'N/A',
                 'weakest_skill': 'N/A',
                 'overall_skill_stars': 0.0,
                 'overall_skill_points': 0.0,
                 'overall_tier_glyph': def_glyph,
-                'overall_tier_name': def_tier
+                'overall_tier_name': def_tier,
             }
 
         scored_plays = []
@@ -171,7 +167,7 @@ class OsuAnalyzer:
                     eff_sr *= dt_factor
                 if is_hr:
                     if mode_clean in ("osu", "fruits"):
-                        eff_sr *= (1.08 + max(0.0, (cs - 4.0) * 0.02))
+                        eff_sr *= 1.08 + max(0.0, (cs - 4.0) * 0.02)
                     else:
                         eff_sr *= 1.05
                 if is_ez:
@@ -188,7 +184,7 @@ class OsuAnalyzer:
 
             acc_penalty = (acc / 0.985) ** 1.35 if acc > 0 else 0.5
             miss_penalty = max(0.65, 1.0 - (misses * 0.035))
-            combo_factor = combo_ratio ** 0.12
+            combo_factor = combo_ratio**0.12
             exec_factor = min(1.00, max(0.40, acc_penalty * miss_penalty * combo_factor))
 
             raw_weights = {}
@@ -456,7 +452,7 @@ class OsuAnalyzer:
                 eff_od = min(11.0, od * (1.4 if is_hr else (0.5 if is_ez else 1.0)))
                 od_scale = eff_od / 9.8
                 acc_normalized = max(0.0, (acc - 0.90) / 0.10)
-                acc_curve = acc_normalized ** 1.6
+                acc_curve = acc_normalized**1.6
                 acc_mult = min(1.15, max(0.50, 0.75 + 0.35 * acc_curve)) * od_scale
                 raw_weights['Accuracy'] = acc_mult
 
@@ -567,7 +563,9 @@ class OsuAnalyzer:
             # 2. Criterios de física y subdivisión rítmica por modo
             if mode_clean == "osu":
                 # Aim: Componente de saltos y espaciado
-                if raw_weights.get('Aim', 0) >= 0.85 and (opb <= 2.6 or raw_weights.get('Aim', 0) >= raw_weights.get('Speed', 0)):
+                if raw_weights.get('Aim', 0) >= 0.85 and (
+                    opb <= 2.6 or raw_weights.get('Aim', 0) >= raw_weights.get('Speed', 0)
+                ):
                     eligible_skills.add('Aim')
 
                 # Speed: Exige ráfagas o streams de digitación (OPB >= 2.0 o DT a alto BPM)
@@ -642,17 +640,19 @@ class OsuAnalyzer:
                 if is_hd or is_fl or is_ez:
                     eligible_skills.add('Reading')
 
-            scored_plays.append({
-                'title': title,
-                'version': version,
-                'beatmap_id': beatmap_id,
-                'mods_str': mods_str,
-                'sr': eff_sr,
-                'pp': pp_val,
-                'acc': round(acc * 100.0, 2),
-                'scores': scores,
-                'eligible_skills': eligible_skills
-            })
+            scored_plays.append(
+                {
+                    'title': title,
+                    'version': version,
+                    'beatmap_id': beatmap_id,
+                    'mods_str': mods_str,
+                    'sr': eff_sr,
+                    'pp': pp_val,
+                    'acc': round(acc * 100.0, 2),
+                    'scores': scores,
+                    'eligible_skills': eligible_skills,
+                }
+            )
 
         if not scored_plays:
             tier_uncalibrated = t("osu.tier_unranked", lang)
@@ -663,15 +663,16 @@ class OsuAnalyzer:
                     'tier_glyph': '▫',
                     'tier_name': tier_uncalibrated,
                     'top_maps': [],
-                    'has_data': False
-                } for skill in skills_def
+                    'has_data': False,
+                }
+                for skill in skills_def
             } | {
                 'dominant_skill': 'N/A',
                 'weakest_skill': 'N/A',
                 'overall_skill_stars': 0.0,
                 'overall_skill_points': 0.0,
                 'overall_tier_glyph': '▫',
-                'overall_tier_name': tier_uncalibrated
+                'overall_tier_name': tier_uncalibrated,
             }
 
         skills_result = {}
@@ -700,7 +701,7 @@ class OsuAnalyzer:
                     'tier_glyph': '▫',
                     'tier_name': tier_uncalibrated,
                     'top_maps': [],
-                    'has_data': False
+                    'has_data': False,
                 }
                 continue
 
@@ -708,11 +709,13 @@ class OsuAnalyzer:
             top_3 = sorted_by_skill[:3]
 
             # Muestrear hasta las 15 mejores jugadas con decaimiento suave (0.88^i) y factor de consistencia anti-fluke
-            sample = sorted_by_skill[:min(15, len(sorted_by_skill))]
-            weights = [0.88 ** i for i in range(len(sample))]
-            weighted_stars = sum(sample[i]['scores'].get(skill, 0.0) * weights[i] for i in range(len(sample))) / max(0.001, sum(weights))
+            sample = sorted_by_skill[: min(15, len(sorted_by_skill))]
+            weights = [0.88**i for i in range(len(sample))]
+            weighted_stars = sum(sample[i]['scores'].get(skill, 0.0) * weights[i] for i in range(len(sample))) / max(
+                0.001, sum(weights)
+            )
             if len(sample) < 4:
-                weighted_stars *= (0.84 + 0.04 * len(sample))
+                weighted_stars *= 0.84 + 0.04 * len(sample)
 
             pts = OsuAnalyzer.score_to_points(weighted_stars)
             tier_glyph, tier_name = OsuAnalyzer.get_tier_info(pts, lang=lang)
@@ -733,10 +736,10 @@ class OsuAnalyzer:
                         'skill_score': round(m['scores'].get(skill, 0.0), 2),
                         'skill_points': OsuAnalyzer.score_to_points(m['scores'].get(skill, 0.0)),
                         'pp': round(m['pp'], 1),
-                        'acc': m['acc']
+                        'acc': m['acc'],
                     }
                     for m in top_3
-                ]
+                ],
             }
 
         # Filtrar solo las habilidades con datos calificados para determinar fortalezas y debilidades
@@ -752,13 +755,18 @@ class OsuAnalyzer:
             sorted_stars = [0.0]
 
         # Promedio Ponderado General de habilidades calibradas
-        overall_weights = [0.38, 0.28, 0.18, 0.10, 0.06, 0.04][:len(sorted_stars)]
+        overall_weights = [0.38, 0.28, 0.18, 0.10, 0.06, 0.04][: len(sorted_stars)]
         overall = round(
-            sum(sorted_stars[i] * overall_weights[i] for i in range(len(sorted_stars))) / max(0.001, sum(overall_weights)),
-            2
+            sum(sorted_stars[i] * overall_weights[i] for i in range(len(sorted_stars)))
+            / max(0.001, sum(overall_weights)),
+            2,
         )
         overall_pts = OsuAnalyzer.score_to_points(overall) if calibrated_skills else 0.0
-        ov_glyph, ov_tier = OsuAnalyzer.get_tier_info(overall_pts, lang=lang) if calibrated_skills else ('▫', t('osu.tier_unranked', lang))
+        ov_glyph, ov_tier = (
+            OsuAnalyzer.get_tier_info(overall_pts, lang=lang)
+            if calibrated_skills
+            else ('▫', t('osu.tier_unranked', lang))
+        )
 
         skills_result['dominant_skill'] = dominant_skill
         skills_result['weakest_skill'] = weakest_skill
@@ -809,8 +817,12 @@ class OsuAnalyzer:
 
             mods1 = [m if isinstance(m, str) else m.get("acronym", "") for m in (s1.get("mods") or [])]
             mods2 = [m if isinstance(m, str) else m.get("acronym", "") for m in (s2.get("mods") or [])]
-            mods1_str = "+" + "".join(m for m in mods1 if m and m != "CL") if any(m for m in mods1 if m != "CL") else "+NM"
-            mods2_str = "+" + "".join(m for m in mods2 if m and m != "CL") if any(m for m in mods2 if m != "CL") else "+NM"
+            mods1_str = (
+                "+" + "".join(m for m in mods1 if m and m != "CL") if any(m for m in mods1 if m != "CL") else "+NM"
+            )
+            mods2_str = (
+                "+" + "".join(m for m in mods2 if m and m != "CL") if any(m for m in mods2 if m != "CL") else "+NM"
+            )
 
             if pp1 > pp2 + 0.05:
                 winner = 1
@@ -828,23 +840,25 @@ class OsuAnalyzer:
                 winner = 0
                 ties += 1
 
-            common_duels.append({
-                "beatmap_id": int(bid),
-                "title": bms.get("title") or "Unknown",
-                "version": bm.get("version") or "Normal",
-                "top_idx1": idx1,
-                "top_idx2": idx2,
-                "pp1": round(pp1, 1),
-                "pp2": round(pp2, 1),
-                "acc1": round(acc1, 2),
-                "acc2": round(acc2, 2),
-                "mods1": mods1_str,
-                "mods2": mods2_str,
-                "rank1": str(s1.get("rank") or "?").upper(),
-                "rank2": str(s2.get("rank") or "?").upper(),
-                "winner": winner,
-                "avg_pp": (pp1 + pp2) / 2.0,
-            })
+            common_duels.append(
+                {
+                    "beatmap_id": int(bid),
+                    "title": bms.get("title") or "Unknown",
+                    "version": bm.get("version") or "Normal",
+                    "top_idx1": idx1,
+                    "top_idx2": idx2,
+                    "pp1": round(pp1, 1),
+                    "pp2": round(pp2, 1),
+                    "acc1": round(acc1, 2),
+                    "acc2": round(acc2, 2),
+                    "mods1": mods1_str,
+                    "mods2": mods2_str,
+                    "rank1": str(s1.get("rank") or "?").upper(),
+                    "rank2": str(s2.get("rank") or "?").upper(),
+                    "winner": winner,
+                    "avg_pp": (pp1 + pp2) / 2.0,
+                }
+            )
 
         common_duels.sort(key=lambda d: d["avg_pp"], reverse=True)
         return {
@@ -965,9 +979,7 @@ class OsuAnalyzer:
                 f"{context_rule}\n"
                 f"REGLAS: Escribe MÁXIMO 2 ORACIONES CORTAS (25-38 palabras). Sé natural, variada y precisa con sus datos reales. Cero introducciones. IDIOMA: Español."
             )
-            system_override = (
-                "Eres Dalet, analista técnica e ingeniosa de osu!. Adapta tu tono al nivel real del jugador (respeto irónico si es top/élite, reconocimiento si es all-rounder o especialista, y consejo afilado para mejorar). 1-2 oraciones."
-            )
+            system_override = "Eres Dalet, analista técnica e ingeniosa de osu!. Adapta tu tono al nivel real del jugador (respeto irónico si es top/élite, reconocimiento si es all-rounder o especialista, y consejo afilado para mejorar). 1-2 oraciones."
         else:
             if archetype == "APEX_TITAN":
                 if 0 < gr <= 100 or pp >= 16000 or overall_pts >= 95.0:
@@ -1023,9 +1035,7 @@ class OsuAnalyzer:
                 f"{context_rule}\n"
                 f"RULES: Write MAX 2 SHORT SENTENCES (25-38 words). Be natural, varied, and accurate to their real stats. No intro fluff. LANGUAGE: English."
             )
-            system_override = (
-                "You are Dalet, a sharp technical osu! analyst. Match your tone to the player's actual level (ironic respect for top/elite players, credit for all-rounders/specialists, and actionable wit for grinders). 1-2 sentences."
-            )
+            system_override = "You are Dalet, a sharp technical osu! analyst. Match your tone to the player's actual level (ironic respect for top/elite players, credit for all-rounders/specialists, and actionable wit for grinders). 1-2 sentences."
 
         return {
             "archetype": archetype,

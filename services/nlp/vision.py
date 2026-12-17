@@ -17,6 +17,7 @@ Variables de entorno:
     AI_VISION_MAX_IMAGES (default 1, tope duro 3) imágenes por mensaje
     AI_VISION_MAX_BYTES  (default 5000000) tamaño máximo por imagen
 """
+
 import base64
 import logging
 import os

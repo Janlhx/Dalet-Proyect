@@ -1,4 +1,5 @@
 """Spec-018: deduplicación y filtrado de alertas."""
+
 import logging
 from unittest.mock import patch
 
@@ -56,6 +57,7 @@ def test_emit_enqueues_once_for_duplicates():
 
 def test_install_requires_discord_webhook(monkeypatch):
     import services.alerts as mod
+
     monkeypatch.setattr(mod, "_handler", None)
     monkeypatch.setenv("ALERT_WEBHOOK_URL", "https://evil.example.com/hook")
     assert mod.install_alerts() is None
@@ -84,13 +86,19 @@ def test_counts_for_daily_summary_and_reset():
 
 def test_daily_summary_text():
     from handlers.dalet_health_watch import build_daily_summary
+
     counts = {
         "dalet.x|ERROR|Error en /op: boom": 4,
         "dalet.nlp|WARNING|Gemini N detectado. Circuit Breaker abierto por Ns.": 3,
     }
     text, needs_look = build_daily_summary(
-        counts, since=0, started_at=0, budget_blocks={"user": 2},
-        restarted={}, guilds=5, now=2 * 86400,
+        counts,
+        since=0,
+        started_at=0,
+        budget_blocks={"user": 2},
+        restarted={},
+        guilds=5,
+        now=2 * 86400,
     )
     assert needs_look
     assert "Errores: **4**" in text and "Gemini 3" in text and "user 2" in text
@@ -101,6 +109,7 @@ def test_daily_summary_text():
 
 def test_budget_counts_blocks():
     from services.ai_budget import AiBudget, AiScope
+
     b = AiBudget()
     b.user_limit = 10
     b.user_tokens[7] = 50

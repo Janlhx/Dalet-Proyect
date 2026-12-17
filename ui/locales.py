@@ -351,7 +351,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "osu.map_compare_author": "Scores on Beatmap · {username} ({mode})",
         "osu.map_compare_none": "No recorded scores found for **{username}** on this beatmap.",
         "osu.map_compare_none_filtered": "No scores matching `+{mods}` found for **{username}** on this beatmap (other mod combinations exist).",
-
         # --- General Commands ---
         "general.latency_title": "Latency",
         "general.latency_desc": "My response takes about `{latency}ms`. Don't rush me.",
@@ -359,7 +358,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "general.lore_empty": "No clue what '{query}' is. Either you made that up or it's too boring to archive.",
         "general.lore_busy": "Got too lazy to finish reading the logs. Ask me again.",
         "general.lore_error": "The archives are dusty and unreadable right now.",
-
         # --- Info & Changelog ---
         "info.title": "Dalet {version}",
         "info.tagline": "> *\"searching who asked\"*",
@@ -371,7 +369,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "info.changelog_hint": "Type `/changelog` or `d.changelog` to view version updates.",
         "info.help_hint": "Type `/help` or `d.help` to view the command list.",
         "info.feedback_hint": "Type `/feedback` to send suggestions or report bugs.",
-
         "changelog.title": "Updates — Dalet {version}",
         "changelog.milestone_title": "Milestone v3.1: Modular Auto-Moderation & Cognitive Memory",
         "changelog.milestone_desc": "• **Auto-Moderation Suite**: Gemini Vision multimodal image scanning, in-memory anti-flood, adult link & phishing heuristics, and granular channel exemptions (`/mod ignore`).\n• **Reflective Cognitive Memory**: Asynchronously infers user traits (`DaletThought`) to build natural, ongoing familiarity without robotic recitation.\n• **Dynamic Semantic Versioning**: Automated git commit release notes and real-time patch tracking (`/changelog`).",
@@ -379,31 +376,26 @@ STRINGS: dict[str, dict[str, str]] = {
         "changelog.skills_desc": "• Algorithmic radar across Aim, Speed, Accuracy, Stamina, and Reading with mod re-weighting and Dalet's biting AI verdict.",
         "changelog.i18n_title": "Multi-LLM Load Balancing & Full i18n",
         "changelog.i18n_desc": "• Smart routing across DeepSeek V3, Gemini 3.8 Flash, Groq (<200ms) with circuit breakers.\n• Native English default for new guilds, with Spanish configurable via `/language`.",
-
         # --- Stats ---
         "stats.title": "Social Activity · {username}",
         "stats.desc": "Activity summary recorded in database.",
         "stats.messages": "Messages",
         "stats.active_days": "Active Days",
         "stats.chars_per_msg": "Chars/Msg",
-
         # --- Userinfo ---
         "userinfo.title": "Record: {username}",
         "userinfo.id": "ID",
         "userinfo.created": "Account created",
         "userinfo.joined": "Joined server",
-
         # --- Serverinfo ---
         "serverinfo.title": "Server Territory: {name}",
         "serverinfo.members": "Members",
         "serverinfo.owner": "Owner",
         "serverinfo.created": "Founded",
-
         # --- Rank ---
         "rank.title": "Server osu! Leaderboard",
         "rank.empty": "No one in this server has linked their osu! account yet. Use `/link` to join the leaderboard.",
         "rank.error": "✕ Error fetching the leaderboard.",
-
         # --- Feedback ---
         "feedback.success": "✓ Thank you for your feedback! It has been sent directly to the developer.",
         "feedback.error": "✕ Could not send your feedback. Please try again later.",
@@ -412,7 +404,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "feedback.server": "Server",
         "feedback.channel": "Channel",
         "feedback.dm_alert": "▸ {mention}, you received a new feedback submission!",
-
         # --- Admin ---
         "admin.lock_success": "✓ Channel {channel} locked. Dalet commands are now disabled here.",
         "admin.lock_error": "✕ Error locking channel.",
@@ -442,7 +433,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "admin.reply_mode_off": "▫ **OFF**",
         "admin.reply_mode_set": "✓ Reply mode in this server: {mode}",
         "admin.reply_mode_status": "▸ Reply mode in this server: {mode}",
-        "admin.reply_mode_usage": "▸ Use `d.reactive all`, `d.reactive mention`, `d.reactive off` or `d.reactive status`."
+        "admin.reply_mode_usage": "▸ Use `d.reactive all`, `d.reactive mention`, `d.reactive off` or `d.reactive status`.",
     },
     "es": {
         # --- osu! cards ---
@@ -785,7 +776,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "osu.map_compare_author": "Jugadas en el Mapa · {username} ({mode})",
         "osu.map_compare_none": "No encontré jugadas guardadas de **{username}** en este beatmap.",
         "osu.map_compare_none_filtered": "No encontré jugadas con `+{mods}` para **{username}** en este mapa (sí tiene con otros mods).",
-
         # --- General Commands ---
         "general.latency_title": "Latencia",
         "general.latency_desc": "Mi respuesta está tardando unos `{latency}ms`. No me presiones.",
@@ -793,7 +783,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "general.lore_empty": "Ni idea de qué es '{query}'. Ese lore te lo has inventado tú o es demasiado aburrido para que lo guarde.",
         "general.lore_busy": "Me dio pereza terminar de leer los archivos. Pregúntame otra vez.",
         "general.lore_error": "Se me han empolvado los archivos y no puedo leer nada ahora mismo.",
-
         # --- Info & Changelog ---
         "info.title": "Dalet {version}",
         "info.tagline": "> *\"searching who asked\"*",
@@ -805,7 +794,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "info.changelog_hint": "Escribe `/changelog` o `d.changelog` para ver las novedades de la versión.",
         "info.help_hint": "Escribe `/help` o `d.help` para consultar el menú de comandos.",
         "info.feedback_hint": "Escribe `/feedback` para enviar sugerencias o reportar errores.",
-
         "changelog.title": "Novedades — Dalet {version}",
         "changelog.milestone_title": "Hito v3.1: Auto-Moderación Modular & Memoria Cognitiva",
         "changelog.milestone_desc": "• **Auto-Moderación Modular**: Escaneo de imágenes con IA (Gemini Vision), Anti-Flood en memoria, filtros anti-phishing y exenciones granulares por canal (`/mod ignore`).\n• **Memoria Cognitiva Reflexiva**: Deducción psicológica en segundo plano (`DaletThought`) para conversaciones y familiaridad orgánica.\n• **Versionado Semántico Dinámico**: Registro automático de commits de Git y cálculo de parches en tiempo real (`/changelog`).",
@@ -813,31 +801,26 @@ STRINGS: dict[str, dict[str, str]] = {
         "changelog.skills_desc": "• Radar heurístico en Aim, Speed, Accuracy, Stamina y Reading con re-ponderación de mods y veredicto mordaz con IA.",
         "changelog.i18n_title": "Balanceador Multi-LLM e Internacionalización",
         "changelog.i18n_desc": "• Enrutamiento inteligente entre DeepSeek V3, Gemini 3.8 Flash y Groq (<200ms) con disyuntores.\n• Soporte bilingüe completo (Inglés por defecto, Español configurable vía `/language`).",
-
         # --- Stats ---
         "stats.title": "Actividad Social · {username}",
         "stats.desc": "Resumen de actividad registrada en mis bases de datos.",
         "stats.messages": "Mensajes",
         "stats.active_days": "Días Activo",
         "stats.chars_per_msg": "Letras/Msg",
-
         # --- Userinfo ---
         "userinfo.title": "Expediente: {username}",
         "userinfo.id": "ID",
         "userinfo.created": "Cuenta creada",
         "userinfo.joined": "Se unió al grupo",
-
         # --- Serverinfo ---
         "serverinfo.title": "Territorio: {name}",
         "serverinfo.members": "Miembros",
         "serverinfo.owner": "Propietario",
         "serverinfo.created": "Fundación",
-
         # --- Rank ---
         "rank.title": "Ranking osu! del Servidor",
         "rank.empty": "Nadie en este servidor tiene cuenta vinculada aún. Usa `/link` para entrar al ranking.",
         "rank.error": "✕ Error obteniendo el ranking.",
-
         # --- Feedback ---
         "feedback.success": "✓ ¡Muchas gracias por tu feedback! Ha sido enviado directamente al desarrollador.",
         "feedback.error": "✕ No se pudo enviar tu feedback. Inténtalo de nuevo más tarde.",
@@ -846,7 +829,6 @@ STRINGS: dict[str, dict[str, str]] = {
         "feedback.server": "Servidor",
         "feedback.channel": "Canal",
         "feedback.dm_alert": "▸ {mention}, ¡has recibido un nuevo mensaje de feedback!",
-
         # --- Admin ---
         "admin.lock_success": "✓ Canal {channel} bloqueado. Los comandos de Dalet están desactivados.",
         "admin.lock_error": "✕ Error al bloquear el canal.",
@@ -876,14 +858,14 @@ STRINGS: dict[str, dict[str, str]] = {
         "admin.reply_mode_off": "▫ **APAGADO**",
         "admin.reply_mode_set": "✓ Modo de respuesta en este servidor: {mode}",
         "admin.reply_mode_status": "▸ Modo de respuesta en este servidor: {mode}",
-        "admin.reply_mode_usage": "▸ Usa `d.reactive all`, `d.reactive mention`, `d.reactive off` o `d.reactive status`."
-    }
+        "admin.reply_mode_usage": "▸ Usa `d.reactive all`, `d.reactive mention`, `d.reactive off` o `d.reactive status`.",
+    },
 }
 
 
 def t(key: str, lang: str = "en", **kwargs: Any) -> str:
     """Busca la traducción correspondiente a `key` en `lang`.
-    
+
     Si `lang` no está soportado o la clave no existe en ese idioma,
     hace fallback automático al inglés ('en'). Si tampoco existe en 'en',
     devuelve la clave original. Si se pasan kwargs, formatea la cadena con ellos.

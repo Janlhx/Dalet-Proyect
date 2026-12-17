@@ -7,11 +7,13 @@ import time
 try:
     from cachetools import TTLCache
 except ImportError:
+
     class TTLCache(dict):  # Fallback ligero para entornos de CI/tests sin cachetools
         def __init__(self, maxsize=1000, ttl=3600, *args, **kwargs):
             super().__init__(*args, **kwargs)
             self.maxsize = maxsize
             self.ttl = ttl
+
 
 import discord
 from discord.ext import commands
@@ -35,7 +37,7 @@ logger = logging.getLogger("dalet.handlers.nlp")
 
 # Configuración de comportamiento proactivo y reactivo
 BASE_RESPONSE_RATE = 0.30  # Probabilidad base de intervenir proactivamente al cumplir umbral
-COOLDOWN_TIME = 45         # Segundos mínimos entre intervenciones proactivas por canal
+COOLDOWN_TIME = 45  # Segundos mínimos entre intervenciones proactivas por canal
 MIN_MESSAGES_BETWEEN_REPLIES = 6
 MAX_MESSAGES_WINDOW = 20
 REACTIVE_SESSION_MAX = 12
@@ -120,9 +122,7 @@ class DaletNLPChat(commands.Cog):
 
         if c_tokens < 1.0:
             self._last_wait = ("busy", (1.0 - c_tokens) * 3.0)
-            logger.warning(
-                f"Rate limit excedido para canal {channel_id} (Tokens: {c_tokens:.2f})"
-            )
+            logger.warning(f"Rate limit excedido para canal {channel_id} (Tokens: {c_tokens:.2f})")
             return False
 
         # 3. Límite de Usuario (máx 3 tokens de ráfaga, recarga 1 token / 5s)
@@ -133,9 +133,7 @@ class DaletNLPChat(commands.Cog):
 
         if u_tokens < 1.0:
             self._last_wait = ("user", (1.0 - u_tokens) * 5.0)
-            logger.warning(
-                f"Rate limit excedido para usuario {user_id} (Tokens: {u_tokens:.2f})"
-            )
+            logger.warning(f"Rate limit excedido para usuario {user_id} (Tokens: {u_tokens:.2f})")
             return False
 
         # Consumir un token de cada nivel
@@ -182,6 +180,7 @@ class DaletNLPChat(commands.Cog):
     def _pick_notice(self, kind: str, lang: str, channel_id: int, **kwargs) -> str:
         """Elige una variante del aviso al azar, sin repetir la última que salió en el canal."""
         from ui.locales import t
+
         options = [t(k, lang, **kwargs) for k in NOTICE_KEYS[kind]]
         last = self._last_repeat_notice.get((channel_id, kind))
         line = pick_non_repeating(options, last)
@@ -189,8 +188,12 @@ class DaletNLPChat(commands.Cog):
         return line
 
     async def _throttled_notice(
-        self, message: discord.Message, kind: str, decision: str,
-        delete_after: float | None = None, **fmt,
+        self,
+        message: discord.Message,
+        kind: str,
+        decision: str,
+        delete_after: float | None = None,
+        **fmt,
     ) -> None:
         """Ejecuta la decisión del NoticeThrottle: mandar el aviso, reaccionar o nada.
 
@@ -245,10 +248,14 @@ class DaletNLPChat(commands.Cog):
         if self._paused():
             return
         from services.ai_budget import ai_budget
+
         reason = "server" if reason == "server" else "user"
         decision = self.notice_throttle.decide_budget(
-            reason, ai_budget.day, message.guild.id if message.guild else 0,
-            message.channel.id, message.author.id,
+            reason,
+            ai_budget.day,
+            message.guild.id if message.guild else 0,
+            message.channel.id,
+            message.author.id,
         )
         logger.info(
             f"Presupuesto de IA agotado ({reason}) para usuario {message.author.id} "
@@ -339,11 +346,16 @@ class DaletNLPChat(commands.Cog):
         try:
             from services.persona.moments import get_moment_service
             from services.persona.opinions import get_opinion_service
+
             moments = get_moment_service()
             if sent_msg is not None and message.guild:
                 moments.tracker.register(
-                    sent_msg.id, message.guild.id, message.channel.id, reply,
-                    message.author.id if is_direct_mention else None, context=question,
+                    sent_msg.id,
+                    message.guild.id,
+                    message.channel.id,
+                    reply,
+                    message.author.id if is_direct_mention else None,
+                    context=question,
                 )
             ms = getattr(self.bot, "memory_service", None)
             flavor = ms.take_flavor(message.channel.id, message.author.id) if ms and hasattr(ms, "take_flavor") else {}
@@ -353,11 +365,16 @@ class DaletNLPChat(commands.Cog):
             if flavor.get("opinion"):
                 await opinions.note_used(flavor["opinion"])
             elif is_direct_mention and message.guild:
-                mentions_member = bool([u for u in message.mentions if not (self.bot.user and u.id == self.bot.user.id)]) \
-                    or bool(message.role_mentions)
+                mentions_member = bool(
+                    [u for u in message.mentions if not (self.bot.user and u.id == self.bot.user.id)]
+                ) or bool(message.role_mentions)
                 await opinions.maybe_form(
-                    message.guild.id, message.author.id, question, reply,
-                    mentions_member=mentions_member, already_matched=False,
+                    message.guild.id,
+                    message.author.id,
+                    question,
+                    reply,
+                    mentions_member=mentions_member,
+                    already_matched=False,
                     server_terms=await opinions.server_terms(message.guild),
                 )
         except Exception as e:
@@ -371,7 +388,9 @@ class DaletNLPChat(commands.Cog):
 
         async def _cb():
             from services.persona.opinions import get_opinion_service
+
             await get_opinion_service().record_pushback(opinion, user_id, server_id)
+
         return _cb
 
     @commands.Cog.listener()
@@ -381,6 +400,7 @@ class DaletNLPChat(commands.Cog):
 
         # Spec-017/019: fijar el contexto (servidor/usuario/canal) para presupuesto de IA y privacidad
         from services.ai_budget import set_ai_scope
+
         set_ai_scope(message.guild.id, message.author.id, message.channel.id)
 
         content_lower = message.content.lower().strip()
@@ -388,6 +408,7 @@ class DaletNLPChat(commands.Cog):
         # Spec-023: las frases secretas las responde el cog de easter eggs; no contestar dos veces
         try:
             from handlers.dalet_eastereggs import match_keyword
+
             if match_keyword(message.content):
                 return
         except Exception:
@@ -412,9 +433,7 @@ class DaletNLPChat(commands.Cog):
             return
 
         # Ignorar comandos del bot y prefijos comunes de otros bots
-        if message.content.startswith(
-            (*config.ALL_BOT_PREFIXES, "!", "/", ".", "?", "$", ">", "-", "+")
-        ):
+        if message.content.startswith((*config.ALL_BOT_PREFIXES, "!", "/", ".", "?", "$", ">", "-", "+")):
             return
 
         # Guardado de memoria explícita (soporte multilenguaje ES y EN)
@@ -439,9 +458,7 @@ class DaletNLPChat(commands.Cog):
             # Nombre personalizado del servidor (con fallback seguro)
             custom_name = "Dalet"
             try:
-                custom_name = await self.bot.admin_repo.get_server_custom_name(
-                    message.guild.id
-                )
+                custom_name = await self.bot.admin_repo.get_server_custom_name(message.guild.id)
             except Exception:
                 pass
 
@@ -459,7 +476,8 @@ class DaletNLPChat(commands.Cog):
             name_mentioned = await self._is_addressed(message, custom_name, reply_mode, bot_mentioned)
 
             if reply_mode == addressing.MODE_OFF and (
-                bot_mentioned or self._is_reply_to_bot(message)
+                bot_mentioned
+                or self._is_reply_to_bot(message)
                 or addressing.find_name(addressing.tokenize(message.content), addressing.name_variants(custom_name))
             ):
                 # El servidor tiene la reactividad apagada: no responder ni pasar a proactivo
@@ -473,7 +491,9 @@ class DaletNLPChat(commands.Cog):
                     return
 
                 # Aplicar Rate Limit a menciones
-                if not self._check_rate_limit(message.guild.id, message.channel.id, message.author.id, priority="mention"):
+                if not self._check_rate_limit(
+                    message.guild.id, message.channel.id, message.author.id, priority="mention"
+                ):
                     kind, wait = getattr(self, "_last_wait", ("user", 5.0))
                     await self._notify_cooldown(message, kind, wait)
                     return
@@ -500,9 +520,7 @@ class DaletNLPChat(commands.Cog):
             # ¿El canal tiene modo proactivo activo?
             is_proactive = False
             try:
-                is_proactive = await self.bot.user_repo.is_channel_proactive(
-                    message.channel.id
-                )
+                is_proactive = await self.bot.user_repo.is_channel_proactive(message.channel.id)
             except Exception as e:
                 logger.debug(f"Error consultando proactividad (usando False): {e}")
 
@@ -516,7 +534,9 @@ class DaletNLPChat(commands.Cog):
 
             if is_proactive and self._should_respond(message.channel.id, message.content):
                 # Aplicar Rate Limit también a proactividad por seguridad
-                if not self._check_rate_limit(message.guild.id, message.channel.id, self.bot.user.id, priority="proactive"):
+                if not self._check_rate_limit(
+                    message.guild.id, message.channel.id, self.bot.user.id, priority="proactive"
+                ):
                     return
 
                 await self.generate_response(
@@ -554,7 +574,9 @@ class DaletNLPChat(commands.Cog):
         author = getattr(resolved, "author", None)
         return bool(author is not None and getattr(author, "id", None) == me.id)
 
-    async def _is_addressed(self, message: discord.Message, custom_name: str, reply_mode: str, bot_mentioned: bool) -> bool:
+    async def _is_addressed(
+        self, message: discord.Message, custom_name: str, reply_mode: str, bot_mentioned: bool
+    ) -> bool:
         """Spec-026: aplica la cascada de services/persona/addressing.py y, si queda en duda,
         consulta al juez barato (una vez por mensaje)."""
         recent = (
@@ -577,12 +599,14 @@ class DaletNLPChat(commands.Cog):
             return cached
         nlp = getattr(self.bot, "nlp_service", None)
         result = await addressing.judge_addressing(
-            nlp, message.content, custom_name or "Dalet", recently_talking=recent,
+            nlp,
+            message.content,
+            custom_name or "Dalet",
+            recently_talking=recent,
         )
         self._addressing_cache[message.id] = result
         logger.info(
-            f"[ADDRESSING] Juez: {'a ella' if result else 'sobre ella'} "
-            f"(msg {message.id}, recently_talking={recent})"
+            f"[ADDRESSING] Juez: {'a ella' if result else 'sobre ella'} (msg {message.id}, recently_talking={recent})"
         )
         return result
 
@@ -611,9 +635,7 @@ class DaletNLPChat(commands.Cog):
 
         if self._paused():
             if is_direct_mention:
-                logger.warning(
-                    "Throttling activo por 429 previos. Ignorando respuesta."
-                )
+                logger.warning("Throttling activo por 429 previos. Ignorando respuesta.")
             return
 
         # Sin permiso para escribir ni reaccionar no tiene sentido gastar una llamada al LLM
@@ -625,11 +647,13 @@ class DaletNLPChat(commands.Cog):
 
         # Presupuesto agotado: se decide aquí, antes de leer memoria, mostrar "escribiendo..." o llamar al LLM
         from services.ai_budget import AiScope, ai_budget
+
         budget_scope = AiScope(message.guild.id if message.guild else None, user_id, message.channel.id)
         budget_block = ai_budget.check(budget_scope)
         if budget_block == "user":
             # Spec-031: quizá es supporter de Ko-fi y aún no lo sabíamos (máx. 1 verificación cada pocas horas)
             from services.supporters import supporters
+
             if await supporters.maybe_recheck(self.bot, user_id):
                 budget_block = ai_budget.check(budget_scope)
         if budget_block:
@@ -679,9 +703,12 @@ class DaletNLPChat(commands.Cog):
                         if ref.embeds:
                             emb = ref.embeds[0]
                             parts = []
-                            if emb.title: parts.append(f"Título: {emb.title}")
-                            if emb.description: parts.append(f"Descripción: {emb.description}")
-                            for f in emb.fields[:3]: parts.append(f"{f.name}: {f.value}")
+                            if emb.title:
+                                parts.append(f"Título: {emb.title}")
+                            if emb.description:
+                                parts.append(f"Descripción: {emb.description}")
+                            for f in emb.fields[:3]:
+                                parts.append(f"{f.name}: {f.value}")
                             ref_summary = f"[El usuario te responde en referencia a este Embed de {ref.author.display_name}: {' | '.join(parts)}]"
                         elif ref.content:
                             ref_summary = f"[El usuario está respondiendo al mensaje de {ref.author.display_name}: \"{ref.content}\"]"
@@ -696,11 +723,32 @@ class DaletNLPChat(commands.Cog):
             # recuperar el Embed más reciente enviado por Dalet en el canal (solo en mención directa)
             if is_direct_mention and not ref_summary:
                 trigger_probes = (
-                    "opina", "opinas", "qué tal", "que tal", "mi top", "este top",
-                    "mi play", "mi jugada", "mis skills", "mi perfil", "eso", "esto",
-                    "mira mi", "cómo ves", "como ves", "qué te parece", "que te parece",
-                    "cómo juego", "como juego", "mi rendimiento", "califica mi", "critica mi",
-                    "qué opinas de mi", "que opinas de mi", "cómo me ves", "como me ves"
+                    "opina",
+                    "opinas",
+                    "qué tal",
+                    "que tal",
+                    "mi top",
+                    "este top",
+                    "mi play",
+                    "mi jugada",
+                    "mis skills",
+                    "mi perfil",
+                    "eso",
+                    "esto",
+                    "mira mi",
+                    "cómo ves",
+                    "como ves",
+                    "qué te parece",
+                    "que te parece",
+                    "cómo juego",
+                    "como juego",
+                    "mi rendimiento",
+                    "califica mi",
+                    "critica mi",
+                    "qué opinas de mi",
+                    "que opinas de mi",
+                    "cómo me ves",
+                    "como me ves",
                 )
                 if any(p in message.content.lower() for p in trigger_probes):
                     try:
@@ -708,16 +756,19 @@ class DaletNLPChat(commands.Cog):
                             if prev_msg.author == self.bot.user and prev_msg.embeds:
                                 emb = prev_msg.embeds[0]
                                 parts = []
-                                if emb.title: parts.append(f"Título: {emb.title}")
-                                if emb.description: parts.append(f"Descripción: {emb.description}")
-                                for f in emb.fields[:5]: parts.append(f"{f.name}: {f.value}")
+                                if emb.title:
+                                    parts.append(f"Título: {emb.title}")
+                                if emb.description:
+                                    parts.append(f"Descripción: {emb.description}")
+                                for f in emb.fields[:5]:
+                                    parts.append(f"{f.name}: {f.value}")
                                 ref_summary = f"[Contexto visual reciente en este canal: Hace un momento enviaste tú ({bot_name}) este Embed: {' | '.join(parts)}]"
                                 break
                     except Exception as e:
                         logger.debug(f"Error consultando historial reciente de embeds: {e}")
 
             # Spec-028: sin duplicados y como mucho AI_VISION_MAX_IMAGES por mensaje
-            image_urls = list(dict.fromkeys(image_urls))[:max_images_per_message()]
+            image_urls = list(dict.fromkeys(image_urls))[: max_images_per_message()]
 
             # Normalizar menciones numéricas de Discord a nombres reales para que la IA entienda a quién se refieren
             clean_content = message.content
@@ -726,7 +777,11 @@ class DaletNLPChat(commands.Cog):
             for mentioned_user in getattr(message, "mentions", []):
                 if self.bot.user and mentioned_user.id == self.bot.user.id:
                     continue
-                m_label = f"@{mentioned_user.display_name} [BOT]" if getattr(mentioned_user, "bot", False) else f"@{mentioned_user.display_name}"
+                m_label = (
+                    f"@{mentioned_user.display_name} [BOT]"
+                    if getattr(mentioned_user, "bot", False)
+                    else f"@{mentioned_user.display_name}"
+                )
                 clean_content = re.sub(rf"<@!?{mentioned_user.id}>", m_label, clean_content)
             # Reemplazar menciones restantes sin resolver por '@usuario'
             clean_content = re.sub(r"<@!?\d+>", "@usuario", clean_content)
@@ -738,6 +793,7 @@ class DaletNLPChat(commands.Cog):
             # Obtener contexto de conversación del canal (solo inyectar memorias personales en mención directa)
             server_id = message.guild.id if message.guild else None
             from services.ai_budget import set_ai_scope
+
             set_ai_scope(server_id, message.author.id, message.channel.id)  # Spec-017
             context = await self.bot.memory_service.get_relevant_context(
                 message.channel.id,
@@ -757,16 +813,16 @@ class DaletNLPChat(commands.Cog):
             active_users = ""
             content_lower_probe = clean_content.lower()
             if any(k in content_lower_probe for k in ("quién", "quien", "gente", "todos", "alguien", "sala", "canal")):
-                members_list = [
-                    m.display_name for m in message.channel.members if not m.bot
-                ][:6]
+                members_list = [m.display_name for m in message.channel.members if not m.bot][:6]
                 active_users = ", ".join(members_list)
 
             # Obtener idioma configurado del servidor (default: 'en')
             server_lang = "en"
             if message.guild:
                 try:
-                    server_lang = await self.bot.admin_repo.resolve_language(message.author.id, message.guild.id, default="en")
+                    server_lang = await self.bot.admin_repo.resolve_language(
+                        message.author.id, message.guild.id, default="en"
+                    )
                 except Exception:
                     server_lang = "en"
 
@@ -836,6 +892,7 @@ class DaletNLPChat(commands.Cog):
 
                 # El presupuesto se agotó justo mientras se preparaba la respuesta: pasa por el mismo aviso limitado
                 from services.ai_budget import over_budget_message
+
                 if raw_reply and raw_reply.strip() in (over_budget_message("es"), over_budget_message("en")):
                     if is_direct_mention:
                         await self._send_budget_notice(message, ai_budget.check(budget_scope) or "user")
@@ -858,6 +915,7 @@ class DaletNLPChat(commands.Cog):
                             logger.debug(f"[ANTI-REPEAT] Reintento falló, se envía la original: {e}")
 
             from services.nlp_service import NLPService
+
             reply, reaction_emoji = NLPService.extract_reaction(raw_reply or "")
             reply = NLPService.resolve_custom_emojis(reply)
 
@@ -930,7 +988,9 @@ class DaletNLPChat(commands.Cog):
                                 dalet_reply=reply.strip(),
                                 nlp_service=self.bot.nlp_service,
                                 server_id=server_id,
-                                opinion_stance=opinion["stance"] if opinion and opinion.get("kind") == "learned" else None,
+                                opinion_stance=opinion["stance"]
+                                if opinion and opinion.get("kind") == "learned"
+                                else None,
                                 on_opinion_pushback=self._pushback_callback(opinion, message.author.id, server_id),
                             )
                         )
@@ -967,11 +1027,11 @@ class DaletNLPChat(commands.Cog):
         finally:
             self.active_user_responses.discard(user_id)
 
-
     @staticmethod
     async def _record_chat_usage(author, server_id) -> None:
         try:
             from services.dalet_usage import get_usage_service
+
             await get_usage_service().record(author.id, server_id, chat=True)
         except Exception as e:
             logger.debug(f"[Con Dalet] no se pudo registrar el chat de {getattr(author, 'id', '?')}: {e}")
@@ -1004,9 +1064,7 @@ class DaletNLPChat(commands.Cog):
             await message.channel.send(chunk, allowed_mentions=mentions)
         return sent  # Spec-030: el primer trozo, para seguir las risas
 
-    async def _log_interaction(
-        self, message: discord.Message, trigger_type: str, provider: str, reply: str
-    ):
+    async def _log_interaction(self, message: discord.Message, trigger_type: str, provider: str, reply: str):
         """Registra la interacción de IA en BD de forma no-bloqueante."""
         try:
             await self.bot.analytics_repo.log_ai_interaction(

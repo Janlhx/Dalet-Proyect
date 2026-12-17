@@ -1,4 +1,5 @@
 """Proveedor Groq (Spec-020: extraído de nlp_service.py sin cambios de lógica)."""
+
 from services.nlp._base import *  # noqa: F401,F403
 from services.nlp.groq_limits import CHAT_SHARE, estimate_tokens, groq_request_budget, keep_tail
 
@@ -7,9 +8,15 @@ _MIN_COMPLETION_TOKENS = 600
 
 class GroqMixin:
     async def _generate_groq_reply(
-        self, trigger: str, context: str, username: str,
-        bot_name: str, image_description: str = "", is_fallback: bool = False,
-        is_reactive: bool = False, **kwargs
+        self,
+        trigger: str,
+        context: str,
+        username: str,
+        bot_name: str,
+        image_description: str = "",
+        is_fallback: bool = False,
+        is_reactive: bool = False,
+        **kwargs,
     ):
         if not self.groq_api_key:
             return None
@@ -36,10 +43,7 @@ class GroqMixin:
                 groq_models_to_try.append(alt_m)
 
         url = "https://api.groq.com/openai/v1/chat/completions"
-        headers = {
-            "Authorization": f"Bearer {self.groq_api_key}",
-            "Content-Type": "application/json"
-        }
+        headers = {"Authorization": f"Bearer {self.groq_api_key}", "Content-Type": "application/json"}
 
         lang = kwargs.get("language", "en")
         groq_system = self._get_system_prompt(bot_name, lang, active_room_users, kwargs.get("system_prompt_override"))
@@ -57,7 +61,9 @@ class GroqMixin:
             # 2) Recortar el historial del canal quedándose con lo más reciente
             if overflow > 0 and context:
                 context = keep_tail(context, estimate_tokens(context) - overflow - 16)
-                user_msg = self._format_user_prompt_with_context(trigger, context, username, image_description, **kwargs)
+                user_msg = self._format_user_prompt_with_context(
+                    trigger, context, username, image_description, **kwargs
+                )
                 prompt_tokens = estimate_tokens(groq_system, user_msg)
             if prompt_tokens + max_tokens > budget:
                 logger.info(
@@ -71,12 +77,9 @@ class GroqMixin:
             t0 = time.time()
             data = {
                 "model": model_name,
-                "messages": [
-                    {"role": "system", "content": groq_system},
-                    {"role": "user", "content": user_msg}
-                ],
+                "messages": [{"role": "system", "content": groq_system}, {"role": "user", "content": user_msg}],
                 "temperature": 0.65,
-                "max_tokens": max_tokens
+                "max_tokens": max_tokens,
             }
 
             try:
@@ -124,17 +127,19 @@ class GroqMixin:
 
                 asyncio.create_task(self._record_telemetry_delta("groq", 1, p_tokens, c_tokens, 0.0))
 
-                self.telemetry["recent_interactions"].append({
-                    "provider": "Groq",
-                    "model": model_name,
-                    "user": username,
-                    "trigger": trigger[:50] + ("..." if len(trigger) > 50 else ""),
-                    **self._feed_extras(reply_text),
-                    "latency_ms": latency_ms,
-                    "prompt_tokens": p_tokens,
-                    "completion_tokens": c_tokens,
-                    "timestamp": time.strftime("%H:%M:%S")
-                })
+                self.telemetry["recent_interactions"].append(
+                    {
+                        "provider": "Groq",
+                        "model": model_name,
+                        "user": username,
+                        "trigger": trigger[:50] + ("..." if len(trigger) > 50 else ""),
+                        **self._feed_extras(reply_text),
+                        "latency_ms": latency_ms,
+                        "prompt_tokens": p_tokens,
+                        "completion_tokens": c_tokens,
+                        "timestamp": time.strftime("%H:%M:%S"),
+                    }
+                )
                 if len(self.telemetry["recent_interactions"]) > 30:
                     self.telemetry["recent_interactions"].pop(0)
 

@@ -40,6 +40,7 @@ def _format_mods(mods: list) -> str:
             mod_strs.append(acr)
     return "+" + "".join(mod_strs) if mod_strs else "+NM"
 
+
 def _format_acc(acc: float) -> str:
     """Formatea la precisión (0.0 a 1.0) a porcentaje XX.XX%."""
     if acc is None:
@@ -47,6 +48,7 @@ def _format_acc(acc: float) -> str:
     # Si viene como 0.985 -> 98.50%, si viene como 98.5 -> 98.50%
     val = acc * 100 if acc <= 1.0 else acc
     return f"{val:.2f}%"
+
 
 def _format_stat_num(val) -> str:
     """Formatea AR/OD/CS/HP evitando decimales ruidosos (.0 o .333333)."""
@@ -58,6 +60,7 @@ def _format_stat_num(val) -> str:
         return str(int(round(num)))
     return f"{num:.1f}"
 
+
 def _format_play_pp(play: dict, lang: str = "en", compact: bool = False, decimals: int | None = None) -> str | None:
     """Formatea el PP real/simulado y su estimación 'if FC' cuando hubo fallo, misses o choke."""
     actual_raw = play.get("_pp_actual")
@@ -65,7 +68,9 @@ def _format_play_pp(play: dict, lang: str = "en", compact: bool = False, decimal
     fc_raw = play.get("_pp_fc")
     is_sim = bool(play.get("_pp_is_simulated"))
     raw_stats = play.get("statistics") or {}
-    misses = int(raw_stats.get("count_miss") if raw_stats.get("count_miss") is not None else (raw_stats.get("miss") or 0))
+    misses = int(
+        raw_stats.get("count_miss") if raw_stats.get("count_miss") is not None else (raw_stats.get("miss") or 0)
+    )
     is_fail = (play.get("passed") is False) or (str(play.get("rank", "")).upper() == "F")
 
     if pp_val is None and fc_raw is None:
@@ -91,6 +96,7 @@ def _format_play_pp(play: dict, lang: str = "en", compact: bool = False, decimal
 
     return pp_text
 
+
 def _get_country_flag(country_code: str, plain: bool = False) -> str:
     """Convierte el código ISO de país (ej. 'CO', 'US') en su bandera Unicode (🇨🇴, 🇺🇸)."""
     code = (country_code or "").strip().upper()
@@ -98,14 +104,11 @@ def _get_country_flag(country_code: str, plain: bool = False) -> str:
         return ""
     return "".join(chr(127397 + ord(ch)) for ch in code)
 
+
 def _mode_title(mode: str) -> str:
-    modes = {
-        "osu": "Standard",
-        "taiko": "Taiko",
-        "fruits": "Catch the Beat",
-        "mania": "Mania"
-    }
+    modes = {"osu": "Standard", "taiko": "Taiko", "fruits": "Catch the Beat", "mania": "Mania"}
     return modes.get((mode or "osu").lower(), str(mode).capitalize())
+
 
 def _server_title(server: str) -> str:
     mapping = {
@@ -116,6 +119,7 @@ def _server_title(server: str) -> str:
         "gatari": "Gatari Server",
     }
     return mapping.get((server or "bancho").lower().strip(), "Bancho Server")
+
 
 def _profile_url(user_data: dict, mode: str = "osu", fallback_username: str = "") -> str:
     if isinstance(user_data, dict):
@@ -130,6 +134,7 @@ def _profile_url(user_data: dict, mode: str = "osu", fallback_username: str = ""
         if uid:
             return f"https://osu.ppy.sh/users/{uid}/{mode}"
     return "https://osu.ppy.sh"
+
 
 def _get_skill_glyph(skill_name: str) -> str:
     """Retorna el glifo tipográfico correspondiente a cada habilidad de osu! sin emojis."""
@@ -148,6 +153,7 @@ def _get_skill_glyph(skill_name: str) -> str:
         "tech": DaletAtoms.GLYPH_TECH,
     }
     return mapping.get((skill_name or "").lower().strip(), DaletAtoms.GLYPH_STAR)
+
 
 def _calc_effective_sr(bm: dict, mods: list, mode: str = "osu") -> float:
     """Calcula el Star Rating efectivo considerando los mods (+DT, +HR, +EZ, +HT) calibrado con el rework moderno."""
@@ -184,7 +190,7 @@ def _calc_effective_sr(bm: dict, mods: list, mode: str = "osu") -> float:
         eff_sr *= dt_factor
     if is_hr:
         if mode_clean in ("osu", "fruits"):
-            eff_sr *= (1.08 + max(0.0, (cs - 4.0) * 0.02))
+            eff_sr *= 1.08 + max(0.0, (cs - 4.0) * 0.02)
         else:
             eff_sr *= 1.05
     if is_ez:
@@ -223,7 +229,7 @@ class OsuPresenter:
             bm = play.get("beatmap", {})
             bm_max = bm.get("max_combo") or total_hits or 1
             combo_portion = (max_combo / max(1, bm_max)) * 700000
-            acc_portion = (acc ** 2) * 300000
+            acc_portion = (acc**2) * 300000
             lazer_score = int(combo_portion + acc_portion)
             if lazer_score > 0:
                 return f"{lazer_score:,}"
@@ -267,7 +273,7 @@ class OsuPresenter:
         if clean_req in ("NM", "NOMOD"):
             return len(effective_play_mods) == 0
 
-        req_acronyms = [clean_req[i:i + 2] for i in range(0, len(clean_req), 2) if len(clean_req[i:i + 2]) == 2]
+        req_acronyms = [clean_req[i : i + 2] for i in range(0, len(clean_req), 2) if len(clean_req[i : i + 2]) == 2]
         if not req_acronyms:
             return True
 
@@ -306,11 +312,14 @@ class OsuPresenter:
             filtered.append(s_copy)
 
         if mode_filter == "best":
+
             def _best_key(play_item: dict):
                 is_pass = 1 if (play_item.get("passed", True) and str(play_item.get("rank", "")).upper() != "F") else 0
                 pp_val = float(play_item.get("pp") or 0.0)
                 acc_val = float(play_item.get("accuracy") or 0.0)
-                score_val = int(play_item.get("classic_total_score") or play_item.get("total_score") or play_item.get("score") or 0)
+                score_val = int(
+                    play_item.get("classic_total_score") or play_item.get("total_score") or play_item.get("score") or 0
+                )
                 return (is_pass, pp_val, acc_val, score_val)
 
             filtered.sort(key=_best_key, reverse=True)
@@ -372,7 +381,11 @@ class OsuPresenter:
         map_url = f"https://osu.ppy.sh/b/{beatmap_id}" if beatmap_id else "https://osu.ppy.sh"
 
         b_attrs = play.get("beatmap_attributes") or {}
-        stars = play.get("official_sr") or b_attrs.get("star_rating") or _calc_effective_sr(beatmap, play.get("mods", []), mode=mode)
+        stars = (
+            play.get("official_sr")
+            or b_attrs.get("star_rating")
+            or _calc_effective_sr(beatmap, play.get("mods", []), mode=mode)
+        )
         mods = _format_mods(play.get("mods", []))
         rank = play.get("rank", "F").upper()
         acc = _format_acc(play.get("accuracy", 0.0))
@@ -396,7 +409,11 @@ class OsuPresenter:
         clock_rate = float(b_attrs.get("clock_rate") or 1.0)
         if clock_rate == 1.0:
             for m in mods_list:
-                if isinstance(m, dict) and isinstance(m.get("settings"), dict) and m["settings"].get("speed_change") is not None:
+                if (
+                    isinstance(m, dict)
+                    and isinstance(m.get("settings"), dict)
+                    and m["settings"].get("speed_change") is not None
+                ):
                     try:
                         clock_rate = float(m["settings"]["speed_change"])
                         break
@@ -408,8 +425,14 @@ class OsuPresenter:
             elif any(m in ("HT", "DC") for m in mods_upper):
                 clock_rate = 0.75
 
-        ar = _format_stat_num(b_attrs.get("approach_rate") if b_attrs.get("approach_rate") is not None else beatmap.get("ar", 0.0))
-        od = _format_stat_num(b_attrs.get("overall_difficulty") if b_attrs.get("overall_difficulty") is not None else beatmap.get("accuracy", 0.0))
+        ar = _format_stat_num(
+            b_attrs.get("approach_rate") if b_attrs.get("approach_rate") is not None else beatmap.get("ar", 0.0)
+        )
+        od = _format_stat_num(
+            b_attrs.get("overall_difficulty")
+            if b_attrs.get("overall_difficulty") is not None
+            else beatmap.get("accuracy", 0.0)
+        )
         hp = _format_stat_num(b_attrs.get("hp") if b_attrs.get("hp") is not None else beatmap.get("drain", 0.0))
         cs = _format_stat_num(b_attrs.get("cs") if b_attrs.get("cs") is not None else beatmap.get("cs", 0.0))
         bpm = float(beatmap.get("bpm", 0) or 0) * clock_rate
@@ -466,19 +489,19 @@ class OsuPresenter:
             author_text += f" · {try_label}"
             try_segment = f" · {try_label}"
 
-        embed = discord.Embed(
-            color=DaletAtoms.get_grade_color(rank)
-        )
+        embed = discord.Embed(color=DaletAtoms.get_grade_color(rank))
         embed.set_author(
             name=author_text,
             icon_url=user_data.get("avatar_url") if user_data else None,
-            url=_profile_url(user_data, mode=mode, fallback_username=username) if user_data else None
+            url=_profile_url(user_data, mode=mode, fallback_username=username) if user_data else None,
         )
 
         # Diseño limpio mobile-first sin exceso de cajitas grises
         mode_emoji = DaletAtoms.get_mode_emoji(mode)
         mode_prefix = f"{mode_emoji} " if mode_emoji else ""
-        line_map = f"{flag_md}{mode_prefix}**[{artist} - {title} [{version}]]({map_url})** **{mods}** · **{stars:.2f}★**"
+        line_map = (
+            f"{flag_md}{mode_prefix}**[{artist} - {title} [{version}]]({map_url})** **{mods}** · **{stars:.2f}★**"
+        )
         line_score = f"{rank_badge} · {pp_str} · **{acc}**{try_segment}"
         line_hits = f"{combo_str} · {hits_str} · {score} · {rel_time}"
         line_meta = f"{length_str} · {bpm:.0f} BPM · AR {ar} · OD {od} · CS {cs} · HP {hp}"
@@ -497,7 +520,7 @@ class OsuPresenter:
     @staticmethod
     def build_top_card(
         username_or_user,
-        mode_or_scores = "osu",
+        mode_or_scores="osu",
         plays: list = None,
         user_data: dict = None,
         mode: str = "osu",
@@ -535,7 +558,7 @@ class OsuPresenter:
 
         # Weighted PP estimado con decaimiento oficial del 0.95 (ordenado por PP descendente)
         scores_by_pp = sorted(actual_scores, key=lambda s: float(s.get("pp") or 0.0), reverse=True)
-        raw_weighted = sum(float(s.get("pp") or 0.0) * (0.95 ** i) for i, s in enumerate(scores_by_pp))
+        raw_weighted = sum(float(s.get("pp") or 0.0) * (0.95**i) for i, s in enumerate(scores_by_pp))
         play_count_val = int(stats.get("play_count", 0) or 0)
         # Bonus PP de Bancho por cantidad de jugadas (máximo ~416.6667pp)
         bonus_pp = 416.6667 * (1.0 - (0.9994 ** min(play_count_val, 25000))) if play_count_val > 0 else 0.0
@@ -548,7 +571,7 @@ class OsuPresenter:
         embed = discord.Embed(
             title=title_str,
             url=_profile_url(actual_user, mode=actual_mode, fallback_username=username),
-            color=DaletAtoms.COLOR_PRIMARY
+            color=DaletAtoms.COLOR_PRIMARY,
         )
         if avatar_url:
             embed.set_thumbnail(url=avatar_url)
@@ -562,7 +585,7 @@ class OsuPresenter:
         mode_prefix = f"{mode_emoji} " if mode_emoji else ""
         desc_lines = [
             f"{mode_prefix}**{lbl_raw_pp}**: {pp_real:,.0f}pp · **{lbl_weighted_pp}**: {weighted_pp:,.0f}pp · **Rank**: {rank_str}",
-            f"**{lbl_analyzed}**: {len(actual_scores)} · **{lbl_acc}**: {acc_global:.2f}%"
+            f"**{lbl_analyzed}**: {len(actual_scores)} · **{lbl_acc}**: {acc_global:.2f}%",
         ]
         embed.description = "\n".join(desc_lines)
 
@@ -577,7 +600,11 @@ class OsuPresenter:
             badge = DaletAtoms.get_grade_emoji(grade)
             title = bms.get("title", "Desconocido")
             ver = bm.get("version", "Normal")
-            sr = s.get("official_sr") or s.get("beatmap_attributes", {}).get("star_rating") or _calc_effective_sr(bm, s.get("mods", []), mode=actual_mode)
+            sr = (
+                s.get("official_sr")
+                or s.get("beatmap_attributes", {}).get("star_rating")
+                or _calc_effective_sr(bm, s.get("mods", []), mode=actual_mode)
+            )
             bm_id = bm.get("id", 0)
             max_c = s.get("max_combo", 0)
             bm_max = bm.get("max_combo") or ""
@@ -635,7 +662,7 @@ class OsuPresenter:
                 embed.add_field(
                     name=f"{DaletAtoms.GLYPH_STAR} {header_label}" if idx_c == 0 else "\u200b",
                     value=chunk_val[:1024],
-                    inline=False
+                    inline=False,
                 )
 
         srv_name = _server_title(actual_user.get("_server") if isinstance(actual_user, dict) else "bancho")
@@ -696,17 +723,31 @@ class OsuPresenter:
 
             # Puntos luminosos en el top 5
             top_n = min(5, len(pp_values))
-            ax.scatter(indices[:top_n], pp_values[:top_n], color="#ffffff", s=16, zorder=5,
-                       edgecolors="#f7c1cb", linewidth=1.2)
+            ax.scatter(
+                indices[:top_n], pp_values[:top_n], color="#ffffff", s=16, zorder=5, edgecolors="#f7c1cb", linewidth=1.2
+            )
 
             # Badge estadístico en la esquina superior derecha
             median_pp = float(np.median(pp_values))
-            summary_txt = t("osu.chart_summary", lang,
-                            top1=max_pp, median=median_pp, last_idx=len(pp_values),
-                            min_pp=min_pp, delta=pp_range)
-            ax.text(0.98, 0.92, summary_txt, transform=ax.transAxes,
-                    fontsize=8.5, color="#e4d8dc", horizontalalignment="right",
-                    bbox=dict(boxstyle="round,pad=0.4", facecolor="#1e171b", edgecolor="#3d2731", alpha=0.85))
+            summary_txt = t(
+                "osu.chart_summary",
+                lang,
+                top1=max_pp,
+                median=median_pp,
+                last_idx=len(pp_values),
+                min_pp=min_pp,
+                delta=pp_range,
+            )
+            ax.text(
+                0.98,
+                0.92,
+                summary_txt,
+                transform=ax.transAxes,
+                fontsize=8.5,
+                color="#e4d8dc",
+                horizontalalignment="right",
+                bbox=dict(boxstyle="round,pad=0.4", facecolor="#1e171b", edgecolor="#3d2731", alpha=0.85),
+            )
 
             lbl_x = t("osu.chart_rank", lang)
             lbl_title = t("osu.chart_title", lang, username=username)
@@ -776,15 +817,22 @@ class OsuPresenter:
                     p = np.poly1d(z)
                     x_smooth = np.linspace(x_num[0], x_num[-1], 200)
                     ax.plot(
-                        mdates.num2date(x_smooth), p(x_smooth),
-                        color="#2cb67d", linewidth=1.2, linestyle="--", alpha=0.7, zorder=4
+                        mdates.num2date(x_smooth),
+                        p(x_smooth),
+                        color="#2cb67d",
+                        linewidth=1.2,
+                        linestyle="--",
+                        alpha=0.7,
+                        zorder=4,
                     )
 
             ax.xaxis.set_major_formatter(mdates.DateFormatter("%d/%m"))
             ax.xaxis.set_major_locator(mdates.AutoDateLocator())
             plt.xticks(rotation=25, fontsize=8)
 
-            title_txt = f"Progreso PP — {username}" if (lang or "en").lower().startswith("es") else f"PP Progress — {username}"
+            title_txt = (
+                f"Progreso PP — {username}" if (lang or "en").lower().startswith("es") else f"PP Progress — {username}"
+            )
             ax.set_ylabel("PP", color="#a89ca2", fontsize=9)
             ax.set_title(title_txt, color="white", fontsize=12, pad=12, fontweight="bold")
             ax.tick_params(colors="#8c8087", labelsize=8)
@@ -817,13 +865,12 @@ class OsuPresenter:
         flag_prefix = f"{flag} " if flag else ""
 
         embed = discord.Embed(
-            description=f"{flag_prefix}**{username}** · {_mode_title(mode)}" if flag_prefix else None,
-            color=color
+            description=f"{flag_prefix}**{username}** · {_mode_title(mode)}" if flag_prefix else None, color=color
         )
         embed.set_author(
             name=t("osu.profile_author", lang, username=username, mode=_mode_title(mode)),
             icon_url=user_data.get("avatar_url"),
-            url=_profile_url(user_data, mode=mode, fallback_username=username)
+            url=_profile_url(user_data, mode=mode, fallback_username=username),
         )
 
         if user_data.get("avatar_url"):
@@ -851,11 +898,7 @@ class OsuPresenter:
         ]
         mode_emoji = DaletAtoms.get_mode_emoji(mode)
         perf_glyph = mode_emoji or DaletAtoms.GLYPH_POINTER
-        embed.add_field(
-            name=f"{perf_glyph} {t('osu.performance', lang)}",
-            value="\n".join(perf_lines),
-            inline=False
-        )
+        embed.add_field(name=f"{perf_glyph} {t('osu.performance', lang)}", value="\n".join(perf_lines), inline=False)
 
         # Sección 2: Actividad (sin cajitas grises de backticks, estilo limpio tipo owo)
         accuracy = stats.get("hit_accuracy", 0.0) or 0.0
@@ -868,7 +911,9 @@ class OsuPresenter:
         play_time_sec = stats.get("play_time", 0) or 0
         play_time_hours = play_time_sec // 3600
         play_time_days = play_time_sec / 86400.0
-        time_disp = f"{play_time_hours:,}h ({play_time_days:.0f}d)" if play_time_hours >= 24 else f"{play_time_hours:,}h"
+        time_disp = (
+            f"{play_time_hours:,}h ({play_time_days:.0f}d)" if play_time_hours >= 24 else f"{play_time_hours:,}h"
+        )
         total_hits = stats.get("total_hits", 0) or 0
         hits_per_play = (total_hits / play_count) if play_count > 0 and total_hits > 0 else 0.0
         pp_per_hour = (pp / (play_time_sec / 3600.0)) if play_time_sec >= 3600 and pp > 0 else 0.0
@@ -884,14 +929,14 @@ class OsuPresenter:
             f"{DaletAtoms.GLYPH_POINTER} **{t('osu.plays', lang)}**: {play_count:,} │ **{lbl_time}**: {time_disp}",
         ]
         if hits_per_play > 0:
-            act_lines.append(f"{DaletAtoms.GLYPH_POINTER} **{t('osu.accuracy', lang)}**: {accuracy:.2f}% │ **Hits/Play**: {hits_per_play:.0f}")
+            act_lines.append(
+                f"{DaletAtoms.GLYPH_POINTER} **{t('osu.accuracy', lang)}**: {accuracy:.2f}% │ **Hits/Play**: {hits_per_play:.0f}"
+            )
         else:
             act_lines.append(f"{DaletAtoms.GLYPH_POINTER} **{t('osu.accuracy', lang)}**: {accuracy:.2f}%")
 
         embed.add_field(
-            name=f"{DaletAtoms.GLYPH_SPEED} {t('osu.activity', lang)}",
-            value="\n".join(act_lines),
-            inline=False
+            name=f"{DaletAtoms.GLYPH_SPEED} {t('osu.activity', lang)}", value="\n".join(act_lines), inline=False
         )
 
         # Sección 3: Puntuación & Logros
@@ -913,11 +958,7 @@ class OsuPresenter:
             score_lines.append(f"{DaletAtoms.GLYPH_POINTER} " + " │ ".join(milestone_bits))
 
         lbl_scores_col = "Puntuación & Logros" if lang == "es" else "Scores & Milestones"
-        embed.add_field(
-            name=f"{DaletAtoms.GLYPH_STAR} {lbl_scores_col}",
-            value="\n".join(score_lines),
-            inline=False
-        )
+        embed.add_field(name=f"{DaletAtoms.GLYPH_STAR} {lbl_scores_col}", value="\n".join(score_lines), inline=False)
 
         # Sección 4: Desglose de Récords
         grades = stats.get("grade_counts", {}) or {}
@@ -941,9 +982,7 @@ class OsuPresenter:
             ]
 
         embed.add_field(
-            name=f"{DaletAtoms.GLYPH_STAR} {t('osu.grade_history', lang)}",
-            value=" │ ".join(grade_parts),
-            inline=False
+            name=f"{DaletAtoms.GLYPH_STAR} {t('osu.grade_history', lang)}", value=" │ ".join(grade_parts), inline=False
         )
 
         DaletMolecules.add_standard_footer(embed, context_text=f"ID: {user_id} {DaletAtoms.GLYPH_PIPE} {srv_label}")
@@ -951,15 +990,13 @@ class OsuPresenter:
 
     @staticmethod
     def build_firsts_card(
-        username: str,
-        firsts: list,
-        user_data: dict = None,
-        mode: str = "osu",
-        lang: str = "en"
+        username: str, firsts: list, user_data: dict = None, mode: str = "osu", lang: str = "en"
     ) -> discord.Embed:
         """Construye una tarjeta elegante con los récords #1 globales del jugador sin emojis."""
         avatar_url = user_data.get("avatar_url") if user_data else None
-        country = (user_data.get("country", {}).get("code", "") or user_data.get("country_code", "")) if user_data else ""
+        country = (
+            (user_data.get("country", {}).get("code", "") or user_data.get("country_code", "")) if user_data else ""
+        )
         flag = _get_country_flag(country, plain=True)
         srv_key = user_data.get("_server", "bancho") if user_data else "bancho"
         srv_label = _server_title(srv_key)
@@ -971,7 +1008,7 @@ class OsuPresenter:
         embed = discord.Embed(
             title=title_str,
             url=_profile_url(user_data, mode=mode, fallback_username=username),
-            color=DaletAtoms.COLOR_PRIMARY
+            color=DaletAtoms.COLOR_PRIMARY,
         )
         if avatar_url:
             embed.set_thumbnail(url=avatar_url)
@@ -986,7 +1023,11 @@ class OsuPresenter:
             badge = DaletAtoms.get_grade_emoji(grade)
             title = bms.get("title", "Desconocido")
             ver = bm.get("version", "Normal")
-            sr = s.get("official_sr") or s.get("beatmap_attributes", {}).get("star_rating") or _calc_effective_sr(bm, s.get("mods", []), mode=mode)
+            sr = (
+                s.get("official_sr")
+                or s.get("beatmap_attributes", {}).get("star_rating")
+                or _calc_effective_sr(bm, s.get("mods", []), mode=mode)
+            )
             bm_id = bm.get("id", 0)
             map_link = f"https://osu.ppy.sh/b/{bm_id}" if bm_id else "https://osu.ppy.sh"
 
@@ -1009,7 +1050,10 @@ class OsuPresenter:
             play_lines.append(f"{header}\n{stats_line}")
 
         embed.description = "\n\n".join(play_lines)
-        DaletMolecules.add_standard_footer(embed, context_text=f"Total: {len(firsts)} #1s {DaletAtoms.GLYPH_PIPE} osu! {_mode_title(mode)} {DaletAtoms.GLYPH_PIPE} {srv_label}")
+        DaletMolecules.add_standard_footer(
+            embed,
+            context_text=f"Total: {len(firsts)} #1s {DaletAtoms.GLYPH_PIPE} osu! {_mode_title(mode)} {DaletAtoms.GLYPH_PIPE} {srv_label}",
+        )
         return embed
 
     @staticmethod
@@ -1071,40 +1115,56 @@ class OsuPresenter:
 
         # Head-to-Head Scoring
         wins1, wins2 = 0, 0
-        if pp1 > pp2: wins1 += 1
-        elif pp2 > pp1: wins2 += 1
+        if pp1 > pp2:
+            wins1 += 1
+        elif pp2 > pp1:
+            wins2 += 1
 
         if gr1 and gr2:
-            if gr1 < gr2: wins1 += 1
-            elif gr2 < gr1: wins2 += 1
+            if gr1 < gr2:
+                wins1 += 1
+            elif gr2 < gr1:
+                wins2 += 1
         elif gr1 and not gr2:
             wins1 += 1
         elif gr2 and not gr1:
             wins2 += 1
 
-        if acc1 > acc2: wins1 += 1
-        elif acc2 > acc1: wins2 += 1
+        if acc1 > acc2:
+            wins1 += 1
+        elif acc2 > acc1:
+            wins2 += 1
 
         if has_skills and (ov_pts1 or ov_pts2):
-            if ov_pts1 > ov_pts2: wins1 += 1
-            elif ov_pts2 > ov_pts1: wins2 += 1
+            if ov_pts1 > ov_pts2:
+                wins1 += 1
+            elif ov_pts2 > ov_pts1:
+                wins2 += 1
 
         mode_clean = (mode or "osu").lower().strip()
         mode_skills = OsuAnalyzer.get_mode_skills(mode_clean) if has_skills else []
         for sk in mode_skills:
             pt1 = float(skills1.get(sk, {}).get("points", 0.0) or 0.0)
             pt2 = float(skills2.get(sk, {}).get("points", 0.0) or 0.0)
-            if pt1 > pt2: wins1 += 1
-            elif pt2 > pt1: wins2 += 1
+            if pt1 > pt2:
+                wins1 += 1
+            elif pt2 > pt1:
+                wins2 += 1
 
-        if mc1 > mc2: wins1 += 1
-        elif mc2 > mc1: wins2 += 1
+        if mc1 > mc2:
+            wins1 += 1
+        elif mc2 > mc1:
+            wins2 += 1
 
-        if h1 > h2: wins1 += 1
-        elif h2 > h1: wins2 += 1
+        if h1 > h2:
+            wins1 += 1
+        elif h2 > h1:
+            wins2 += 1
 
-        if (ss1 + s_count1) > (ss2 + s_count2): wins1 += 1
-        elif (ss2 + s_count2) > (ss1 + s_count1): wins2 += 1
+        if (ss1 + s_count1) > (ss2 + s_count2):
+            wins1 += 1
+        elif (ss2 + s_count2) > (ss1 + s_count1):
+            wins2 += 1
 
         diff_pp = abs(pp1 - pp2)
         pp_winner = u1_name if pp1 >= pp2 else u2_name
@@ -1123,7 +1183,7 @@ class OsuPresenter:
         embed = discord.Embed(
             title=f"✦ Head-to-Head {DaletAtoms.GLYPH_PIPE} {u1_name} vs {u2_name}",
             description=f"{mode_prefix}{h2h_summary}\n{DaletAtoms.GLYPH_POINTER} {lead_txt}",
-            color=DaletAtoms.COLOR_PRIMARY
+            color=DaletAtoms.COLOR_PRIMARY,
         )
 
         unranked_txt = t("osu.unranked", lang)
@@ -1133,8 +1193,16 @@ class OsuPresenter:
         u1_cr_str = f" (#{cr1:,} {c1})" if (cr1 and c1) else ""
         u2_cr_str = f" (#{cr2:,} {c2})" if (cr2 and c2) else ""
 
-        u1_skill_line = f"\n{DaletAtoms.GLYPH_POINTER} **Skill**: `{ov_pts1:.1f} pts` `[{tier1}]`" if (has_skills and ov_pts1 > 0) else ""
-        u2_skill_line = f"\n{DaletAtoms.GLYPH_POINTER} **Skill**: `{ov_pts2:.1f} pts` `[{tier2}]`" if (has_skills and ov_pts2 > 0) else ""
+        u1_skill_line = (
+            f"\n{DaletAtoms.GLYPH_POINTER} **Skill**: `{ov_pts1:.1f} pts` `[{tier1}]`"
+            if (has_skills and ov_pts1 > 0)
+            else ""
+        )
+        u2_skill_line = (
+            f"\n{DaletAtoms.GLYPH_POINTER} **Skill**: `{ov_pts2:.1f} pts` `[{tier2}]`"
+            if (has_skills and ov_pts2 > 0)
+            else ""
+        )
 
         str_lbl = t("osu.skills_strength", lang)
         u1_spec_line = f"\n{DaletAtoms.GLYPH_POINTER} **{str_lbl}**: `{dom1}`" if (has_skills and dom1 != 'N/A') else ""
@@ -1149,7 +1217,7 @@ class OsuPresenter:
                 f"{u1_skill_line}"
                 f"{u1_spec_line}"
             ),
-            inline=True
+            inline=True,
         )
 
         embed.add_field(
@@ -1161,7 +1229,7 @@ class OsuPresenter:
                 f"{u2_skill_line}"
                 f"{u2_spec_line}"
             ),
-            inline=True
+            inline=True,
         )
 
         is_es = lang.lower().startswith("es")
@@ -1182,14 +1250,12 @@ class OsuPresenter:
                     lead_badge = "Empate" if is_es else "Tie"
                     arrow = "="
 
-                skill_lines.append(
-                    f"{glyph} **{sk}**: `{pt1:.1f} pts` {arrow} `{pt2:.1f} pts` │ *{lead_badge}*"
-                )
+                skill_lines.append(f"{glyph} **{sk}**: `{pt1:.1f} pts` {arrow} `{pt2:.1f} pts` │ *{lead_badge}*")
 
             embed.add_field(
                 name=f"{DaletAtoms.GLYPH_POINTER} {t('osu.compare_skills_title', lang)}",
                 value="\n".join(skill_lines),
-                inline=False
+                inline=False,
             )
 
         # Sección: Mapas en Común (Duelos Directos en el Top)
@@ -1202,7 +1268,9 @@ class OsuPresenter:
             if is_es:
                 c_title = f"{DaletAtoms.GLYPH_STAR} Mapas en Común en Top ({tot_c}) │ {u1_name[:10]} {cw1} – {cw2} {u2_name[:10]}"
             else:
-                c_title = f"{DaletAtoms.GLYPH_STAR} Shared Top Maps ({tot_c}) │ {u1_name[:10]} {cw1} – {cw2} {u2_name[:10]}"
+                c_title = (
+                    f"{DaletAtoms.GLYPH_STAR} Shared Top Maps ({tot_c}) │ {u1_name[:10]} {cw1} – {cw2} {u2_name[:10]}"
+                )
 
             duel_lines = []
             for dm in c_maps[:3]:
@@ -1227,7 +1295,9 @@ class OsuPresenter:
         hours_winner = u1_name[:10] if h1 > h2 else (u2_name[:10] if h2 > h1 else "=")
         tot_grades1 = ss1 + s_count1
         tot_grades2 = ss2 + s_count2
-        grades_winner = u1_name[:10] if tot_grades1 > tot_grades2 else (u2_name[:10] if tot_grades2 > tot_grades1 else "=")
+        grades_winner = (
+            u1_name[:10] if tot_grades1 > tot_grades2 else (u2_name[:10] if tot_grades2 > tot_grades1 else "=")
+        )
 
         consistency_lines = [
             f"{DaletAtoms.GLYPH_SUB} **Max Combo**: `{mc1:,}x` vs `{mc2:,}x` ({combo_winner})",
@@ -1238,17 +1308,13 @@ class OsuPresenter:
         embed.add_field(
             name=f"{DaletAtoms.GLYPH_POINTER} {t('osu.compare_consistency_title', lang)}",
             value="\n".join(consistency_lines),
-            inline=False
+            inline=False,
         )
 
         if verdict_text and verdict_text.strip():
             clean_verdict = verdict_text.strip().replace('"', '')
             v_title = f"{DaletAtoms.GLYPH_VERDICT} " + ("Veredicto del Duelo" if is_es else "Duel Verdict")
-            embed.add_field(
-                name=v_title,
-                value=f"> *\"{clean_verdict}\"*",
-                inline=False
-            )
+            embed.add_field(name=v_title, value=f"> *\"{clean_verdict}\"*", inline=False)
 
         fav_avatar = user1_data.get("avatar_url") if wins1 >= wins2 else user2_data.get("avatar_url")
         if fav_avatar:
@@ -1258,7 +1324,6 @@ class OsuPresenter:
         srv_label = _server_title(srv_key)
         DaletMolecules.add_standard_footer(embed, context_text=f"Modo: {mode_name} {DaletAtoms.GLYPH_PIPE} {srv_label}")
         return embed
-
 
     @staticmethod
     def build_skills_card(
@@ -1295,7 +1360,7 @@ class OsuPresenter:
         embed = discord.Embed(
             title=f"✦ Skill Breakdown ({_mode_title(mode)}{mod_tag}) — {username} {flag}".strip(),
             url=_profile_url(user_data, mode=mode, fallback_username=username),
-            color=DaletAtoms.COLOR_PRIMARY
+            color=DaletAtoms.COLOR_PRIMARY,
         )
         if avatar_url:
             embed.set_thumbnail(url=avatar_url)
@@ -1317,7 +1382,7 @@ class OsuPresenter:
         desc_lines = [
             f"{ov_prefix} **{lbl_overall}**: `{ov_pts:.1f} pts` {ov_glyph} `[{ov_tier}]` │ **PP**: `{pp:,.0f}` │ **Rank**: `{rank_str}`",
             f"{DaletAtoms.GLYPH_POINTER} **{lbl_strength}**: `{dominant}` (`{dom_pts:.1f} pts`) │ **{lbl_weakness}**: `{weakest}` (`{weak_pts:.1f} pts`)",
-            "`──────────────────────────────────────────`"
+            "`──────────────────────────────────────────`",
         ]
         embed.description = "\n".join(desc_lines)
 
@@ -1333,7 +1398,7 @@ class OsuPresenter:
             "Chordjack": DaletAtoms.GLYPH_CHORDJACK,
             "LN": DaletAtoms.GLYPH_LN,
             "Stream": DaletAtoms.GLYPH_STREAM,
-            "Tech": DaletAtoms.GLYPH_TECH
+            "Tech": DaletAtoms.GLYPH_TECH,
         }
 
         active_skills = OsuAnalyzer.get_mode_skills(mode)
@@ -1368,19 +1433,18 @@ class OsuPresenter:
             embed.add_field(
                 name=f"{icon} {sk_name} │ `{bar_str}` `{pts:.1f} pts` {t_glyph} `[{t_name}]`",
                 value=field_val,
-                inline=False
+                inline=False,
             )
 
         if roast_text:
             clean_roast = roast_text.strip().replace('"', '')
             verdict_title = f"{DaletAtoms.GLYPH_VERDICT} " + t("osu.skills_verdict", lang)
-            embed.add_field(
-                name=verdict_title,
-                value=f"> *\"{clean_roast}\"*",
-                inline=False
-            )
+            embed.add_field(name=verdict_title, value=f"> *\"{clean_roast}\"*", inline=False)
 
-        DaletMolecules.add_standard_footer(embed, context_text=f"ID: {user_id} {DaletAtoms.GLYPH_PIPE} osu! {_mode_title(mode)} {DaletAtoms.GLYPH_PIPE} {srv_label}")
+        DaletMolecules.add_standard_footer(
+            embed,
+            context_text=f"ID: {user_id} {DaletAtoms.GLYPH_PIPE} osu! {_mode_title(mode)} {DaletAtoms.GLYPH_PIPE} {srv_label}",
+        )
         return embed
 
     @staticmethod
@@ -1430,7 +1494,9 @@ class OsuPresenter:
         max_combo = int(sim.get("max_combo") or bm.get("max_combo") or 0)
         n_circles = int(sim.get("n_circles") if sim.get("n_circles") is not None else (bm.get("count_circles") or 0))
         n_sliders = int(sim.get("n_sliders") if sim.get("n_sliders") is not None else (bm.get("count_sliders") or 0))
-        n_spinners = int(sim.get("n_spinners") if sim.get("n_spinners") is not None else (bm.get("count_spinners") or 0))
+        n_spinners = int(
+            sim.get("n_spinners") if sim.get("n_spinners") is not None else (bm.get("count_spinners") or 0)
+        )
 
         header_title = f"{artist} - {title} [{version}]" if artist else f"{title} [{version}]"
         embed = discord.Embed(
@@ -1441,8 +1507,7 @@ class OsuPresenter:
         mode_emoji = DaletAtoms.get_mode_emoji(mode)
         mode_txt = f"{mode_emoji} {_mode_title(mode)}" if mode_emoji else _mode_title(mode)
         embed.description = (
-            f"**{mods_str}** · **{stars:.2f}★** · {status} · {mode_txt}\n"
-            f"**{t('osu.map_mapper', lang)}**: {mapper}"
+            f"**{mods_str}** · **{stars:.2f}★** · {status} · {mode_txt}\n**{t('osu.map_mapper', lang)}**: {mapper}"
         )
 
         combo_txt = f"{max_combo:,}x" if max_combo > 0 else "N/A"
@@ -1463,10 +1528,7 @@ class OsuPresenter:
             pp_99 = pp_dict.get(99, 0.0)
             pp_100 = pp_dict.get(100, 0.0)
             pp_val_txt = (
-                f"95% **{pp_95:.0f}pp** · "
-                f"98% **{pp_98:.0f}pp** · "
-                f"99% **{pp_99:.0f}pp** · "
-                f"SS **{pp_100:.0f}pp**"
+                f"95% **{pp_95:.0f}pp** · 98% **{pp_98:.0f}pp** · 99% **{pp_99:.0f}pp** · SS **{pp_100:.0f}pp**"
             )
             embed.add_field(
                 name=f"{DaletAtoms.GLYPH_ACCURACY} {t('osu.map_pp_table', lang)}",
@@ -1527,13 +1589,20 @@ class OsuPresenter:
         )
 
         mode_emoji = DaletAtoms.get_mode_emoji(mode)
-        header_line = f"**[{artist} - {title} [{version}]]({map_url})**" if artist else f"**[{title} [{version}]]({map_url})**"
+        header_line = (
+            f"**[{artist} - {title} [{version}]]({map_url})**" if artist else f"**[{title} [{version}]]({map_url})**"
+        )
         meta_prefix = f"{mode_emoji} · " if mode_emoji else ""
         meta_line = f"{meta_prefix}{base_sr:.2f}★ · {base_bpm:.0f} BPM · {length_str}"
 
         if not scores:
             if mods_filter and total_unfiltered > 0:
-                empty_msg = t("osu.map_compare_none_filtered", lang, username=username, mods=str(mods_filter).upper().replace("+", "").strip())
+                empty_msg = t(
+                    "osu.map_compare_none_filtered",
+                    lang,
+                    username=username,
+                    mods=str(mods_filter).upper().replace("+", "").strip(),
+                )
             else:
                 empty_msg = t("osu.map_compare_none", lang, username=username)
             embed.description = f"{header_line}\n{meta_line}\n\n{DaletAtoms.GLYPH_POINTER} {empty_msg}"
@@ -1545,7 +1614,11 @@ class OsuPresenter:
                 pp_disp = _format_play_pp(s, lang=lang, compact=True, decimals=2) or f"**{t('osu.no_pp', lang)}**"
                 acc = _format_acc(s.get("accuracy", 0.0))
                 mods_str = _format_mods(s.get("mods", []))
-                sr = s.get("official_sr") or (s.get("beatmap_attributes") or {}).get("star_rating") or _calc_effective_sr(bm, s.get("mods", []), mode=mode)
+                sr = (
+                    s.get("official_sr")
+                    or (s.get("beatmap_attributes") or {}).get("star_rating")
+                    or _calc_effective_sr(bm, s.get("mods", []), mode=mode)
+                )
 
                 stats = s.get("statistics") or {}
                 c300 = int(stats.get("count_300") or 0)
@@ -1611,7 +1684,11 @@ class OsuPresenter:
 
         lines = [" · ".join(meta_parts)]
         if not recs:
-            empty_txt = "No encontré mapas nuevos en ese rango; prueba otro estilo o quita mods." if lang == "es" else "No fresh maps found in that range; try another style or mods."
+            empty_txt = (
+                "No encontré mapas nuevos en ese rango; prueba otro estilo o quita mods."
+                if lang == "es"
+                else "No fresh maps found in that range; try another style or mods."
+            )
             lines.append(f"\n{DaletAtoms.GLYPH_POINTER} {empty_txt}")
         else:
             lines.append("")
@@ -1637,10 +1714,7 @@ class OsuPresenter:
                     pp_bits.append(f"99%: **{int(r['pp_99'])}pp**")
                 pp_str = " · ".join(pp_bits) if pp_bits else f"AR {r.get('ar', 0)} · CS {r.get('cs', 0)}"
 
-                lines.append(
-                    f"**#{idx}** [{label}]({url}) · **{sr:.2f}★**\n"
-                    f"└ {bpm} BPM · {dur}{year_str} · {pp_str}"
-                )
+                lines.append(f"**#{idx}** [{label}]({url}) · **{sr:.2f}★**\n└ {bpm} BPM · {dur}{year_str} · {pp_str}")
 
         embed = discord.Embed(
             title=title_txt,
@@ -1653,5 +1727,3 @@ class OsuPresenter:
 
 async def setup(bot):
     pass
-
-

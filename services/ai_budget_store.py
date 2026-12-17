@@ -9,6 +9,7 @@ Por qué así:
 - Se usa Turso (no el SQLite local) porque el disco de Render se borra en cada deploy.
 - Si la BD falla, lo pendiente se conserva y se reintenta al minuto siguiente.
 """
+
 import logging
 from datetime import datetime, timedelta, timezone
 
@@ -21,6 +22,7 @@ KEEP_DAYS = 30
 
 def _db_available() -> bool:
     from database.turso_client import TursoClient
+
     return TursoClient.is_available()
 
 
@@ -46,9 +48,7 @@ class AiBudgetStore(BaseRepository):
         if not self._is_available() or not await self.ensure_schema():
             return False
         day = budget.day
-        rows = await self.fetch_all(
-            "SELECT Kind, EntityID, Tokens, Requests FROM AiUsageDaily WHERE Day = ?", day
-        )
+        rows = await self.fetch_all("SELECT Kind, EntityID, Tokens, Requests FROM AiUsageDaily WHERE Day = ?", day)
         budget.load(day, rows)
         logger.info(f"Presupuesto de IA: cargadas {len(rows)} filas de uso de hoy ({day}).")
         return True

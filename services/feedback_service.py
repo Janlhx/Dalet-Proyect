@@ -34,8 +34,7 @@ class FeedbackService:
 
         try:
             feedbacks = await SQLiteManager.fetch_all(
-                "SELECT CreatedAt FROM Feedbacks WHERE UserID = ? ORDER BY CreatedAt DESC LIMIT 1",
-                user_id
+                "SELECT CreatedAt FROM Feedbacks WHERE UserID = ? ORDER BY CreatedAt DESC LIMIT 1", user_id
             )
             if feedbacks and feedbacks[0] and feedbacks[0][0]:
                 raw_time = str(feedbacks[0][0])
@@ -57,7 +56,7 @@ class FeedbackService:
         author: discord.User | discord.Member,
         content: str,
         guild: discord.Guild | None = None,
-        channel: discord.abc.GuildChannel | None = None
+        channel: discord.abc.GuildChannel | None = None,
     ) -> bool:
         """Sends a private DM to the application owner and saves feedback into SQLite."""
         # 1. Guardar siempre en SQLite para consulta en Dashboard
@@ -71,7 +70,7 @@ class FeedbackService:
                 server_name=guild.name if guild else "Direct Message",
                 channel_id=channel.id if channel else None,
                 channel_name=channel.name if channel and hasattr(channel, "name") else "DM",
-                content=content
+                content=content,
             )
             cls._cooldowns[author.id] = time.time()
         except Exception as e:
@@ -121,21 +120,15 @@ class FeedbackService:
                 title=f"{DaletAtoms.EMOJI_DALET} Nuevo Feedback / New Feedback",
                 description=content,
                 color=DaletAtoms.COLOR_PRIMARY,
-                timestamp=discord.utils.utcnow()
+                timestamp=discord.utils.utcnow(),
             )
             embed.add_field(
-                name="Autor / Author",
-                value=f"{author.mention} (`{author.name}` • ID: `{author.id}`)",
-                inline=False
+                name="Autor / Author", value=f"{author.mention} (`{author.name}` • ID: `{author.id}`)", inline=False
             )
             guild_info = f"{guild.name} (ID: `{guild.id}`)" if guild else "Direct Message (DM)"
             embed.add_field(name="Servidor / Server", value=guild_info, inline=False)
             if channel and hasattr(channel, "mention"):
-                embed.add_field(
-                    name="Canal / Channel",
-                    value=f"{channel.mention} (`#{channel.name}`)",
-                    inline=False
-                )
+                embed.add_field(name="Canal / Channel", value=f"{channel.mention} (`#{channel.name}`)", inline=False)
             if author.display_avatar:
                 embed.set_thumbnail(url=author.display_avatar.url)
             embed.set_footer(text=f"Dalet Feedback Dispatcher │ {DaletAtoms.VERSION}")
@@ -143,7 +136,7 @@ class FeedbackService:
             dm_channel = await owner.create_dm()
             await dm_channel.send(
                 content=f"{DaletAtoms.GLYPH_POINTER} {owner.mention}, ¡has recibido un nuevo feedback de un usuario!",
-                embed=embed
+                embed=embed,
             )
             return True
         except Exception as e:

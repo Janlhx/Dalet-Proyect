@@ -26,7 +26,9 @@ class TestStartupValidation(unittest.TestCase):
 
     def test_validate_environment_missing_all_ai_keys(self):
         """Lanza SystemExit(1) si no hay ni GEMINI_API_KEY ni OPENROUTER_API_KEY."""
-        with patch.dict(os.environ, {"DISCORD_TOKEN": "mock_token", "GEMINI_API_KEY": "", "OPENROUTER_API_KEY": ""}, clear=True):
+        with patch.dict(
+            os.environ, {"DISCORD_TOKEN": "mock_token", "GEMINI_API_KEY": "", "OPENROUTER_API_KEY": ""}, clear=True
+        ):
             with self.assertRaises(SystemExit) as cm:
                 dalet_main.validate_environment()
             self.assertEqual(cm.exception.code, 1)

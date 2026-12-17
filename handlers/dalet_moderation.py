@@ -22,7 +22,7 @@ _SEVERITY_COLORS = {
     "illegal": DaletAtoms.COLOR_ERROR,
     "flood": DaletAtoms.COLOR_PURPLE,
 }
-_ACTION_LABELS   = {"notify": "Notificar", "timeout": "Timeout"}
+_ACTION_LABELS = {"notify": "Notificar", "timeout": "Timeout"}
 _EXEMPT_MODULE_NAMES = {
     "all": f"{DaletAtoms.EMOJI_DALET} Todo el canal",
     "flood": f"{DaletAtoms.GLYPH_SUB} Anti-Flood",
@@ -140,9 +140,13 @@ class ModerationCog(commands.Cog, name="Moderación"):
 
         try:
             await message.delete()
-            logger.info(f"[MOD] Mensaje {message.id} de {author} eliminado por infracción ({result.severity}: {result.reason})")
+            logger.info(
+                f"[MOD] Mensaje {message.id} de {author} eliminado por infracción ({result.severity}: {result.reason})"
+            )
         except discord.Forbidden:
-            logger.warning(f"[MOD] Sin permisos (Manage Messages) para borrar mensaje {message.id} en #{message.channel.name}")
+            logger.warning(
+                f"[MOD] Sin permisos (Manage Messages) para borrar mensaje {message.id} en #{message.channel.name}"
+            )
         except discord.NotFound:
             pass
 
@@ -178,7 +182,9 @@ class ModerationCog(commands.Cog, name="Moderación"):
                 return "user_not_in_guild"
 
         if action == "timeout":
-            if not guild.me or not (guild.me.guild_permissions.moderate_members or guild.me.guild_permissions.administrator):
+            if not guild.me or not (
+                guild.me.guild_permissions.moderate_members or guild.me.guild_permissions.administrator
+            ):
                 return "timeout_fallido (Dalet no tiene el permiso 'Time out members' / 'Moderar miembros')"
             if member == guild.owner:
                 return "timeout_fallido (es owner)"
@@ -216,6 +222,7 @@ class ModerationCog(commands.Cog, name="Moderación"):
 
         # Pausa global por bloqueo de IP: la acción de moderación ya se aplicó, solo se omite el aviso
         from services.discord_guard import is_paused
+
         if is_paused(self.bot):
             logger.info(f"Aviso de moderación omitido (pausa por bloqueo de IP): {action_taken} a {message.author.id}")
             return
@@ -233,7 +240,9 @@ class ModerationCog(commands.Cog, name="Moderación"):
         embed.add_field(name="Acción", value=action_taken, inline=True)
 
         if is_spam:
-            embed.add_field(name=f"{DaletAtoms.GLYPH_UP} Spam cross-canal", value="Detectado en múltiples canales", inline=False)
+            embed.add_field(
+                name=f"{DaletAtoms.GLYPH_UP} Spam cross-canal", value="Detectado en múltiples canales", inline=False
+            )
 
         if message.content:
             preview = message.content[:200]
@@ -256,6 +265,7 @@ class ModerationCog(commands.Cog, name="Moderación"):
         except discord.HTTPException as e:
             if e.status == 429:
                 from services.discord_guard import pause_for_ip_block
+
                 await pause_for_ip_block(self.bot, e, "mod_log", origin="dalet_moderation")
             else:
                 logger.warning(f"No se pudo enviar el aviso de moderación: {e}")
@@ -312,7 +322,10 @@ class ModerationCog(commands.Cog, name="Moderación"):
             log_channel_id=log_channel.id,
             enabled=True,
         )
-        await interaction.followup.send(f"{DaletAtoms.GLYPH_CHECK} Canal de alertas de moderación actualizado a {log_channel.mention}.", ephemeral=True)
+        await interaction.followup.send(
+            f"{DaletAtoms.GLYPH_CHECK} Canal de alertas de moderación actualizado a {log_channel.mention}.",
+            ephemeral=True,
+        )
 
     @mod_group.command(name="action", description="Cambia la acción para contenido NSFW (notify o timeout).")
     @app_commands.describe(action="Acción a aplicar al detectar contenido adulto.")
@@ -323,7 +336,10 @@ class ModerationCog(commands.Cog, name="Moderación"):
             server_id=interaction.guild_id,
             action=action,
         )
-        await interaction.followup.send(f"{DaletAtoms.GLYPH_CHECK} Acción por defecto para NSFW cambiada a: **{_ACTION_LABELS[action]}**.", ephemeral=True)
+        await interaction.followup.send(
+            f"{DaletAtoms.GLYPH_CHECK} Acción por defecto para NSFW cambiada a: **{_ACTION_LABELS[action]}**.",
+            ephemeral=True,
+        )
 
     @mod_group.command(name="timeout", description="Cambia la duración del timeout/aislamiento en minutos.")
     @app_commands.describe(minutes="Minutos de duración del timeout (1 a 10080).")
@@ -335,7 +351,9 @@ class ModerationCog(commands.Cog, name="Moderación"):
             server_id=interaction.guild_id,
             timeout_minutes=minutes,
         )
-        await interaction.followup.send(f"{DaletAtoms.GLYPH_CHECK} Duración de timeout actualizada a: **{minutes} minutos**.", ephemeral=True)
+        await interaction.followup.send(
+            f"{DaletAtoms.GLYPH_CHECK} Duración de timeout actualizada a: **{minutes} minutos**.", ephemeral=True
+        )
 
     @mod_group.command(name="toggle", description="Activa o desactiva módulos de moderación individualmente.")
     @app_commands.describe(
@@ -366,10 +384,7 @@ class ModerationCog(commands.Cog, name="Moderación"):
         col_name, display_name = mod_map[module]
         new_val = (not cfg.get(col_name, True)) if enabled is None else enabled
 
-        await self.bot.admin_repo.update_moderation_config(
-            server_id=interaction.guild_id,
-            **{col_name: new_val}
-        )
+        await self.bot.admin_repo.update_moderation_config(server_id=interaction.guild_id, **{col_name: new_val})
 
         state_str = f"{DaletAtoms.GLYPH_CHECK} **Activado**" if new_val else f"{DaletAtoms.GLYPH_CROSS} **Desactivado**"
         embed = discord.Embed(
@@ -401,7 +416,9 @@ class ModerationCog(commands.Cog, name="Moderación"):
             cfg = await self.bot.admin_repo.get_moderation_config(server_id)
             ignored_map = cfg.get("ignored_channels_map", {}) if cfg else {}
             if not ignored_map:
-                return await interaction.followup.send(f"{DaletAtoms.GLYPH_SUB} No hay canales exentos de moderación.", ephemeral=True)
+                return await interaction.followup.send(
+                    f"{DaletAtoms.GLYPH_SUB} No hay canales exentos de moderación.", ephemeral=True
+                )
 
             lines = []
             for cid, mods in ignored_map.items():
@@ -420,12 +437,16 @@ class ModerationCog(commands.Cog, name="Moderación"):
 
         target_ch = channel or interaction.channel
         if not hasattr(target_ch, "id"):
-            return await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} Debes especificar un canal o hilo válido.", ephemeral=True)
+            return await interaction.followup.send(
+                f"{DaletAtoms.GLYPH_CROSS} Debes especificar un canal o hilo válido.", ephemeral=True
+            )
 
         if action == "add":
             updated_map = await self.bot.admin_repo.add_ignored_channel_module(server_id, target_ch.id, module)
             current_mods = updated_map.get(target_ch.id, {module})
-            mod_badges = ", ".join(_EXEMPT_MODULE_NAMES.get(m, m) for m in sorted(current_mods) if m in _EXEMPT_MODULE_NAMES)
+            mod_badges = ", ".join(
+                _EXEMPT_MODULE_NAMES.get(m, m) for m in sorted(current_mods) if m in _EXEMPT_MODULE_NAMES
+            )
             module_desc = _EXEMPT_MODULE_NAMES.get(module, module)
             embed = discord.Embed(
                 title=f"{DaletAtoms.GLYPH_CHECK} Exención Añadida en Canal",
@@ -445,7 +466,9 @@ class ModerationCog(commands.Cog, name="Moderación"):
             module_desc = _EXEMPT_MODULE_NAMES.get(module, module)
 
             if remaining_mods:
-                rem_badges = ", ".join(_EXEMPT_MODULE_NAMES.get(m, m) for m in sorted(remaining_mods) if m in _EXEMPT_MODULE_NAMES)
+                rem_badges = ", ".join(
+                    _EXEMPT_MODULE_NAMES.get(m, m) for m in sorted(remaining_mods) if m in _EXEMPT_MODULE_NAMES
+                )
                 desc = (
                     f"Se ha removido la exención de **{module_desc}** en {target_ch.mention}.\n\n"
                     f"**Exenciones restantes en este canal:** {rem_badges}"
@@ -476,7 +499,9 @@ class ModerationCog(commands.Cog, name="Moderación"):
             server_id=interaction.guild_id,
             enabled=False,
         )
-        await interaction.followup.send(f"{DaletAtoms.GLYPH_CHECK} Moderación desactivada. Usa `/mod setup` para reactivarla.", ephemeral=True)
+        await interaction.followup.send(
+            f"{DaletAtoms.GLYPH_CHECK} Moderación desactivada. Usa `/mod setup` para reactivarla.", ephemeral=True
+        )
 
     @mod_group.command(name="status", description="Muestra la configuración granular y módulos activos.")
     @app_commands.checks.has_permissions(manage_messages=True)
@@ -484,7 +509,9 @@ class ModerationCog(commands.Cog, name="Moderación"):
         await interaction.response.defer(ephemeral=True)
         config = await self.bot.admin_repo.get_moderation_config(interaction.guild_id)
 
-        embed = discord.Embed(title=f"{DaletAtoms.EMOJI_DALET} Estado de la Auto-Moderación", color=DaletAtoms.COLOR_INFO)
+        embed = discord.Embed(
+            title=f"{DaletAtoms.EMOJI_DALET} Estado de la Auto-Moderación", color=DaletAtoms.COLOR_INFO
+        )
 
         if not config or not config["enabled"]:
             embed.description = "La auto-moderación está **desactivada** en este servidor.\nUsa `/mod setup` para activarla con un clic."
@@ -492,7 +519,9 @@ class ModerationCog(commands.Cog, name="Moderación"):
 
         log_ch = interaction.guild.get_channel(config.get("log_channel_id") or 0)
         embed.add_field(name="Estado General", value=f"{DaletAtoms.GLYPH_CHECK} Activa", inline=True)
-        embed.add_field(name="Canal de Alertas", value=log_ch.mention if log_ch else f"{DaletAtoms.GLYPH_UP} Sin canal", inline=True)
+        embed.add_field(
+            name="Canal de Alertas", value=log_ch.mention if log_ch else f"{DaletAtoms.GLYPH_UP} Sin canal", inline=True
+        )
         shown_action = "timeout" if config["action"] == "ban" else config["action"]
         embed.add_field(name="Acción Adulto (NSFW)", value=_ACTION_LABELS.get(shown_action, shown_action), inline=True)
         embed.add_field(name="Duración Timeout", value=f"{config['timeout_minutes']} min", inline=True)
@@ -518,13 +547,14 @@ class ModerationCog(commands.Cog, name="Moderación"):
             f"{DaletAtoms.GLYPH_CHECK if config.get('filter_scams', True) else DaletAtoms.GLYPH_CROSS} **Anti-Phishing & Scams:** {'Activo' if config.get('filter_scams', True) else 'Desactivado'}",
             f"{DaletAtoms.GLYPH_CHECK} **Protección Ilegal (CSAM):** Siempre Activa",
         ]
-        embed.add_field(name=f"{DaletAtoms.GLYPH_POINTER} Módulos Granulares", value="\n".join(modules_lines), inline=False)
+        embed.add_field(
+            name=f"{DaletAtoms.GLYPH_POINTER} Módulos Granulares", value="\n".join(modules_lines), inline=False
+        )
 
         recent = await self.bot.admin_repo.get_recent_mod_actions(interaction.guild_id, limit=5)
         if recent:
             lines = [
-                f"`{r['UserName']}` — {r['Severity']} — {r['ActionTaken']} ({r['OccurredAt'][:16]})"
-                for r in recent
+                f"`{r['UserName']}` — {r['Severity']} — {r['ActionTaken']} ({r['OccurredAt'][:16]})" for r in recent
             ]
             embed.add_field(name=f"{DaletAtoms.GLYPH_POINTER} Últimas acciones", value="\n".join(lines), inline=False)
 
@@ -541,11 +571,15 @@ class ModerationCog(commands.Cog, name="Moderación"):
     @mod_status.error
     async def mod_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
         if isinstance(error, app_commands.MissingPermissions):
-            await interaction.response.send_message(f"{DaletAtoms.GLYPH_CROSS} Necesitas permisos de administrador.", ephemeral=True)
+            await interaction.response.send_message(
+                f"{DaletAtoms.GLYPH_CROSS} Necesitas permisos de administrador.", ephemeral=True
+            )
         else:
             logger.error(f"Error en comando /mod: {error}")
             if not interaction.response.is_done():
-                await interaction.response.send_message(f"{DaletAtoms.GLYPH_CROSS} Error inesperado al procesar el comando.", ephemeral=True)
+                await interaction.response.send_message(
+                    f"{DaletAtoms.GLYPH_CROSS} Error inesperado al procesar el comando.", ephemeral=True
+                )
 
 
 async def setup(bot: commands.Bot):

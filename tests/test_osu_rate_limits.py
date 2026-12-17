@@ -1,4 +1,5 @@
 """Spec-016: 429 + Retry-After en la API de osu!, cliente compartido y cooldowns por usuario."""
+
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx

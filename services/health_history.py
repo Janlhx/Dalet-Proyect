@@ -10,6 +10,7 @@ Guarda en memoria (se pierde al reiniciar el bot) dos cosas:
 Lo alimenta una tarea en segundo plano (DashboardService._sampler_loop) cada 60 s,
 así que el historial existe aunque nadie tenga el Dashboard abierto.
 """
+
 from __future__ import annotations
 
 import threading

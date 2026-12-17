@@ -9,6 +9,7 @@ Reglas al insertar (`add`):
 - como mucho un hito por tipo, usuario y día (UTC);
 - como mucho 30 filas por usuario y nada de más de 60 días.
 """
+
 import logging
 from datetime import datetime, timezone
 
@@ -44,7 +45,9 @@ class OsuMilestoneRepository(BaseRepository):
         if res is None:
             return False
         await self.execute("CREATE INDEX IF NOT EXISTS idx_osumilestones_user ON OsuMilestones(UserID, CreatedAt DESC)")
-        await self.execute("CREATE INDEX IF NOT EXISTS idx_osumilestones_server ON OsuMilestones(ServerID, CreatedAt DESC)")
+        await self.execute(
+            "CREATE INDEX IF NOT EXISTS idx_osumilestones_server ON OsuMilestones(ServerID, CreatedAt DESC)"
+        )
         self._schema_ready = True
         return True
 
@@ -54,40 +57,60 @@ class OsuMilestoneRepository(BaseRepository):
         if mode:
             rows = await self.fetch_all(
                 f"SELECT {_COLUMNS} FROM OsuMilestones WHERE UserID = ? AND Kind = ? AND Mode = ? "
-                "ORDER BY MilestoneID DESC LIMIT 1", int(user_id), kind, mode,
+                "ORDER BY MilestoneID DESC LIMIT 1",
+                int(user_id),
+                kind,
+                mode,
             )
         else:
             rows = await self.fetch_all(
                 f"SELECT {_COLUMNS} FROM OsuMilestones WHERE UserID = ? AND Kind = ? ORDER BY MilestoneID DESC LIMIT 1",
-                int(user_id), kind,
+                int(user_id),
+                kind,
             )
         return _row_to_dict(rows[0]) if rows else None
 
     async def add(
-        self, user_id: int, server_id: int | None, mode: str, kind: str, value: float | None,
-        detail: str, score_id: int | None = None,
+        self,
+        user_id: int,
+        server_id: int | None,
+        mode: str,
+        kind: str,
+        value: float | None,
+        detail: str,
+        score_id: int | None = None,
     ) -> bool:
         if kind not in KINDS or not detail or not await self.ensure_schema():
             return False
         uid = int(user_id)
         if score_id:
             dup = await self.fetch_all(
-                "SELECT 1 FROM OsuMilestones WHERE UserID = ? AND Kind = ? AND ScoreID = ? LIMIT 1", uid, kind, int(score_id)
+                "SELECT 1 FROM OsuMilestones WHERE UserID = ? AND Kind = ? AND ScoreID = ? LIMIT 1",
+                uid,
+                kind,
+                int(score_id),
             )
             if dup:
                 return False
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         same_day = await self.fetch_all(
             "SELECT 1 FROM OsuMilestones WHERE UserID = ? AND Kind = ? AND substr(CreatedAt, 1, 10) = ? LIMIT 1",
-            uid, kind, today,
+            uid,
+            kind,
+            today,
         )
         if same_day:
             return False
         res = await self.execute(
             "INSERT INTO OsuMilestones (UserID, ServerID, Mode, Kind, Value, Detail, ScoreID, CreatedAt) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            uid, int(server_id) if server_id else None, mode, kind,
-            float(value) if value is not None else None, detail[:200], int(score_id) if score_id else None,
+            uid,
+            int(server_id) if server_id else None,
+            mode,
+            kind,
+            float(value) if value is not None else None,
+            detail[:200],
+            int(score_id) if score_id else None,
             datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
         )
         if res is None:
@@ -98,7 +121,9 @@ class OsuMilestoneRepository(BaseRepository):
         await self.execute(
             "DELETE FROM OsuMilestones WHERE UserID = ? AND MilestoneID NOT IN ("
             "SELECT MilestoneID FROM OsuMilestones WHERE UserID = ? ORDER BY MilestoneID DESC LIMIT ?)",
-            uid, uid, MAX_PER_USER,
+            uid,
+            uid,
+            MAX_PER_USER,
         )
         logger.info(f"[OsuMilestone] {kind} guardado para {uid}: {detail}")
         return True
@@ -109,7 +134,10 @@ class OsuMilestoneRepository(BaseRepository):
         rows = await self.fetch_all(
             f"SELECT {_COLUMNS} FROM OsuMilestones WHERE UserID = ? AND ServerID IS ? "
             "AND CreatedAt >= datetime('now', ?) ORDER BY MilestoneID DESC LIMIT ?",
-            int(user_id), int(server_id) if server_id else None, f"-{int(days)} days", int(limit),
+            int(user_id),
+            int(server_id) if server_id else None,
+            f"-{int(days)} days",
+            int(limit),
         )
         return [_row_to_dict(r) for r in rows]
 
@@ -120,14 +148,17 @@ class OsuMilestoneRepository(BaseRepository):
         rows = await self.fetch_all(
             f"SELECT {_COLUMNS} FROM OsuMilestones WHERE ServerID = ? "
             "AND CreatedAt >= datetime('now', ?) ORDER BY MilestoneID DESC LIMIT ?",
-            int(server_id), f"-{int(days)} days", int(limit),
+            int(server_id),
+            f"-{int(days)} days",
+            int(limit),
         )
         return [_row_to_dict(r) for r in rows]
 
     async def mark_surfaced(self, milestone_id: int) -> None:
         await self.execute(
             "UPDATE OsuMilestones SET SurfacedAt = ? WHERE MilestoneID = ?",
-            datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), int(milestone_id),
+            datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+            int(milestone_id),
         )
 
     async def count_for_user(self, user_id: int) -> int:

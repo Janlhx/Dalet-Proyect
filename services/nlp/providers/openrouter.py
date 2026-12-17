@@ -1,12 +1,19 @@
 """Proveedor OpenRouter (Spec-020: extraído de nlp_service.py sin cambios de lógica)."""
+
 from services.nlp._base import *  # noqa: F401,F403
 
 
 class OpenRouterMixin:
     async def _generate_openrouter_reply(
-        self, trigger: str, context: str, username: str,
-        bot_name: str, image_description: str = "", is_fallback: bool = False,
-        is_reactive: bool = False, **kwargs
+        self,
+        trigger: str,
+        context: str,
+        username: str,
+        bot_name: str,
+        image_description: str = "",
+        is_fallback: bool = False,
+        is_reactive: bool = False,
+        **kwargs,
     ):
         if not self.openrouter_api_key:
             return None
@@ -20,7 +27,7 @@ class OpenRouterMixin:
             "google/gemini-2.0-flash-001",
             "meta-llama/llama-3.3-70b-instruct",
             "qwen/qwen-2.5-72b-instruct",
-            "mistralai/mistral-small-24b-instruct-2501"
+            "mistralai/mistral-small-24b-instruct-2501",
         )
         for cand in candidates:
             if cand not in models_to_try:
@@ -31,7 +38,7 @@ class OpenRouterMixin:
             "Authorization": f"Bearer {self.openrouter_api_key}",
             "HTTP-Referer": "https://dalet-proyect.onrender.com",
             "X-Title": "Dalet Discord Bot",
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
         }
 
         lang = kwargs.get("language", "en")
@@ -44,12 +51,9 @@ class OpenRouterMixin:
             t0 = time.time()
             data = {
                 "model": model_name,
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_msg}
-                ],
+                "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_msg}],
                 "temperature": 0.65,
-                "max_tokens": max_tokens
+                "max_tokens": max_tokens,
             }
 
             try:
@@ -89,17 +93,19 @@ class OpenRouterMixin:
 
                 asyncio.create_task(self._record_telemetry_delta("openrouter", 1, p_tokens, c_tokens, 0.0))
 
-                self.telemetry["recent_interactions"].append({
-                    "provider": "OpenRouter",
-                    "model": model_name,
-                    "user": username,
-                    "trigger": trigger[:50] + ("..." if len(trigger) > 50 else ""),
-                    **self._feed_extras(reply_text),
-                    "latency_ms": latency_ms,
-                    "prompt_tokens": p_tokens,
-                    "completion_tokens": c_tokens,
-                    "timestamp": time.strftime("%H:%M:%S")
-                })
+                self.telemetry["recent_interactions"].append(
+                    {
+                        "provider": "OpenRouter",
+                        "model": model_name,
+                        "user": username,
+                        "trigger": trigger[:50] + ("..." if len(trigger) > 50 else ""),
+                        **self._feed_extras(reply_text),
+                        "latency_ms": latency_ms,
+                        "prompt_tokens": p_tokens,
+                        "completion_tokens": c_tokens,
+                        "timestamp": time.strftime("%H:%M:%S"),
+                    }
+                )
                 if len(self.telemetry["recent_interactions"]) > 30:
                     self.telemetry["recent_interactions"].pop(0)
 

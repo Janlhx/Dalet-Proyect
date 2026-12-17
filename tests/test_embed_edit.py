@@ -1,4 +1,5 @@
 """Regresión: editar la tarjeta de d.top / d.rb no debe sacar la gráfica fuera del embed."""
+
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -15,10 +16,10 @@ def _sent_message():
     """Así devuelve Discord el mensaje: el embed ya trae la URL del CDN, no attachment://."""
     sent = discord.Embed(title="Top Plays")
     sent.set_image(url=CDN)
-    att = SimpleNamespace(filename="pp_distribution.png",
-                          url="https://cdn.discordapp.com/attachments/111/222/pp_distribution.png?ex=zzz")
-    return SimpleNamespace(embeds=[sent], attachments=[att], edit=AsyncMock(), id=1,
-                           channel=SimpleNamespace(id=2))
+    att = SimpleNamespace(
+        filename="pp_distribution.png", url="https://cdn.discordapp.com/attachments/111/222/pp_distribution.png?ex=zzz"
+    )
+    return SimpleNamespace(embeds=[sent], attachments=[att], edit=AsyncMock(), id=1, channel=SimpleNamespace(id=2))
 
 
 def test_reattach_points_image_back_to_attachment():
@@ -55,6 +56,7 @@ def test_voice_edit_keeps_chart_inside_embed():
 
 def test_edit_kwargs_without_attachments_sends_only_embed():
     from ui.embed_edit import edit_kwargs
+
     e = discord.Embed()
     assert edit_kwargs(SimpleNamespace(attachments=[]), e) == {"embed": e}
 
@@ -80,6 +82,7 @@ def test_reattach_media_proxy_url_with_single_image_attachment():
 def test_usage_achievement_edit_keeps_chart_inside_embed():
     """'Con Dalet' (logros de uso, típicos de quien usa el comando por primera vez) también edita."""
     from services import command_telemetry
+
     msg = _sent_message()
     bot = SimpleNamespace(admin_repo=SimpleNamespace(resolve_language=AsyncMock(return_value="es")))
 
@@ -95,9 +98,12 @@ def test_usage_achievement_edit_keeps_chart_inside_embed():
 def test_usage_achievement_edit_keeps_progress_chart_inside_embed():
     """/progress y d.progress: el aviso 'Logro: ...' tampoco debe sacar progress.png del embed."""
     from services import command_telemetry
+
     sent = discord.Embed(title="Progreso")
     sent.set_image(url="https://media.discordapp.net/attachments/111/333/progress.png?ex=1&width=900")
-    att = SimpleNamespace(filename="progress.png", url="https://cdn.discordapp.com/attachments/111/333/progress.png?ex=2")
+    att = SimpleNamespace(
+        filename="progress.png", url="https://cdn.discordapp.com/attachments/111/333/progress.png?ex=2"
+    )
     msg = SimpleNamespace(embeds=[sent], attachments=[att], edit=AsyncMock())
     bot = SimpleNamespace(admin_repo=SimpleNamespace(resolve_language=AsyncMock(return_value="es")))
 

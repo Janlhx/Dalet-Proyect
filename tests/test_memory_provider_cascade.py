@@ -1,4 +1,5 @@
 """Cascada de proveedores de la destilación de memoria: DeepSeek -> Groq -> Gemini (opcional)."""
+
 import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -21,10 +22,13 @@ class _Resp:
 
 
 def _openai_ok(content=None):
-    return _Resp(200, {
-        "choices": [{"message": {"content": json.dumps(content or _VALID)}}],
-        "usage": {"prompt_tokens": 120, "completion_tokens": 30},
-    })
+    return _Resp(
+        200,
+        {
+            "choices": [{"message": {"content": json.dumps(content or _VALID)}}],
+            "usage": {"prompt_tokens": 120, "completion_tokens": 30},
+        },
+    )
 
 
 def _gemini_ok():
@@ -58,7 +62,10 @@ class _FakeHTTP:
 
 def _nlp(deepseek="ds-key", groq="groq-key", gemini="", http=None):
     return SimpleNamespace(
-        deepseek_api_key=deepseek, groq_api_key=groq, gemini_api_key=gemini, _http_client=http,
+        deepseek_api_key=deepseek,
+        groq_api_key=groq,
+        gemini_api_key=gemini,
+        _http_client=http,
     )
 
 
@@ -170,6 +177,7 @@ async def test_success_records_tokens_like_chat_providers():
 
     await mem._call_memory_llm(http, "p", nlp_service=nlp)
     import asyncio
+
     await asyncio.sleep(0)
 
     assert nlp.telemetry["deepseek"]["requests"] == 1
@@ -192,8 +200,11 @@ async def test_analyze_runs_with_only_deepseek_configured():
     mem = MemoryService(user_repo=repo)
     with patch.object(MemoryService, "_privacy_allows", AsyncMock(return_value=True)):
         await mem.analyze_and_record_memory(
-            user_id=1, user_name="Tester", user_message="jajaja buenísima esa, sigue así de seca",
-            dalet_reply="ni con HD pasas eso", nlp_service=_nlp(groq="", http=http),
+            user_id=1,
+            user_name="Tester",
+            user_message="jajaja buenísima esa, sigue así de seca",
+            dalet_reply="ni con HD pasas eso",
+            nlp_service=_nlp(groq="", http=http),
         )
     repo.add_persona_insight.assert_awaited_once()
     assert http.hosts() == ["api.deepseek.com"]

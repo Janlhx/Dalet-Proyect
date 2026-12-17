@@ -2,6 +2,7 @@
 Handler de Eventos Globales de Discord.
 Maneja: on_ready, on_command_error, on_guild_join.
 """
+
 import logging
 
 import discord
@@ -74,11 +75,16 @@ class EventsHandler(commands.Cog):
 
     async def on_app_command_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
         from ui.locales import t
+
         # Spec-026: registrar el fallo (los checks de cooldown/canal bloqueado no cuentan como fallo)
         if not isinstance(error, app_commands.CheckFailure):
             track_command(
-                self.bot, slash_name(interaction.command), interaction.user,
-                interaction.guild_id, interaction.channel_id, success=False,
+                self.bot,
+                slash_name(interaction.command),
+                interaction.user,
+                interaction.guild_id,
+                interaction.channel_id,
+                success=False,
             )
         lang = "en"
         try:
@@ -120,16 +126,24 @@ class EventsHandler(commands.Cog):
     @commands.Cog.listener()
     async def on_app_command_completion(self, interaction: discord.Interaction, command):
         track_command(
-            self.bot, slash_name(command), interaction.user,
-            interaction.guild_id, interaction.channel_id, success=True,
+            self.bot,
+            slash_name(command),
+            interaction.user,
+            interaction.guild_id,
+            interaction.channel_id,
+            success=True,
             card=getattr(interaction, "original_response", None),  # logros "Con Dalet": la línea va aquí
         )
 
     @commands.Cog.listener()
     async def on_command_completion(self, ctx: commands.Context):
         track_command(
-            self.bot, prefix_name(ctx.command), ctx.author,
-            ctx.guild.id if ctx.guild else None, ctx.channel.id, success=True,
+            self.bot,
+            prefix_name(ctx.command),
+            ctx.author,
+            ctx.guild.id if ctx.guild else None,
+            ctx.channel.id,
+            success=True,
             card=lambda: self._prefix_card(ctx),
         )
 
@@ -153,6 +167,7 @@ class EventsHandler(commands.Cog):
         if not self._synced:
             try:
                 import config
+
                 dev_guild_id = config.get_dev_guild_id() if config.IS_DEV else None
                 if dev_guild_id:
                     # Spec-015: en dev, registrar comandos solo en el servidor de pruebas (instantáneo)
@@ -168,6 +183,7 @@ class EventsHandler(commands.Cog):
 
             try:
                 from ui.atoms import DaletAtoms
+
                 app_emojis = await self.bot.fetch_application_emojis()
                 loaded_cnt = DaletAtoms.load_application_emojis(app_emojis)
                 logger.info(f"Application Emojis cargados en RAM: {loaded_cnt}")
@@ -181,12 +197,14 @@ class EventsHandler(commands.Cog):
             self._health_reported = True
             try:
                 from services.alerts import notify
+
                 notify("Dalet conectada", self._health_summary(), color=0x57F287)
             except Exception as e:
                 logger.debug(f"No se pudo enviar resumen de salud: {e}")
 
     def _health_summary(self) -> str:
         from database.turso_client import TursoClient
+
         lines = [f"Servidores: **{len(self.bot.guilds)}**"]
         nlp = getattr(self.bot, "nlp_service", None)
         if nlp is not None:
@@ -205,6 +223,7 @@ class EventsHandler(commands.Cog):
                 parts.append(f"{'✓' if ok else '✕'} {name}")
             lines.append("IA: " + " │ ".join(parts))
         import config
+
         if not config.turso_enabled():
             lines.append(f"BD: ✓ SQLite dev local ({config.sqlite_filename()}) · Turso de producción sin tocar")
         else:
@@ -220,6 +239,7 @@ class EventsHandler(commands.Cog):
     async def _safe_send(self, ctx, text: str):
         """Respuesta de error que respeta la pausa global y no deja escapar un 429."""
         from services.discord_guard import is_paused, pause_for_ip_block
+
         if is_paused(self.bot):
             return
         try:
@@ -236,13 +256,18 @@ class EventsHandler(commands.Cog):
         # Spec-026: registrar el fallo si hubo un comando real (no CommandNotFound ni checks)
         if ctx.command is not None and not isinstance(error, commands.CheckFailure):
             track_command(
-                self.bot, prefix_name(ctx.command), ctx.author,
-                ctx.guild.id if ctx.guild else None, ctx.channel.id, success=False,
+                self.bot,
+                prefix_name(ctx.command),
+                ctx.author,
+                ctx.guild.id if ctx.guild else None,
+                ctx.channel.id,
+                success=False,
             )
         if isinstance(error, commands.CommandNotFound):
             # Spec-023: los comandos secretos (d.ol, ...) los responde el cog de easter eggs
             try:
                 from handlers.dalet_eastereggs import match_prefixed
+
                 if match_prefixed(ctx.message.content):
                     return
             except Exception:
@@ -253,9 +278,7 @@ class EventsHandler(commands.Cog):
             await self._safe_send(ctx, "ese comando no lo tengo")
 
         elif isinstance(error, commands.MissingRequiredArgument):
-            await self._safe_send(
-                ctx, f"te faltan argumentos. revisa con `d.help {ctx.command.name}`"
-            )
+            await self._safe_send(ctx, f"te faltan argumentos. revisa con `d.help {ctx.command.name}`")
 
         elif isinstance(error, (commands.NotOwner, commands.MissingPermissions)):
             await self._safe_send(ctx, "no tienes permisos para hacer eso")
@@ -267,10 +290,9 @@ class EventsHandler(commands.Cog):
         elif isinstance(error, commands.CommandInvokeError):
             original = getattr(error, "original", error)
             if isinstance(original, discord.HTTPException) and original.status == 429:
-                logger.warning(
-                    f"Rate limit 429 en comando '{ctx.command}'. Throttle activo."
-                )
+                logger.warning(f"Rate limit 429 en comando '{ctx.command}'. Throttle activo.")
                 from services.discord_guard import pause_for_ip_block
+
                 await pause_for_ip_block(self.bot, original, f"command:{ctx.command}", origin="dalet_events")
                 return
             logger.error(f"Error en comando '{ctx.command}': {error}", exc_info=True)
@@ -331,24 +353,36 @@ _JOIN_TEXT = {
             "how each of you is, and I take osu! way too seriously."
         ),
         "fields": [
-            ("How to talk to me", [
-                "Mention me (`@Dalet`) or reply to one of my messages. That's it, no commands needed.",
-                "The more you talk to me, the better I know you. I get less cold with people I know.",
-                "Ask me anything. You'll get an answer. Whether you like it is another matter.",
-            ]),
-            ("The thing I love: osu!", [
-                "`/link <user>` so I can follow your plays.",
-                "`/recent`, `/top`, `/skills`: I'll show your numbers. And tell you what I think of them.",
-            ]),
-            ("For admins", [
-                "`/proactive`: lets me join conversations in a channel on my own. Off by default. "
-                "I won't spam, promise. Mostly.",
-                "`/language`: English or Spanish. `/lock`: channels where I stay quiet.",
-            ]),
-            ("Your data", [
-                "`/privacy me` shows what I remember about you. `/privacy forget` makes me forget it. "
-                "`/privacy optout` and I stop remembering.",
-            ]),
+            (
+                "How to talk to me",
+                [
+                    "Mention me (`@Dalet`) or reply to one of my messages. That's it, no commands needed.",
+                    "The more you talk to me, the better I know you. I get less cold with people I know.",
+                    "Ask me anything. You'll get an answer. Whether you like it is another matter.",
+                ],
+            ),
+            (
+                "The thing I love: osu!",
+                [
+                    "`/link <user>` so I can follow your plays.",
+                    "`/recent`, `/top`, `/skills`: I'll show your numbers. And tell you what I think of them.",
+                ],
+            ),
+            (
+                "For admins",
+                [
+                    "`/proactive`: lets me join conversations in a channel on my own. Off by default. "
+                    "I won't spam, promise. Mostly.",
+                    "`/language`: English or Spanish. `/lock`: channels where I stay quiet.",
+                ],
+            ),
+            (
+                "Your data",
+                [
+                    "`/privacy me` shows what I remember about you. `/privacy forget` makes me forget it. "
+                    "`/privacy optout` and I stop remembering.",
+                ],
+            ),
         ],
         "outro": "`/help` for everything else. `/feedback` if you want to complain to my creator. `/donate` if you ever feel like supporting me (never required).",
         "footer": "made by Litxe │ prefix d. or /",
@@ -362,24 +396,36 @@ _JOIN_TEXT = {
             "es cada uno, y me tomo osu! demasiado en serio."
         ),
         "fields": [
-            ("Cómo hablarme", [
-                "Mencióname (`@Dalet`) o respóndele a un mensaje mío. Ya, sin comandos.",
-                "Mientras más me hables, mejor te conozco. Con la gente que conozco soy menos fría.",
-                "Pregúntame lo que quieras. Te voy a responder. Que te guste es otro tema.",
-            ]),
-            ("Lo que me encanta: osu!", [
-                "`/link <usuario>` para seguir tus jugadas.",
-                "`/recent`, `/top`, `/skills`: te muestro tus números. Y te digo lo que pienso de ellos.",
-            ]),
-            ("Para admins", [
-                "`/proactive`: me deja meterme sola en las conversaciones de un canal. Apagado por "
-                "defecto. No voy a hacer spam, prometido. Casi.",
-                "`/language`: inglés o español. `/lock`: canales donde me quedo callada.",
-            ]),
-            ("Tus datos", [
-                "`/privacy me` muestra lo que recuerdo de ti. `/privacy forget` hace que lo olvide. "
-                "`/privacy optout` y dejo de recordar.",
-            ]),
+            (
+                "Cómo hablarme",
+                [
+                    "Mencióname (`@Dalet`) o respóndele a un mensaje mío. Ya, sin comandos.",
+                    "Mientras más me hables, mejor te conozco. Con la gente que conozco soy menos fría.",
+                    "Pregúntame lo que quieras. Te voy a responder. Que te guste es otro tema.",
+                ],
+            ),
+            (
+                "Lo que me encanta: osu!",
+                [
+                    "`/link <usuario>` para seguir tus jugadas.",
+                    "`/recent`, `/top`, `/skills`: te muestro tus números. Y te digo lo que pienso de ellos.",
+                ],
+            ),
+            (
+                "Para admins",
+                [
+                    "`/proactive`: me deja meterme sola en las conversaciones de un canal. Apagado por "
+                    "defecto. No voy a hacer spam, prometido. Casi.",
+                    "`/language`: inglés o español. `/lock`: canales donde me quedo callada.",
+                ],
+            ),
+            (
+                "Tus datos",
+                [
+                    "`/privacy me` muestra lo que recuerdo de ti. `/privacy forget` hace que lo olvide. "
+                    "`/privacy optout` y dejo de recordar.",
+                ],
+            ),
         ],
         "outro": "`/help` para todo lo demás. `/feedback` si quieres quejarte con mi creador. `/donate` si algún día quieres apoyarme (nunca es obligatorio).",
         "footer": "hecha por Litxe │ prefijo d. o /",
@@ -410,6 +456,7 @@ def build_join_embed(bot, lang: str = "en") -> discord.Embed:
 
 # ─── Vista interactiva para nuevos servidores ────────────────────────────────
 
+
 class GuildJoinView(discord.ui.View):
     """Botones interactivos adjuntos al mensaje de presentación de bienvenida."""
 
@@ -422,7 +469,7 @@ class GuildJoinView(discord.ui.View):
         if not interaction.user.guild_permissions.administrator:
             return await interaction.response.send_message(
                 f"{DaletAtoms.GLYPH_CROSS} Solo administradores del servidor pueden cambiar la configuración de idioma.",
-                ephemeral=True
+                ephemeral=True,
             )
         try:
             await self.bot.admin_repo.set_server_language(interaction.guild_id, "es")
@@ -433,11 +480,13 @@ class GuildJoinView(discord.ui.View):
             await interaction.followup.send(
                 "¡Listo! El idioma de Dalet en este servidor ha sido configurado en **Español**.\n"
                 "Usa `/help` o `d.help` para explorar los comandos en español.",
-                ephemeral=True
+                ephemeral=True,
             )
         except Exception as e:
             logger.error(f"Error cambiando idioma desde botón de bienvenida: {e}")
-            await interaction.response.send_message(f"{DaletAtoms.GLYPH_CROSS} Error configurando el idioma.", ephemeral=True)
+            await interaction.response.send_message(
+                f"{DaletAtoms.GLYPH_CROSS} Error configurando el idioma.", ephemeral=True
+            )
 
     @discord.ui.button(label="▸ Command Guide / Guía", style=discord.ButtonStyle.primary, custom_id="guild_join_help")
     async def help_button(self, interaction: discord.Interaction, button: discord.ui.Button):

@@ -1,4 +1,5 @@
 """Spec-031: supporters de Ko-fi (topes x2 con bolsa aparte, verificación por rol, grant/revoke, privacidad)."""
+
 import asyncio
 import sqlite3
 from types import SimpleNamespace
@@ -15,11 +16,17 @@ def run(coro):
 
 
 def _budget(monkeypatch, **env):
-    defaults = {"AI_DAILY_TOKENS_PER_SERVER": "1000", "AI_DAILY_TOKENS_PER_USER": "100",
-                "AI_REPLIES_PER_CHANNEL_PER_MINUTE": "0", "AI_UNLIMITED_SERVERS": "",
-                "AI_DAILY_IMAGES_PER_USER": "2", "AI_DAILY_IMAGES_PER_SERVER": "40",
-                "SUPPORTER_TOKEN_MULTIPLIER": "2", "SUPPORTER_IMAGE_MULTIPLIER": "2",
-                "SUPPORTER_POOL_DAILY_TOKENS": "500"}
+    defaults = {
+        "AI_DAILY_TOKENS_PER_SERVER": "1000",
+        "AI_DAILY_TOKENS_PER_USER": "100",
+        "AI_REPLIES_PER_CHANNEL_PER_MINUTE": "0",
+        "AI_UNLIMITED_SERVERS": "",
+        "AI_DAILY_IMAGES_PER_USER": "2",
+        "AI_DAILY_IMAGES_PER_SERVER": "40",
+        "SUPPORTER_TOKEN_MULTIPLIER": "2",
+        "SUPPORTER_IMAGE_MULTIPLIER": "2",
+        "SUPPORTER_POOL_DAILY_TOKENS": "500",
+    }
     defaults.update(env)
     for k, v in defaults.items():
         monkeypatch.setenv(k, v)
@@ -193,9 +200,11 @@ def test_disabled_without_env(monkeypatch):
 
 def test_supporter_has_prefix_parity_and_no_color_emoji():
     from handlers import dalet_supporter as h
+
     names = {c.name for c in h.SupporterCog.__cog_commands__}
     app = {c.name for c in h.SupporterCog.__cog_app_commands__}
     assert "supporter" in names and "supporter" in app
     import re
+
     text = repr(h.TEXT) + repr(h.THANKS)
     assert not re.search(r"[\U0001F300-\U0001FAFF]", text)

@@ -3,6 +3,7 @@ línea 'Logro: <nombre>' en las tarjetas de /recent, /top y /op).
 
 Compartido por slash (/) y prefijo (d.) para que las dos versiones se vean idénticas.
 """
+
 import logging
 
 import discord
@@ -14,13 +15,23 @@ from ui.locales import t
 # Orden de las páginas (después del Resumen). "dalet" es la categoría interna de los Secretos.
 CATEGORY_ORDER = ("progress", "plays", "dalet_use", "coach", "dalet")
 CATEGORY_ALIASES = {
-    "summary": "summary", "resumen": "summary",
-    "progress": "progress", "progreso": "progress",
-    "plays": "plays", "jugadas": "plays",
-    "dalet": "dalet_use", "dalet-use": "dalet_use", "withdalet": "dalet_use", "condalet": "dalet_use",
-    "usage": "dalet_use", "uso": "dalet_use",
+    "summary": "summary",
+    "resumen": "summary",
+    "progress": "progress",
+    "progreso": "progress",
+    "plays": "plays",
+    "jugadas": "plays",
+    "dalet": "dalet_use",
+    "dalet-use": "dalet_use",
+    "withdalet": "dalet_use",
+    "condalet": "dalet_use",
+    "usage": "dalet_use",
+    "uso": "dalet_use",
     "coach": "coach",
-    "secrets": "dalet", "secretos": "dalet", "secret": "dalet", "secreto": "dalet",
+    "secrets": "dalet",
+    "secretos": "dalet",
+    "secret": "dalet",
+    "secreto": "dalet",
 }
 FIELD_LIMIT = 1024
 DESC_LIMIT = 4096
@@ -36,8 +47,18 @@ def clean_mode(mode: str | None) -> str:
     return m if m in MODES else "osu"
 
 
-async def achievements_response(bot, *, target_id: int, target_name: str, caller_id: int, server_id,
-                                mode: str, lang: str, mode_title: str, category: str | None = None):
+async def achievements_response(
+    bot,
+    *,
+    target_id: int,
+    target_name: str,
+    caller_id: int,
+    server_id,
+    mode: str,
+    lang: str,
+    mode_title: str,
+    category: str | None = None,
+):
     """Lógica compartida de /achievements y d.achievements.
 
     Devuelve (AchievementsView, None) o (None, texto). Todas las páginas se arman aquí, una sola vez:
@@ -49,8 +70,9 @@ async def achievements_response(bot, *, target_id: int, target_name: str, caller
     if not linked:
         # Sin osu! vinculado: igual se ven los logros "Con Dalet" (no necesitan cuenta).
         summary = await svc.summary(target_id, None, include_osu=False)
-        pages = build_achievement_pages(target_name, mode_title, summary, lang, viewer_is_owner=owner,
-                                        no_link_name=target_name)
+        pages = build_achievement_pages(
+            target_name, mode_title, summary, lang, viewer_is_owner=owner, no_link_name=target_name
+        )
         return AchievementsView(pages, caller_id, lang, start=category), None
     retro_ran = False
     # Retroactivo una sola vez, y solo cuando miras TUS logros (nunca al mirar los de otro).
@@ -59,8 +81,13 @@ async def achievements_response(bot, *, target_id: int, target_name: str, caller
             user = await bot.osu_service.get_user(linked, mode)
             if isinstance(user, dict) and user.get("id"):
                 await svc.backfill(
-                    bot.osu_service, getattr(bot, "analytics_repo", None), target_id, server_id, mode,
-                    user["id"], stats=user.get("statistics") or {},
+                    bot.osu_service,
+                    getattr(bot, "analytics_repo", None),
+                    target_id,
+                    server_id,
+                    mode,
+                    user["id"],
+                    stats=user.get("statistics") or {},
                 )
                 retro_ran = True
         except Exception as e:
@@ -170,8 +197,15 @@ def _rarest(summary: dict, by_code: dict) -> tuple[dict, float | None] | None:
     return oa.pick_hardest([a for a, p in rated if p == low]), low
 
 
-def build_achievement_pages(display_name: str, mode_title: str, summary: dict, lang: str, viewer_is_owner: bool,
-                            retro_ran: bool = False, no_link_name: str | None = None) -> list[tuple[str, discord.Embed]]:
+def build_achievement_pages(
+    display_name: str,
+    mode_title: str,
+    summary: dict,
+    lang: str,
+    viewer_is_owner: bool,
+    retro_ran: bool = False,
+    no_link_name: str | None = None,
+) -> list[tuple[str, discord.Embed]]:
     """Página 1 'Resumen' + una página por categoría (en CATEGORY_ORDER, solo las que tienen logros visibles;
     el Coach no aparece mientras sus logros sigan ocultos). Devuelve [(clave, embed), ...]."""
     unlocked = summary["unlocked"]
@@ -186,7 +220,9 @@ def build_achievement_pages(display_name: str, mode_title: str, summary: dict, l
     lines = [f"**{t('ach.count', lang, count=summary['count'], total=summary['total'])}**", ""]
     for cat in cats:
         have = sum(1 for a in by_cat[cat] if a["code"] in unlocked)
-        lines.append(f"{DaletAtoms.GLYPH_POINTER} {t(f'ach.cat.{cat}', lang)} {DaletAtoms.GLYPH_PIPE} `{have}/{len(by_cat[cat])}`")
+        lines.append(
+            f"{DaletAtoms.GLYPH_POINTER} {t(f'ach.cat.{cat}', lang)} {DaletAtoms.GLYPH_PIPE} `{have}/{len(by_cat[cat])}`"
+        )
     lines.append("")
     latest = summary.get("latest")
     if latest:
@@ -200,18 +236,25 @@ def build_achievement_pages(display_name: str, mode_title: str, summary: dict, l
                 lines.append(f"{DaletAtoms.GLYPH_STAR} {t('ach.hardest', lang)}: **{oa.name(a['code'], lang)}**")
             else:
                 key = "ach.rarity_usage" if a.get("source") == "usage" else "ach.rarity"
-                lines.append(f"{DaletAtoms.GLYPH_STAR} {t('ach.rarest', lang)}: **{oa.name(a['code'], lang)}** · {t(key, lang, pct=f'{pct:g}')}")
+                lines.append(
+                    f"{DaletAtoms.GLYPH_STAR} {t('ach.rarest', lang)}: **{oa.name(a['code'], lang)}** · {t(key, lang, pct=f'{pct:g}')}"
+                )
     else:
         lines.append(f"{DaletAtoms.GLYPH_SUB} {t('ach.none', lang)}")
     if retro_ran:
         lines.append(f"{DaletAtoms.GLYPH_SUB} {t('ach.retro_note', lang)}")
     if no_link_name:
         lines.append(f"{DaletAtoms.GLYPH_SUB} {t('ach.no_link_usage', lang, name=no_link_name)}")
-    pages = [("summary", discord.Embed(
-        title=f"{DaletAtoms.GLYPH_VERDICT} {title}",
-        description=_clip(lines, DESC_LIMIT),
-        color=DaletAtoms.COLOR_PRIMARY,
-    ))]
+    pages = [
+        (
+            "summary",
+            discord.Embed(
+                title=f"{DaletAtoms.GLYPH_VERDICT} {title}",
+                description=_clip(lines, DESC_LIMIT),
+                color=DaletAtoms.COLOR_PRIMARY,
+            ),
+        )
+    ]
 
     # -- Una página por categoría --
     for cat in cats:
@@ -219,11 +262,16 @@ def build_achievement_pages(display_name: str, mode_title: str, summary: dict, l
         have = sum(1 for a in items if a["code"] in unlocked)
         rows = [f"**{t(f'ach.cat.{cat}', lang)}** {DaletAtoms.GLYPH_PIPE} `{have}/{len(items)}`", ""]
         rows += [_item_line(a, summary, lang, viewer_is_owner) for a in items]
-        pages.append((cat, discord.Embed(
-            title=f"{DaletAtoms.GLYPH_VERDICT} {title}",
-            description=_clip(rows, DESC_LIMIT),
-            color=DaletAtoms.COLOR_PRIMARY,
-        )))
+        pages.append(
+            (
+                cat,
+                discord.Embed(
+                    title=f"{DaletAtoms.GLYPH_VERDICT} {title}",
+                    description=_clip(rows, DESC_LIMIT),
+                    color=DaletAtoms.COLOR_PRIMARY,
+                ),
+            )
+        )
 
     total = len(pages)
     for i, (_, embed) in enumerate(pages, start=1):
@@ -238,8 +286,14 @@ def page_label(key: str, lang: str) -> str:
 class AchievementsView(discord.ui.View):
     """Navegación de /achievements: menú de categorías + Anterior/Siguiente. Solo quien lo abrió la usa."""
 
-    def __init__(self, pages: list[tuple[str, discord.Embed]], owner_id: int, lang: str,
-                 start: str | None = None, timeout: float = VIEW_TIMEOUT):
+    def __init__(
+        self,
+        pages: list[tuple[str, discord.Embed]],
+        owner_id: int,
+        lang: str,
+        start: str | None = None,
+        timeout: float = VIEW_TIMEOUT,
+    ):
         super().__init__(timeout=timeout)
         self.pages = pages
         self.owner_id = int(owner_id)
@@ -248,7 +302,10 @@ class AchievementsView(discord.ui.View):
         keys = [k for k, _ in pages]
         self.index = keys.index(start) if start in keys else 0
         self.select = discord.ui.Select(
-            placeholder=t("ach.pick", lang), min_values=1, max_values=1, row=0,
+            placeholder=t("ach.pick", lang),
+            min_values=1,
+            max_values=1,
+            row=0,
             options=[discord.SelectOption(label=page_label(k, lang), value=k) for k in keys],
         )
         self.select.callback = self._on_select
@@ -314,7 +371,9 @@ def add_teaser_field(embed: discord.Embed, rows: list[dict], lang: str) -> disco
     """Adelanto en /progress: los 3 logros más recientes y dónde ver el resto."""
     if not rows:
         return embed
-    lines = [f"{DaletAtoms.GLYPH_CHECK} **{oa.name(r['code'], lang)}** · {_date(r.get('unlocked_at'))}" for r in rows[:3]]
+    lines = [
+        f"{DaletAtoms.GLYPH_CHECK} **{oa.name(r['code'], lang)}** · {_date(r.get('unlocked_at'))}" for r in rows[:3]
+    ]
     lines.append(f"{DaletAtoms.GLYPH_SUB} {t('ach.teaser_more', lang)}")
     embed.add_field(name=f"{DaletAtoms.GLYPH_STAR} {t('ach.teaser_title', lang)}", value="\n".join(lines), inline=False)
     return embed

@@ -1,4 +1,5 @@
 """Spec-032 fase 0: piezas del laboratorio de replays que no necesitan archivos reales."""
+
 import lzma
 
 import pytest
@@ -63,9 +64,13 @@ def test_judge_counts_hr_flip_and_notelock():
     bm = bmod.parse(OSU)
     # presiones: perfecta, tarde (100), y una que llega antes de que termine el notelock del 2.º
     frames = [
-        (0, 0, 0, 0), (1000, 100, 100, 5), (1010, 100, 100, 0),
-        (1550, 300, 100, 10), (1560, 300, 100, 0),
-        (2000, 100, 300, 5), (2600, 100, 300, 0),
+        (0, 0, 0, 0),
+        (1000, 100, 100, 5),
+        (1010, 100, 100, 0),
+        (1550, 300, 100, 10),
+        (1560, 300, 100, 0),
+        (2000, 100, 300, 5),
+        (2600, 100, 300, 0),
     ]
     res = jmod.judge(bm, frames, [], 1.0, timed_heads=True)
     assert res.counts == {"300": 2, "100": 1, "50": 0, "miss": 0}

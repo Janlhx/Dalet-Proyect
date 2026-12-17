@@ -1,12 +1,17 @@
 """Spec-017: presupuesto de IA por servidor/usuario y límite por canal."""
+
 import asyncio
 
 from services.ai_budget import AiBudget, AiScope, get_ai_scope, set_ai_scope
 
 
 def _budget(monkeypatch, **env):
-    defaults = {"AI_DAILY_TOKENS_PER_SERVER": "1000", "AI_DAILY_TOKENS_PER_USER": "500",
-                "AI_REPLIES_PER_CHANNEL_PER_MINUTE": "2", "AI_UNLIMITED_SERVERS": ""}
+    defaults = {
+        "AI_DAILY_TOKENS_PER_SERVER": "1000",
+        "AI_DAILY_TOKENS_PER_USER": "500",
+        "AI_REPLIES_PER_CHANNEL_PER_MINUTE": "2",
+        "AI_UNLIMITED_SERVERS": "",
+    }
     defaults.update(env)
     for k, v in defaults.items():
         monkeypatch.setenv(k, v)

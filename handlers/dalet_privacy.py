@@ -9,6 +9,7 @@ Spec-019: comandos de privacidad.
 
 Prefijo: d.privacy [me|forget confirm|optout|optin|server on/off]
 """
+
 import logging
 
 import discord
@@ -128,7 +129,9 @@ class PrivacyCog(commands.Cog, name="Privacy"):
             t("privacy.forget_prompt", lang), view=ForgetConfirmView(self, interaction.user.id, lang), ephemeral=True
         )
 
-    @privacy_group.command(name="optout", description="Stop Dalet from logging your messages or remembering things about you.")
+    @privacy_group.command(
+        name="optout", description="Stop Dalet from logging your messages or remembering things about you."
+    )
     async def slash_optout(self, interaction: discord.Interaction):
         lang = await self._lang(interaction.user.id, interaction.guild_id)
         await privacy.set_opt_out(interaction.user.id, True)
@@ -140,7 +143,9 @@ class PrivacyCog(commands.Cog, name="Privacy"):
         await privacy.set_opt_out(interaction.user.id, False)
         await interaction.response.send_message(t("privacy.optin_done", lang), ephemeral=True)
 
-    @privacy_group.command(name="server", description="[ADMIN] Turns message logging and AI memory on or off for this server.")
+    @privacy_group.command(
+        name="server", description="[ADMIN] Turns message logging and AI memory on or off for this server."
+    )
     @app_commands.describe(enabled="True to allow memory in this server, False to turn it off")
     @app_commands.checks.has_permissions(manage_guild=True)
     @app_commands.guild_only()

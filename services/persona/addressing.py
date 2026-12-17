@@ -12,6 +12,7 @@ presupuesto.
 Este módulo es lógica pura (sin Discord ni red) salvo `judge_addressing`, que recibe el
 servicio NLP por parámetro para poder probarlo con un doble.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -25,19 +26,19 @@ YES = "yes"
 NO = "no"
 AMBIGUOUS = "ambiguous"
 
-MODE_ALL = "all"          # cascada completa (por defecto)
+MODE_ALL = "all"  # cascada completa (por defecto)
 MODE_MENTION = "mention"  # solo @Dalet o responder a un mensaje suyo
-MODE_OFF = "off"          # no responde por nombre ni mención
+MODE_OFF = "off"  # no responde por nombre ni mención
 REPLY_MODES = (MODE_ALL, MODE_MENTION, MODE_OFF)
 
-CONTEXT_WINDOW_S = 120    # si Dalet le respondió a esta persona aquí hace <120 s, se avisa al juez
-MIN_CUSTOM_NAME_LEN = 3   # nombres personalizados más cortos se ignoran (demasiados falsos positivos)
+CONTEXT_WINDOW_S = 120  # si Dalet le respondió a esta persona aquí hace <120 s, se avisa al juez
+MIN_CUSTOM_NAME_LEN = 3  # nombres personalizados más cortos se ignoran (demasiados falsos positivos)
 
 _DISCORD_TOKENS = re.compile(
-    r"<a?:\w+:\d+>"        # emoji personalizado
-    r"|<@[!&]?\d+>"        # menciones de usuario o rol
-    r"|<#\d+>"             # menciones de canal
-    r"|<t:\d+(?::\w)?>"    # timestamps
+    r"<a?:\w+:\d+>"  # emoji personalizado
+    r"|<@[!&]?\d+>"  # menciones de usuario o rol
+    r"|<#\d+>"  # menciones de canal
+    r"|<t:\d+(?::\w)?>"  # timestamps
     r"|@(?:everyone|here)"
 )
 _URL = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
@@ -53,13 +54,43 @@ def _fold(text: str) -> str:
 # Lista CERRADA de palabras gramaticales (preposiciones, artículos, conjunciones, pronombres
 # átonos). Si una va justo antes del nombre, casi siempre hablan SOBRE ella ("a dalet",
 # "con dalet", "to dalet"). No es una lista de frases: es gramática y no crece.
-GRAMMAR_BEFORE_NAME = frozenset({
-    # español
-    "a", "al", "con", "de", "del", "para", "por", "sobre", "sin", "contra", "hacia",
-    "la", "el", "le", "lo", "que", "y", "o",
-    # inglés
-    "to", "with", "about", "of", "for", "from", "at", "by", "the", "and", "or", "like", "than",
-})
+GRAMMAR_BEFORE_NAME = frozenset(
+    {
+        # español
+        "a",
+        "al",
+        "con",
+        "de",
+        "del",
+        "para",
+        "por",
+        "sobre",
+        "sin",
+        "contra",
+        "hacia",
+        "la",
+        "el",
+        "le",
+        "lo",
+        "que",
+        "y",
+        "o",
+        # inglés
+        "to",
+        "with",
+        "about",
+        "of",
+        "for",
+        "from",
+        "at",
+        "by",
+        "the",
+        "and",
+        "or",
+        "like",
+        "than",
+    }
+)
 
 
 def _clean(text: str) -> str:
@@ -88,8 +119,8 @@ def _is_vocative(cleaned: str, spans: list[tuple[int, int]], tokens: list[str], 
     if start == 1:
         return True
     if end == len(tokens):
-        before = cleaned[spans[start - 1][1]:spans[start][0]]
-        after = cleaned[spans[end - 1][1]:]
+        before = cleaned[spans[start - 1][1] : spans[start][0]]
+        after = cleaned[spans[end - 1][1] :]
         return "," in before or "?" in after
     return False
 
@@ -109,7 +140,7 @@ def find_name(tokens: list[str], variants: list[list[str]]) -> list[tuple[int, i
     for name in variants:
         n = len(name)
         for i in range(len(tokens) - n + 1):
-            if tokens[i:i + n] == name:
+            if tokens[i : i + n] == name:
                 hits.append((i, i + n))
     return hits
 
@@ -173,14 +204,20 @@ def parse_judge_answer(answer: str | None) -> bool:
 
 
 async def judge_addressing(
-    nlp_service, content: str, bot_name: str = "Dalet", timeout: float = 3.0, recently_talking: bool = False,
+    nlp_service,
+    content: str,
+    bot_name: str = "Dalet",
+    timeout: float = 3.0,
+    recently_talking: bool = False,
 ) -> bool:
     """Juez barato para los casos dudosos. Cualquier error, timeout o presupuesto agotado = no."""
     judge = getattr(nlp_service, "judge_short", None)
     if judge is None:
         return False
     try:
-        answer = await asyncio.wait_for(judge(judge_prompt(content, bot_name, recently_talking), timeout=timeout), timeout=timeout + 0.5)
+        answer = await asyncio.wait_for(
+            judge(judge_prompt(content, bot_name, recently_talking), timeout=timeout), timeout=timeout + 0.5
+        )
     except Exception as e:
         logger.debug(f"Juez de destinatario falló, se asume que no le hablan: {e}")
         return False

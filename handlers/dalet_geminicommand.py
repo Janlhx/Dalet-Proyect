@@ -10,6 +10,7 @@ from ui.locales import t
 
 logger = logging.getLogger("dalet.handlers.aiconfig")
 
+
 class AIConfigCommands(commands.Cog, name="Configuración de IA"):
     """Comandos de administración para la configuración de respuestas de IA en el servidor."""
 
@@ -37,7 +38,9 @@ class AIConfigCommands(commands.Cog, name="Configuración de IA"):
                 added.append(ch)
 
             if added:
-                await ctx.send(f"{DaletAtoms.GLYPH_CHECK} Canales añadidos al modo proactivo: {', '.join([ch.mention for ch in added])}")
+                await ctx.send(
+                    f"{DaletAtoms.GLYPH_CHECK} Canales añadidos al modo proactivo: {', '.join([ch.mention for ch in added])}"
+                )
         except Exception as e:
             logger.error(f"Error in proactive_add: {e}")
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} Error al añadir canales.")
@@ -56,7 +59,9 @@ class AIConfigCommands(commands.Cog, name="Configuración de IA"):
                 removed.append(ch)
 
             if removed:
-                await ctx.send(f"{DaletAtoms.GLYPH_CHECK} Canales quitados del modo proactivo: {', '.join([ch.mention for ch in removed])}")
+                await ctx.send(
+                    f"{DaletAtoms.GLYPH_CHECK} Canales quitados del modo proactivo: {', '.join([ch.mention for ch in removed])}"
+                )
         except Exception as e:
             logger.error(f"Error in proactive_remove: {e}")
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} Error al quitar canales.")
@@ -66,14 +71,10 @@ class AIConfigCommands(commands.Cog, name="Configuración de IA"):
         """Muestra todos los canales donde Dalet participa automáticamente."""
         try:
             rows = await self.repo.fetch_all(
-                "SELECT ChannelID FROM Channels WHERE ServerID = ? AND IsProactive = 1",
-                ctx.guild.id
+                "SELECT ChannelID FROM Channels WHERE ServerID = ? AND IsProactive = 1", ctx.guild.id
             )
             if rows:
-                channel_ids = [
-                    r.get("ChannelID") if isinstance(r, dict) else r[0]
-                    for r in rows
-                ]
+                channel_ids = [r.get("ChannelID") if isinstance(r, dict) else r[0] for r in rows]
                 mentions = ', '.join([f'<#{cid}>' for cid in channel_ids if cid])
                 if mentions:
                     return await ctx.send(f"{DaletAtoms.GLYPH_POINTER} Canales con IA proactiva: {mentions}")
@@ -87,10 +88,7 @@ class AIConfigCommands(commands.Cog, name="Configuración de IA"):
     async def proactive_clear(self, ctx):
         """Desactiva el modo proactivo en todos los canales del servidor."""
         try:
-            await self.repo.execute(
-                "UPDATE Channels SET IsProactive = 0 WHERE ServerID = ?",
-                ctx.guild.id
-            )
+            await self.repo.execute("UPDATE Channels SET IsProactive = 0 WHERE ServerID = ?", ctx.guild.id)
             await ctx.send(f"{DaletAtoms.GLYPH_CHECK} Modo proactivo desactivado en todos los canales.")
         except Exception as e:
             logger.error(f"Error in proactive_clear: {e}")
@@ -132,10 +130,7 @@ class AIConfigCommands(commands.Cog, name="Configuración de IA"):
             else:
                 c_tokens = 5.0  # Canal fresco, bucket lleno
 
-            embed = discord.Embed(
-                title="Diagnóstico del Sistema Proactivo",
-                color=DaletAtoms.COLOR_PRIMARY
-            )
+            embed = discord.Embed(title="Diagnóstico del Sistema Proactivo", color=DaletAtoms.COLOR_PRIMARY)
             embed.add_field(
                 name="Ajustes Técnicos",
                 value=(
@@ -144,7 +139,7 @@ class AIConfigCommands(commands.Cog, name="Configuración de IA"):
                     f"• Mínimo de mensajes: `{MIN_MESSAGES_BETWEEN_REPLIES}`\n"
                     f"• Ventana de reset: `{MAX_MESSAGES_WINDOW} mensajes`"
                 ),
-                inline=False
+                inline=False,
             )
             embed.add_field(
                 name="Estado en Tiempo Real",
@@ -154,15 +149,12 @@ class AIConfigCommands(commands.Cog, name="Configuración de IA"):
                     f"• Cooldown restante: **{int(cooldown_remaining)}s**\n"
                     f"• Tokens canal (rate-limit): **{c_tokens:.2f}** / 5.0"
                 ),
-                inline=False
+                inline=False,
             )
             embed.add_field(
                 name="Estado del Canal",
-                value=(
-                    f"• Proactividad: {channel_status}\n"
-                    f"• Candado (Lock): {lock_status}"
-                ),
-                inline=False
+                value=(f"• Proactividad: {channel_status}\n• Candado (Lock): {lock_status}"),
+                inline=False,
             )
 
             # Calcular si podría responder ahora mismo
@@ -178,7 +170,7 @@ class AIConfigCommands(commands.Cog, name="Configuración de IA"):
                 embed.add_field(
                     name="Disponibilidad",
                     value=f"Dalet **puede hablar** en el próximo mensaje (probabilidad `{int(BASE_RESPONSE_RATE * 100)}%`).",
-                    inline=False
+                    inline=False,
                 )
             else:
                 reasons = []
@@ -197,7 +189,7 @@ class AIConfigCommands(commands.Cog, name="Configuración de IA"):
                 embed.add_field(
                     name="Bloqueos Activos",
                     value="\n".join(f"• {r}" for r in reasons) if reasons else "Ninguno",
-                    inline=False
+                    inline=False,
                 )
 
             embed.set_footer(text="sistema de proactividad · Dalet")
@@ -257,6 +249,7 @@ class AIConfigCommands(commands.Cog, name="Configuración de IA"):
         except Exception as e:
             logger.error(f"Error in reactive_status: {e}", exc_info=e)
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} Error")
+
 
 async def setup(bot):
     await bot.add_cog(AIConfigCommands(bot))

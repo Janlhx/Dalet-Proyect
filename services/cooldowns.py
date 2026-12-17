@@ -5,6 +5,7 @@ Un mismo usuario no puede saltarse el cooldown alternando `/recent` y `d.rs`: am
 mismo bucket. Los comandos "pesados" (varias llamadas a la API + descargas de mapas) tienen
 un cooldown más largo.
 """
+
 import time
 
 # Cooldown (segundos) por bucket
@@ -18,25 +19,51 @@ BUCKET_SECONDS = {
 # Nombre del comando (prefijo: nombre principal; slash: nombre) -> bucket
 PREFIX_COMMAND_BUCKETS = {
     # tarjetas ligeras
-    "op": "osu_card", "opm": "osu_card", "opt": "osu_card", "opc": "osu_card",
-    "orecent": "osu_card", "rsm": "osu_card", "rst": "osu_card", "rsc": "osu_card",
-    "recentpass": "osu_card", "otop": "osu_card", "topm": "osu_card", "topt": "osu_card",
-    "topc": "osu_card", "recentbest": "osu_card", "progress": "osu_card", "op1s": "osu_card",
-    "m": "osu_card", "c": "osu_card", "link": "osu_card",
+    "op": "osu_card",
+    "opm": "osu_card",
+    "opt": "osu_card",
+    "opc": "osu_card",
+    "orecent": "osu_card",
+    "rsm": "osu_card",
+    "rst": "osu_card",
+    "rsc": "osu_card",
+    "recentpass": "osu_card",
+    "otop": "osu_card",
+    "topm": "osu_card",
+    "topt": "osu_card",
+    "topc": "osu_card",
+    "recentbest": "osu_card",
+    "progress": "osu_card",
+    "op1s": "osu_card",
+    "m": "osu_card",
+    "c": "osu_card",
+    "link": "osu_card",
     # Spec-032: logros (el primer uso puede hacer el retroactivo: 2 llamadas a osu!)
     "achievements": "osu_achievements",
     # Spec-032: coach de replays
     "coach": "osu_coach",
     # pesados
-    "skills": "osu_heavy", "rec": "osu_heavy", "usercompare": "osu_heavy", "rank": "osu_heavy",
+    "skills": "osu_heavy",
+    "rec": "osu_heavy",
+    "usercompare": "osu_heavy",
+    "rank": "osu_heavy",
 }
 
 SLASH_COMMAND_BUCKETS = {
-    "op": "osu_card", "recent": "osu_card", "top": "osu_card", "map": "osu_card",
-    "compare": "osu_card", "firsts": "osu_card", "progress": "osu_card", "link": "osu_card",
+    "op": "osu_card",
+    "recent": "osu_card",
+    "top": "osu_card",
+    "map": "osu_card",
+    "compare": "osu_card",
+    "firsts": "osu_card",
+    "progress": "osu_card",
+    "link": "osu_card",
     "achievements": "osu_achievements",
     "coach": "osu_coach",
-    "skills": "osu_heavy", "recommend": "osu_heavy", "usercompare": "osu_heavy", "rank": "osu_heavy",
+    "skills": "osu_heavy",
+    "recommend": "osu_heavy",
+    "usercompare": "osu_heavy",
+    "rank": "osu_heavy",
 }
 
 

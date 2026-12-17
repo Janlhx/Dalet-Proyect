@@ -1,4 +1,5 @@
 """Spec-025: datos reales del Dashboard (salud, historial, inyección de CSS/JS)."""
+
 import unittest
 from types import SimpleNamespace
 
@@ -8,9 +9,15 @@ from services.health_history import HealthHistory
 
 def provider(healthy=True, cooldown=0, latency=900, requests=3, tokens=100):
     return {
-        "model": "m", "healthy": healthy, "cooldown_remaining": cooldown,
-        "requests": requests, "prompt_tokens": tokens, "completion_tokens": 0,
-        "total_tokens": tokens, "avg_latency_ms": latency, "errors": 0,
+        "model": "m",
+        "healthy": healthy,
+        "cooldown_remaining": cooldown,
+        "requests": requests,
+        "prompt_tokens": tokens,
+        "completion_tokens": 0,
+        "total_tokens": tokens,
+        "avg_latency_ms": latency,
+        "errors": 0,
     }
 
 
@@ -25,14 +32,20 @@ class FakeNLP:
             "groq": provider(healthy=self.groq_cooldown == 0, cooldown=self.groq_cooldown),
             "gemini": provider(),
             "openrouter": provider(healthy=False, cooldown=0),  # sin API key
-            "recent_interactions": [{"provider": "DeepSeek", "user": "kuro", "server_id": "42", "trigger": "hola", "reply": "hey"}],
+            "recent_interactions": [
+                {"provider": "DeepSeek", "user": "kuro", "server_id": "42", "trigger": "hola", "reply": "hey"}
+            ],
         }
 
 
 def fake_bot(nlp=None):
     return SimpleNamespace(
-        latency=0.042, guilds=[SimpleNamespace(id=42, name="osu! Latam", member_count=10)],
-        is_ready=lambda: True, nlp_service=nlp, user=None, shard_id=0,
+        latency=0.042,
+        guilds=[SimpleNamespace(id=42, name="osu! Latam", member_count=10)],
+        is_ready=lambda: True,
+        nlp_service=nlp,
+        user=None,
+        shard_id=0,
     )
 
 

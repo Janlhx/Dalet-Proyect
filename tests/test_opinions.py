@@ -1,4 +1,5 @@
 """Spec-030: opiniones que Dalet mantiene."""
+
 import asyncio
 import sqlite3
 
@@ -62,8 +63,16 @@ def test_opinion_question_detection():
 
 
 def test_learned_opinion_formed_and_reused(svc):
-    oid = run(svc.maybe_form(5, 1, "dalet que opinas de los gatos negros", "Los gatos negros son superiores. Fin.",
-                             mentions_member=False, already_matched=False))
+    oid = run(
+        svc.maybe_form(
+            5,
+            1,
+            "dalet que opinas de los gatos negros",
+            "Los gatos negros son superiores. Fin.",
+            mentions_member=False,
+            already_matched=False,
+        )
+    )
     assert oid
     o = run(svc.opinion_for("y los gatos negros entonces?", "es"))
     assert o["kind"] == "learned" and o["stance"] == "Los gatos negros son superiores."
@@ -72,9 +81,19 @@ def test_learned_opinion_formed_and_reused(svc):
 
 
 def test_not_formed_when_member_mentioned_or_not_a_question(svc):
-    assert run(svc.maybe_form(5, 1, "qué opinas de juan", "Juan es raro.", mentions_member=True, already_matched=False)) is None
+    assert (
+        run(svc.maybe_form(5, 1, "qué opinas de juan", "Juan es raro.", mentions_member=True, already_matched=False))
+        is None
+    )
     assert run(svc.maybe_form(5, 1, "los gatos negros", "Sí.", mentions_member=False, already_matched=False)) is None
-    assert run(svc.maybe_form(5, 666, "qué opinas de los gatos", "Superiores.", mentions_member=False, already_matched=False)) is None
+    assert (
+        run(
+            svc.maybe_form(
+                5, 666, "qué opinas de los gatos", "Superiores.", mentions_member=False, already_matched=False
+            )
+        )
+        is None
+    )
 
 
 def test_one_person_cannot_change_it(svc):
@@ -110,10 +129,24 @@ def test_one_server_of_trolls_cannot_change_it(svc):
 
 def test_server_specific_topics_are_not_stored(svc):
     terms = {"general", "speedrun gang", "pepino"}
-    assert run(svc.maybe_form(5, 1, "que opinas del canal general", "Es un caos.", False, False, server_terms=terms)) is None
-    assert run(svc.maybe_form(5, 1, "que opinas de speedrun gang", "Son raros.", False, False, server_terms=terms)) is None
-    assert run(svc.maybe_form(5, 1, "dalet que opinas del pepino", "El pepino es sagrado.", False, False, server_terms=terms)) is None
-    assert run(svc.maybe_form(5, 1, "que opinas de los gatos negros", "Superiores, obvio.", False, False, server_terms=terms))
+    assert (
+        run(svc.maybe_form(5, 1, "que opinas del canal general", "Es un caos.", False, False, server_terms=terms))
+        is None
+    )
+    assert (
+        run(svc.maybe_form(5, 1, "que opinas de speedrun gang", "Son raros.", False, False, server_terms=terms)) is None
+    )
+    assert (
+        run(
+            svc.maybe_form(
+                5, 1, "dalet que opinas del pepino", "El pepino es sagrado.", False, False, server_terms=terms
+            )
+        )
+        is None
+    )
+    assert run(
+        svc.maybe_form(5, 1, "que opinas de los gatos negros", "Superiores, obvio.", False, False, server_terms=terms)
+    )
 
 
 def test_server_terms_collects_channels_roles_and_moments():
@@ -168,6 +201,7 @@ def test_memory_analysis_carries_pushback_signal(monkeypatch):
     monkeypatch.setattr(ms, "_call_memory_llm", fake_llm)
     monkeypatch.setattr(MemoryService, "_privacy_allows", staticmethod(allow))
     import services.memory_service as msmod
+
     monkeypatch.setattr(msmod, "_memory_providers", lambda n: [("deepseek", "k")])
     hits = []
 
@@ -175,9 +209,18 @@ def test_memory_analysis_carries_pushback_signal(monkeypatch):
         hits.append(1)
 
     nlp = type("N", (), {"_http_client": object()})()
-    run(ms.analyze_and_record_memory(1, "ana", "no estoy de acuerdo para nada con eso", "pues yo sí",
-                                     nlp, server_id=5, opinion_stance="Los gatos negros son superiores.",
-                                     on_opinion_pushback=cb))
+    run(
+        ms.analyze_and_record_memory(
+            1,
+            "ana",
+            "no estoy de acuerdo para nada con eso",
+            "pues yo sí",
+            nlp,
+            server_id=5,
+            opinion_stance="Los gatos negros son superiores.",
+            on_opinion_pushback=cb,
+        )
+    )
     assert "opinion_pushback" in seen["prompt"] and hits == [1]
 
 
@@ -194,8 +237,11 @@ def test_context_injects_one_opinion_and_remembers_it(monkeypatch):
 
     monkeypatch.setattr(privacy, "is_server_memory_enabled", server_on)
     ms = MemoryService(Repo())
-    ctx = run(ms.get_relevant_context(9, 1, "qué opinas de times new roman y el dt", check_user_memory=False,
-                                      server_id=5, user_name="ana"))
+    ctx = run(
+        ms.get_relevant_context(
+            9, 1, "qué opinas de times new roman y el dt", check_user_memory=False, server_id=5, user_name="ana"
+        )
+    )
     assert ctx.count("[Tu opinión") == 1
     flavor = ms.take_flavor(9, 1)
     assert flavor["opinion"]["kind"] == "base" and flavor["moment"] is None

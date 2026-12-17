@@ -20,9 +20,7 @@ async def test_semantic_pyramid_context_injection():
     """Verifica que get_relevant_context inyecte Top-Down: L3 (Persona) -> L2 (Scenario) -> L1 (Atoms) -> L0 (Chat)."""
     mock_repo = MagicMock()
     mock_repo.get_channel_messages = AsyncMock(
-        return_value=[
-            {"user_id": 101, "username": "Juan", "content": "¿Qué opinas de mi arquitectura de memoria?"}
-        ]
+        return_value=[{"user_id": 101, "username": "Juan", "content": "¿Qué opinas de mi arquitectura de memoria?"}]
     )
     mock_repo.get_user_persona = AsyncMock(
         return_value={
@@ -96,15 +94,7 @@ async def test_single_pass_distillation_and_pruning(monkeypatch):
     mock_http.post = AsyncMock(
         return_value=DummyResponse(
             200,
-            {
-                "candidates": [
-                    {
-                        "content": {
-                            "parts": [{"text": json.dumps(gemini_json_output)}]
-                        }
-                    }
-                ]
-            },
+            {"candidates": [{"content": {"parts": [{"text": json.dumps(gemini_json_output)}]}}]},
         )
     )
 
@@ -288,7 +278,6 @@ def test_build_recent_card_fail_progress_and_attempt_indicator():
     assert "Intento #3" in embed_es.author.name
 
 
-
 @pytest.mark.asyncio
 async def test_persona_self_training_insight_distillation_and_injection():
     """
@@ -378,11 +367,23 @@ def test_dalet_mcp_server_and_safety_hook():
     import sys
 
     # 1. Probar tools/list y tools/call (dalet_graph_stats) en tools/dalet_mcp_server.py
-    mcp_reqs = "\n".join([
-        json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize"}),
-        json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
-        json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "dalet_graph_stats", "arguments": {}}}),
-    ]) + "\n"
+    mcp_reqs = (
+        "\n".join(
+            [
+                json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize"}),
+                json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
+                json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 3,
+                        "method": "tools/call",
+                        "params": {"name": "dalet_graph_stats", "arguments": {}},
+                    }
+                ),
+            ]
+        )
+        + "\n"
+    )
 
     proc = subprocess.run(
         [sys.executable, "tools/dalet_mcp_server.py"],
@@ -404,7 +405,9 @@ def test_dalet_mcp_server_and_safety_hook():
     # 2. Probar que tools/dalet_hook_guard.py bloquea git push --force pero permite pytest
     deny_proc = subprocess.run(
         [sys.executable, "tools/dalet_hook_guard.py"],
-        input=json.dumps({"toolCall": {"name": "run_command", "args": {"CommandLine": "git push origin main --force"}}}),
+        input=json.dumps(
+            {"toolCall": {"name": "run_command", "args": {"CommandLine": "git push origin main --force"}}}
+        ),
         text=True,
         capture_output=True,
         timeout=5,
@@ -437,10 +440,7 @@ async def test_ensure_memories_schema_seeds_initial_persona_insights():
     await repo.ensure_memories_schema()
 
     # Verificar que se insertaron las 3 reglas semilla de calibración base
-    insert_calls = [
-        call for call in repo.execute.call_args_list
-        if "INSERT INTO PersonaInsights" in str(call.args[0])
-    ]
+    insert_calls = [call for call in repo.execute.call_args_list if "INSERT INTO PersonaInsights" in str(call.args[0])]
     assert len(insert_calls) == 3
 
 
@@ -506,7 +506,8 @@ def test_osu_analyzer_v2_math_and_compare_common_maps():
     u2 = {"id": 2, "username": "PlayerTwo", "statistics": {"pp": 7800, "global_rank": 12000, "hit_accuracy": 98.9}}
 
     cmp_embed = OsuPresenter.build_compare_card(
-        u1, u2,
+        u1,
+        u2,
         skills1=skills,
         skills2=skills,
         mode="osu",
@@ -553,8 +554,8 @@ async def test_legacy_osu_commands_spec_003_data_accuracy():
             "maximum_combo": 3800,
             "ranked_score": 98765432100,
             "grade_counts": {"ssh": 5, "ss": 20, "sh": 150, "s": 300, "a": 50},
-            "level": {"current": 102, "progress": 45}
-        }
+            "level": {"current": 102, "progress": 45},
+        },
     }
     profile_embed = OsuPresenter.build_profile_card(user_data, mode="osu", lang="es")
     fields_text = " ".join(f.name + " " + f.value for f in profile_embed.fields)
@@ -584,7 +585,7 @@ async def test_legacy_osu_commands_spec_003_data_accuracy():
             "rank": "S",
             "mods": ["DT"],
             "score": 85000000,
-        }
+        },
     ]
     firsts_embed = OsuPresenter.build_firsts_card("MrekkClone", firsts_data, user_data=user_data, mode="osu", lang="es")
     assert "Loved Masterpiece" in firsts_embed.description
@@ -593,13 +594,31 @@ async def test_legacy_osu_commands_spec_003_data_accuracy():
 
     # 3. Top Card con y sin filtro de mods
     sample_top = [
-        {"pp": 500.0, "accuracy": 0.99, "max_combo": 1000, "rank": "S", "mods": ["DT"], "beatmap": {"id": 1, "version": "Insane"}, "beatmapset": {"title": "Map 1"}},
-        {"pp": 450.0, "accuracy": 0.98, "max_combo": 900, "rank": "S", "mods": ["HR"], "beatmap": {"id": 2, "version": "Hard"}, "beatmapset": {"title": "Map 2"}},
+        {
+            "pp": 500.0,
+            "accuracy": 0.99,
+            "max_combo": 1000,
+            "rank": "S",
+            "mods": ["DT"],
+            "beatmap": {"id": 1, "version": "Insane"},
+            "beatmapset": {"title": "Map 1"},
+        },
+        {
+            "pp": 450.0,
+            "accuracy": 0.98,
+            "max_combo": 900,
+            "rank": "S",
+            "mods": ["HR"],
+            "beatmap": {"id": 2, "version": "Hard"},
+            "beatmapset": {"title": "Map 2"},
+        },
     ]
     top_embed_nm = OsuPresenter.build_top_card("MrekkClone", "osu", sample_top, user_data=user_data, lang="es")
     assert "PP Ponderado" in top_embed_nm.description
 
-    top_embed_dt = OsuPresenter.build_top_card("MrekkClone", "osu", sample_top, user_data=user_data, lang="es", mods_filter="DT")
+    top_embed_dt = OsuPresenter.build_top_card(
+        "MrekkClone", "osu", sample_top, user_data=user_data, lang="es", mods_filter="DT"
+    )
     assert "PP Sum (+Mods)" in top_embed_dt.description
 
     # 4. Progress Chart File y orden cronológico
@@ -703,7 +722,9 @@ def test_spec_004_level_aware_skill_verdict_archetypes():
         "Stamina": {"points": 64.0, "tier_name": "Diamond"},
         "Reading": {"points": 65.0, "tier_name": "Diamond"},
     }
-    ctx_ar = OsuAnalyzer.build_skill_verdict_context("BalancedPlayer", allrounder_user, allrounder_skills, mode="osu", lang="es")
+    ctx_ar = OsuAnalyzer.build_skill_verdict_context(
+        "BalancedPlayer", allrounder_user, allrounder_skills, mode="osu", lang="es"
+    )
     assert ctx_ar["archetype"] == "ALL_ROUNDER"
     assert "all-rounder" in ctx_ar["fallback_text"].lower() or "equilibrado" in ctx_ar["micro_prompt"].lower()
 
@@ -752,8 +773,24 @@ async def test_spec_004_plain_country_flag_spacious_cards_and_language_cascade()
     assert "Akatsuki (Relax)" in prof.footer.text
 
     top_scores = [
-        {"pp": 500.0, "accuracy": 0.99, "max_combo": 1000, "rank": "S", "mods": ["DT"], "beatmap": {"id": 1, "version": "Insane"}, "beatmapset": {"title": "Map One"}},
-        {"pp": 480.0, "accuracy": 0.98, "max_combo": 900, "rank": "S", "mods": ["HD"], "beatmap": {"id": 2, "version": "Extra"}, "beatmapset": {"title": "Map Two"}},
+        {
+            "pp": 500.0,
+            "accuracy": 0.99,
+            "max_combo": 1000,
+            "rank": "S",
+            "mods": ["DT"],
+            "beatmap": {"id": 1, "version": "Insane"},
+            "beatmapset": {"title": "Map One"},
+        },
+        {
+            "pp": 480.0,
+            "accuracy": 0.98,
+            "max_combo": 900,
+            "rank": "S",
+            "mods": ["HD"],
+            "beatmap": {"id": 2, "version": "Extra"},
+            "beatmapset": {"title": "Map Two"},
+        },
     ]
     top_card = OsuPresenter.build_top_card("Litxe", "osu", top_scores, user_data=user_data, lang="es")
     assert "\n\n" in top_card.fields[0].value
@@ -768,10 +805,3 @@ async def test_spec_004_plain_country_flag_spacious_cards_and_language_cascade()
     assert await repo.resolve_language(user_id=555, server_id=100) == "es"
     # Usuario 556 tiene auto (None) -> hereda 'en' del servidor 100
     assert await repo.resolve_language(user_id=556, server_id=100) == "en"
-
-
-
-
-
-
-

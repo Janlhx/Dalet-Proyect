@@ -1,4 +1,5 @@
 """Spec-032: servicio del coach (topes, caché, cola, cuenta propia, historial, logros, privacidad, paridad)."""
+
 import asyncio
 import hashlib
 import sqlite3
@@ -94,6 +95,7 @@ def fresh_budget(monkeypatch):
         return True
 
     from services import privacy_service
+
     monkeypatch.setattr(privacy_service.privacy, "can_store", allow)
     return b
 
@@ -104,8 +106,13 @@ def _svc(osu, repo=None, ach=None):
 
 def test_full_analysis_own_replay_saves_metrics_and_verifies_score():
     osu_text, md5, data = _map_and_replay()
-    score = {"id": 5, "statistics": {"great": 60, "ok": 0, "meh": 0, "miss": 0}, "max_combo": 60, "mods": [],
-             "ended_at": "2026-12-01T10:00:00Z"}
+    score = {
+        "id": 5,
+        "statistics": {"great": 60, "ok": 0, "meh": 0, "miss": 0},
+        "max_combo": 60,
+        "mods": [],
+        "ended_at": "2026-12-01T10:00:00Z",
+    }
     repo, ach = MemRepo(), FakeAch()
     svc = _svc(FakeOsu(osu_text, md5, [score]), repo, ach)
     rep = run(svc.analyze(data, user_id=1, server_id=10, lang="es", osu_repo=LinkedRepo("litxe")))
@@ -120,8 +127,11 @@ def test_full_analysis_own_replay_saves_metrics_and_verifies_score():
 def test_other_players_replay_is_not_saved_and_gives_no_achievements():
     osu_text, md5, data = _map_and_replay(player="someone_else")
     repo, ach = MemRepo(), FakeAch()
-    rep = run(_svc(FakeOsu(osu_text, md5), repo, ach).analyze(data, user_id=1, server_id=10, lang="en",
-                                                               osu_repo=LinkedRepo("Litxe")))
+    rep = run(
+        _svc(FakeOsu(osu_text, md5), repo, ach).analyze(
+            data, user_id=1, server_id=10, lang="en", osu_repo=LinkedRepo("Litxe")
+        )
+    )
     assert not rep.own and not repo.saved and not ach.calls and rep.history is None
 
 
@@ -129,8 +139,11 @@ def test_score_not_on_osu_blocks_achievements():
     osu_text, md5, data = _map_and_replay()
     ach = FakeAch()
     other = {"id": 6, "statistics": {"great": 59, "ok": 1, "meh": 0, "miss": 0}, "max_combo": 60, "mods": []}
-    rep = run(_svc(FakeOsu(osu_text, md5, [other]), ach=ach).analyze(
-        data, user_id=1, server_id=10, lang="en", osu_repo=LinkedRepo("Litxe")))
+    rep = run(
+        _svc(FakeOsu(osu_text, md5, [other]), ach=ach).analyze(
+            data, user_id=1, server_id=10, lang="en", osu_repo=LinkedRepo("Litxe")
+        )
+    )
     assert rep.score_verified is False and rep.achievements == [] and not ach.calls
 
 
@@ -198,11 +211,13 @@ def test_is_bot_owner():
     class B:
         owner_id = 7
         owner_ids = None
+
     assert is_bot_owner(B(), 7) and not is_bot_owner(B(), 8)
 
     class C:
         owner_id = None
         owner_ids = {3, 4}
+
     assert is_bot_owner(C(), 4) and not is_bot_owner(C(), 7)
 
 
@@ -230,18 +245,32 @@ def test_map_errors():
 
 def test_score_matches_mods_and_counts():
     ev = {"counts": {"300": 10, "100": 1, "50": 0, "miss": 2}, "max_combo": 30, "mods": ["HD", "NC"]}
-    s = {"statistics": {"count_300": 10, "count_100": 1, "count_50": 0, "count_miss": 2}, "max_combo": 30,
-         "mods": [{"acronym": "HD"}, {"acronym": "DT"}, {"acronym": "CL"}]}
+    s = {
+        "statistics": {"count_300": 10, "count_100": 1, "count_50": 0, "count_miss": 2},
+        "max_combo": 30,
+        "mods": [{"acronym": "HD"}, {"acronym": "DT"}, {"acronym": "CL"}],
+    }
     assert cs.score_matches(s, ev)
     assert not cs.score_matches(dict(s, max_combo=29), ev)
     assert not cs.score_matches(dict(s, mods=["HD"]), ev)
 
 
 def test_history_compare_and_suggestions():
-    ev = {"level": "full", "stars": 5.0, "beatmap_md5": "m0", "counts": {"miss": 6},
-          "metrics": {"timing": {"ur": 110.0, "n": 400, "mean": -6.0, "ci95": (-7.0, -5.0)}, "bias": "early",
-                      "misses": [{"type": "aim_over"}] * 4 + [{"type": "notelock"}] * 2}}
-    hist = [{"stars": 5.2, "ur_real": u, "beatmap_md5": f"m{k}", "bias": "early"} for k, u in enumerate((120, 130, 140, 150), 1)]
+    ev = {
+        "level": "full",
+        "stars": 5.0,
+        "beatmap_md5": "m0",
+        "counts": {"miss": 6},
+        "metrics": {
+            "timing": {"ur": 110.0, "n": 400, "mean": -6.0, "ci95": (-7.0, -5.0)},
+            "bias": "early",
+            "misses": [{"type": "aim_over"}] * 4 + [{"type": "notelock"}] * 2,
+        },
+    }
+    hist = [
+        {"stars": 5.2, "ur_real": u, "beatmap_md5": f"m{k}", "bias": "early"}
+        for k, u in enumerate((120, 130, 140, 150), 1)
+    ]
     h = facts.history_compare(ev, hist)
     assert h["enough"] and h["rank"] == 1 and h["claim"] == "best"
     assert facts.history_compare(ev, hist[:2]) == {"enough": False, "previous": 2}
@@ -254,12 +283,28 @@ def test_history_compare_and_suggestions():
 
 def test_coach_achievement_rules():
     from services import osu_achievements as oa
-    ev = {"stars": 5.0, "metrics": {"timing": {"ur": 92.0, "n": 400, "ci95": (-1.0, 1.5)},
-                                    "stream_alternation": {"ratio": 0.95, "notes": 150},
-                                    "misses": [{"type": "aim_over"}, {"type": "no_tap"}, {"type": "no_tap"}, {"type": "aim_under"}]}}
-    history = [{"stars": 5.1, "ur_real": 100 + k, "stats": {"hits": 350, "misses_classified": 10, "aim_over": 6}} for k in range(5)]
+
+    ev = {
+        "stars": 5.0,
+        "metrics": {
+            "timing": {"ur": 92.0, "n": 400, "ci95": (-1.0, 1.5)},
+            "stream_alternation": {"ratio": 0.95, "notes": 150},
+            "misses": [{"type": "aim_over"}, {"type": "no_tap"}, {"type": "no_tap"}, {"type": "aim_under"}],
+        },
+    }
+    history = [
+        {"stars": 5.1, "ur_real": 100 + k, "stats": {"hits": 350, "misses_classified": 10, "aim_over": 6}}
+        for k in range(5)
+    ]
     codes = {h["code"] for h in oa.evaluate_coach(ev, history, {"score_id": 1})}
-    assert codes == {"coach_first", "coach_metronome", "coach_ur_record", "coach_no_bias", "coach_two_fingers", "coach_corrected"}
+    assert codes == {
+        "coach_first",
+        "coach_metronome",
+        "coach_ur_record",
+        "coach_no_bias",
+        "coach_two_fingers",
+        "coach_corrected",
+    }
     # un mapa fácil o con pocos golpes no da metrónomo ni récord
     easy = dict(ev, stars=3.0, metrics=dict(ev["metrics"], timing={"ur": 92.0, "n": 100, "ci95": (-1.0, 1.5)}))
     codes = {h["code"] for h in oa.evaluate_coach(easy, history, {})}
@@ -268,6 +313,7 @@ def test_coach_achievement_rules():
 
 def test_cooldown_parity_and_release():
     from services.cooldowns import BUCKET_SECONDS, PREFIX_COMMAND_BUCKETS, SLASH_COMMAND_BUCKETS, CooldownStore
+
     assert PREFIX_COMMAND_BUCKETS["coach"] == SLASH_COMMAND_BUCKETS["coach"] == "osu_coach"
     assert BUCKET_SECONDS["osu_coach"] == 60
     store = CooldownStore()
@@ -280,6 +326,7 @@ def test_cooldown_parity_and_release():
 def test_slash_and_prefix_commands_exist():
     from handlers.dalet_osucommands import OsuHandler
     from handlers.dalet_slash_commands import SlashCommands
+
     assert "coach" in {c.name for c in OsuHandler.__cog_commands__}
     assert "coach" in {c.name for c in SlashCommands.__cog_app_commands__}
 
@@ -299,12 +346,20 @@ class _SqliteDB:
 
 def test_repository_roundtrip_and_forget(monkeypatch):
     from database.repositories.osu_coach_repository import OsuCoachRepository
+
     repo = OsuCoachRepository()
     db = _SqliteDB()
     monkeypatch.setattr(repo, "execute", db.execute)
     monkeypatch.setattr(repo, "fetch_all", db.fetch_all)
-    row = {"user_id": 1, "beatmap_md5": "m", "replay_hash": "h1", "level": "full", "stars": 5.0, "ur_real": 120.0,
-           "stats": {"bias": "late", "hits": 300}}
+    row = {
+        "user_id": 1,
+        "beatmap_md5": "m",
+        "replay_hash": "h1",
+        "level": "full",
+        "stars": 5.0,
+        "ur_real": 120.0,
+        "stats": {"bias": "late", "hits": 300},
+    }
     assert run(repo.save(row)) and not run(repo.save(row))  # el mismo replay no cuenta dos veces
     run(repo.save(dict(row, user_id=2, replay_hash="h2")))
     hist = run(repo.history(1))
@@ -338,6 +393,7 @@ def test_privacy_forget_and_summary_cover_coach(monkeypatch):
         return None
 
     from database.repositories import base_repository as br
+
     for name in ("execute", "fetch_one", "fetch_all"):
         monkeypatch.setattr(br.BaseRepository, name, noop)
     monkeypatch.setattr(ps.SQLiteManager, "execute", noop)

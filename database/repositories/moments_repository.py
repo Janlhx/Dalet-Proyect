@@ -6,6 +6,7 @@ Solo se guarda su propia postura sobre temas generales, nunca algo propio de un 
 `ServerMomentPeople` existe solo para que alguien pueda borrar lo que lo incluye (/privacy forget,
 /moments forget).
 """
+
 import logging
 from datetime import datetime, timezone
 
@@ -14,8 +15,19 @@ from database.repositories.base_repository import BaseRepository
 logger = logging.getLogger("dalet.repository.moments")
 
 _M_COLS = "MomentID, ServerID, ChannelID, Keywords, Summary, DaletLine, MilestoneID, Laughers, CreatedAt, LastUsedAt, UseCount"
-_M_KEYS = ("id", "server_id", "channel_id", "keywords", "summary", "dalet_line", "milestone_id", "laughers",
-           "created_at", "last_used_at", "use_count")
+_M_KEYS = (
+    "id",
+    "server_id",
+    "channel_id",
+    "keywords",
+    "summary",
+    "dalet_line",
+    "milestone_id",
+    "laughers",
+    "created_at",
+    "last_used_at",
+    "use_count",
+)
 _O_COLS = "OpinionID, OriginServerID, Keywords, Stance, Strength, FormedBy, CreatedAt, LastUsedAt"
 _O_KEYS = ("id", "origin_server_id", "keywords", "stance", "strength", "formed_by", "created_at", "last_used_at")
 
@@ -79,25 +91,37 @@ class MomentsRepository(BaseRepository):
             return 0
         rows = await self.fetch_all(
             "SELECT COUNT(*) FROM ServerMoments WHERE ServerID = ? AND substr(CreatedAt, 1, 10) = ?",
-            int(server_id), _today(),
+            int(server_id),
+            _today(),
         )
         return int(rows[0][0]) if rows else 0
 
     async def add_moment(
-        self, server_id: int, channel_id: int | None, keywords: str, summary: str, dalet_line: str,
-        laughers: list[int], addressed_user_id: int | None, milestone_id: int | None = None,
-        max_per_server: int = 20, ttl_days: int = 45,
+        self,
+        server_id: int,
+        channel_id: int | None,
+        keywords: str,
+        summary: str,
+        dalet_line: str,
+        laughers: list[int],
+        addressed_user_id: int | None,
+        milestone_id: int | None = None,
+        max_per_server: int = 20,
+        ttl_days: int = 45,
     ) -> int | None:
         if not await self.ensure_schema():
             return None
         sid = int(server_id)
         await self.execute(
             "DELETE FROM ServerMomentPeople WHERE MomentID IN (SELECT MomentID FROM ServerMoments WHERE ServerID = ? "
-            "AND COALESCE(LastUsedAt, CreatedAt) < datetime('now', ?))", sid, f"-{int(ttl_days)} days",
+            "AND COALESCE(LastUsedAt, CreatedAt) < datetime('now', ?))",
+            sid,
+            f"-{int(ttl_days)} days",
         )
         await self.execute(
             "DELETE FROM ServerMoments WHERE ServerID = ? AND COALESCE(LastUsedAt, CreatedAt) < datetime('now', ?)",
-            sid, f"-{int(ttl_days)} days",
+            sid,
+            f"-{int(ttl_days)} days",
         )
         existing = await self.list_moments(sid)
         while len(existing) >= max_per_server:
@@ -107,8 +131,14 @@ class MomentsRepository(BaseRepository):
         res = await self.execute(
             "INSERT INTO ServerMoments (ServerID, ChannelID, Keywords, Summary, DaletLine, MilestoneID, Laughers, CreatedAt) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            sid, int(channel_id) if channel_id else None, keywords[:80], summary[:200], (dalet_line or "")[:200],
-            int(milestone_id) if milestone_id else None, len(set(laughers)), _now(),
+            sid,
+            int(channel_id) if channel_id else None,
+            keywords[:80],
+            summary[:200],
+            (dalet_line or "")[:200],
+            int(milestone_id) if milestone_id else None,
+            len(set(laughers)),
+            _now(),
         )
         if res is None:
             return None
@@ -118,12 +148,15 @@ class MomentsRepository(BaseRepository):
             return None
         for uid in set(laughers):
             await self.execute(
-                "INSERT OR IGNORE INTO ServerMomentPeople (MomentID, UserID, Role) VALUES (?, ?, 'laughed')", mid, int(uid)
+                "INSERT OR IGNORE INTO ServerMomentPeople (MomentID, UserID, Role) VALUES (?, ?, 'laughed')",
+                mid,
+                int(uid),
             )
         if addressed_user_id:
             await self.execute(
                 "INSERT OR IGNORE INTO ServerMomentPeople (MomentID, UserID, Role) VALUES (?, ?, 'addressed')",
-                mid, int(addressed_user_id),
+                mid,
+                int(addressed_user_id),
             )
         return mid
 
@@ -149,7 +182,9 @@ class MomentsRepository(BaseRepository):
 
     async def mark_moment_used(self, moment_id: int) -> None:
         await self.execute(
-            "UPDATE ServerMoments SET UseCount = UseCount + 1, LastUsedAt = ? WHERE MomentID = ?", _now(), int(moment_id)
+            "UPDATE ServerMoments SET UseCount = UseCount + 1, LastUsedAt = ? WHERE MomentID = ?",
+            _now(),
+            int(moment_id),
         )
 
     async def delete_moment(self, moment_id: int) -> None:
@@ -176,8 +211,13 @@ class MomentsRepository(BaseRepository):
         return {k: rows[0][i] for i, k in enumerate(_O_KEYS)} if rows else None
 
     async def add_opinion(
-        self, origin_server_id: int | None, keywords: str, stance: str, formed_by: int | None,
-        max_total: int = 200, ttl_days: int = 90,
+        self,
+        origin_server_id: int | None,
+        keywords: str,
+        stance: str,
+        formed_by: int | None,
+        max_total: int = 200,
+        ttl_days: int = 90,
     ) -> int | None:
         if not await self.ensure_schema():
             return None
@@ -195,8 +235,11 @@ class MomentsRepository(BaseRepository):
         res = await self.execute(
             "INSERT INTO DaletOpinions (OriginServerID, Keywords, Stance, Strength, FormedBy, CreatedAt) "
             "VALUES (?, ?, ?, 2, ?, ?)",
-            int(origin_server_id) if origin_server_id else None, keywords[:80], stance[:160],
-            int(formed_by) if formed_by else None, _now(),
+            int(origin_server_id) if origin_server_id else None,
+            keywords[:80],
+            stance[:160],
+            int(formed_by) if formed_by else None,
+            _now(),
         )
         if res is None:
             return None
@@ -213,7 +256,10 @@ class MomentsRepository(BaseRepository):
     async def add_pushback(self, opinion_id: int, user_id: int, server_id: int | None, day: str | None = None) -> None:
         await self.execute(
             "INSERT OR IGNORE INTO DaletOpinionPushback (OpinionID, UserID, ServerID, Day) VALUES (?, ?, ?, ?)",
-            int(opinion_id), int(user_id), int(server_id or 0), day or _today(),
+            int(opinion_id),
+            int(user_id),
+            int(server_id or 0),
+            day or _today(),
         )
 
     async def pushback_stats(self, opinion_id: int) -> tuple[int, int, int]:

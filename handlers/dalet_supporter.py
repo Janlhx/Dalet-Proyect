@@ -8,6 +8,7 @@ Solo dueño (prefijo): d.supporter grant @usuario [días] · d.supporter revoke 
 La lógica (rol en el servidor de soporte, tabla Supporters, bolsa aparte) vive en services/supporters.py
 y services/ai_budget.py. Este archivo solo muestra cosas y llama a esos servicios.
 """
+
 import logging
 import random
 
@@ -140,9 +141,15 @@ def build_supporter_embed(user_id: int, status: dict, lang: str, thanks: str | N
         if not b.pool_open():
             lines += ["", f"{S} {txt['pool_full']}"]
     else:
-        fmt = dict(tm=b.supporter_token_mult, im=b.supporter_image_mult, free=_k(b.user_limit),
-                   sup=_k(b.user_limit * b.supporter_token_mult), free_i=b.image_user_limit,
-                   sup_i=b.image_user_limit * b.supporter_image_mult, price=KOFI_PRICE)
+        fmt = dict(
+            tm=b.supporter_token_mult,
+            im=b.supporter_image_mult,
+            free=_k(b.user_limit),
+            sup=_k(b.user_limit * b.supporter_token_mult),
+            free_i=b.image_user_limit,
+            sup_i=b.image_user_limit * b.supporter_image_mult,
+            price=KOFI_PRICE,
+        )
         lines += [txt["intro"], "", f"**{txt['perks_title']}**"]
         lines += [f"{P} {p.format(**fmt)}" for p in txt["perks"]]
         lines += ["", f"{S} {txt['never']}", "", f"**{txt['how_title']}**"]
@@ -201,7 +208,8 @@ class SupporterCog(commands.Cog, name="Supporter"):
         if ms is not None:
             try:
                 await ms.add_memory(
-                    user_id=user.id, user_name=getattr(user, "name", str(user.id)),
+                    user_id=user.id,
+                    user_name=getattr(user, "name", str(user.id)),
                     content="Supports Dalet with a Ko-fi membership (private: only bring it up if they do).",
                     topic="supporter",
                 )
@@ -215,7 +223,9 @@ class SupporterCog(commands.Cog, name="Supporter"):
         return build_supporter_embed(user.id, status, lang, thanks)
 
     # ---------------- slash ----------------
-    @app_commands.command(name="supporter", description="Your Ko-fi supporter status, or how to become one. Dalet stays free.")
+    @app_commands.command(
+        name="supporter", description="Your Ko-fi supporter status, or how to become one. Dalet stays free."
+    )
     async def slash_supporter(self, interaction: discord.Interaction):
         lang = await self._lang(interaction.user.id, interaction.guild_id)
         await interaction.response.defer(ephemeral=True, thinking=True)
@@ -258,10 +268,14 @@ class SupporterCog(commands.Cog, name="Supporter"):
             await ctx.send(f"{DaletAtoms.GLYPH_CHECK} {member} es supporter hasta {str(st['manual_until'])[:10]}.")
         elif action == "revoke":
             await supporters.revoke(member.id)
-            await ctx.send(f"{DaletAtoms.GLYPH_CROSS} beneficios quitados a {member} (el rol queda bloqueado hasta un nuevo grant).")
+            await ctx.send(
+                f"{DaletAtoms.GLYPH_CROSS} beneficios quitados a {member} (el rol queda bloqueado hasta un nuevo grant)."
+            )
         else:
             st = await supporters.verify(self.bot, member.id, force=True)
-            await ctx.send(f"{member}: activo **{st['active']}** · origen **{st['source'] or '-'}** · desde **{st['since'] or '-'}**")
+            await ctx.send(
+                f"{member}: activo **{st['active']}** · origen **{st['source'] or '-'}** · desde **{st['since'] or '-'}**"
+            )
 
 
 async def setup(bot):

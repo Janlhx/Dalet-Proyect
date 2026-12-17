@@ -1,4 +1,5 @@
 """Spec-023: easter eggs."""
+
 import json
 
 from handlers import dalet_eastereggs as eggs
@@ -24,8 +25,15 @@ def test_prefixed_and_keyword_matching(monkeypatch):
 
 def test_load_skips_empty_entries(tmp_path):
     p = tmp_path / "e.json"
-    p.write_text(json.dumps({"commands": {"x": {"responses": []}, "y": {"aliases": ["z"], "responses": ["hi"]}},
-                             "keywords": {"A  b": ["ok"], "empty": []}}), encoding="utf-8")
+    p.write_text(
+        json.dumps(
+            {
+                "commands": {"x": {"responses": []}, "y": {"aliases": ["z"], "responses": ["hi"]}},
+                "keywords": {"A  b": ["ok"], "empty": []},
+            }
+        ),
+        encoding="utf-8",
+    )
     cmds, kws = eggs.load_eggs(str(p))
     assert "x" not in cmds and cmds["z"] == ["hi"]
     assert kws == {"a b": ["ok"]}
@@ -35,7 +43,7 @@ def test_cooldown_per_user_and_channel():
     cog = eggs.EasterEggs.__new__(eggs.EasterEggs)
     cog._user_until, cog._channel_until = {}, {}
     assert cog._take_cooldown(1, 10, now=0)
-    assert not cog._take_cooldown(1, 11, now=1)       # mismo usuario, otro canal
-    assert not cog._take_cooldown(2, 10, now=1)       # otro usuario, mismo canal (5s)
+    assert not cog._take_cooldown(1, 11, now=1)  # mismo usuario, otro canal
+    assert not cog._take_cooldown(2, 10, now=1)  # otro usuario, mismo canal (5s)
     assert cog._take_cooldown(2, 10, now=6)
     assert cog._take_cooldown(1, 12, now=16)

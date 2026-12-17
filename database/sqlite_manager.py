@@ -7,6 +7,7 @@ import aiosqlite
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 try:
     import config as _config
+
     _DB_FILE = _config.sqlite_filename()
 except Exception:
     _DB_FILE = "dalet_local.db"
@@ -290,20 +291,14 @@ class SQLiteManager:
 
             # Migraciones incrementales de columnas
             try:
-                await cls._connection.execute(
-                    "ALTER TABLE Reminders ADD COLUMN CreatedBy INTEGER"
-                )
-                await cls._connection.execute(
-                    "UPDATE Reminders SET CreatedBy = UserID WHERE CreatedBy IS NULL"
-                )
+                await cls._connection.execute("ALTER TABLE Reminders ADD COLUMN CreatedBy INTEGER")
+                await cls._connection.execute("UPDATE Reminders SET CreatedBy = UserID WHERE CreatedBy IS NULL")
                 await cls._connection.commit()
             except Exception:
                 pass
 
             try:
-                await cls._connection.execute(
-                    "ALTER TABLE Reminders ADD COLUMN Pings TEXT"
-                )
+                await cls._connection.execute("ALTER TABLE Reminders ADD COLUMN Pings TEXT")
                 await cls._connection.commit()
             except Exception:
                 pass
@@ -317,9 +312,7 @@ class SQLiteManager:
                 ("IgnoredChannels", "TEXT DEFAULT ''"),
             ]:
                 try:
-                    await cls._connection.execute(
-                        f"ALTER TABLE ModerationConfig ADD COLUMN {mod_col} {col_type}"
-                    )
+                    await cls._connection.execute(f"ALTER TABLE ModerationConfig ADD COLUMN {mod_col} {col_type}")
                     await cls._connection.commit()
                 except Exception:
                     pass
@@ -327,9 +320,7 @@ class SQLiteManager:
             # Migraciones de recuerdos de usuario (mensaje y pensamiento de Dalet)
             for mem_col in ["UserMessage", "DaletThought"]:
                 try:
-                    await cls._connection.execute(
-                        f"ALTER TABLE UserMemories ADD COLUMN {mem_col} TEXT"
-                    )
+                    await cls._connection.execute(f"ALTER TABLE UserMemories ADD COLUMN {mem_col} TEXT")
                     await cls._connection.commit()
                 except Exception:
                     pass
@@ -411,18 +402,13 @@ class SQLiteManager:
                     "requests": int(requests or 0),
                     "prompt_tokens": int(prompt_tokens or 0),
                     "completion_tokens": int(completion_tokens or 0),
-                    "cost_usd": float(cost_usd or 0.0)
+                    "cost_usd": float(cost_usd or 0.0),
                 }
         return result
 
     @classmethod
     async def update_ai_telemetry_delta(
-        cls,
-        provider: str,
-        requests: int,
-        prompt_tokens: int,
-        completion_tokens: int,
-        cost_usd: float
+        cls, provider: str, requests: int, prompt_tokens: int, completion_tokens: int, cost_usd: float
     ):
         """Suma un delta a los totales acumulados de un proveedor de IA en SQLite."""
         query = """
@@ -447,7 +433,7 @@ class SQLiteManager:
         server_name: str | None,
         channel_id: int | None,
         channel_name: str | None,
-        content: str
+        content: str,
     ) -> bool:
         """Guarda un feedback de usuario en la base de datos local SQLite."""
         query = """
@@ -455,15 +441,7 @@ class SQLiteManager:
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """
         return await cls.execute(
-            query,
-            user_id,
-            user_name,
-            user_avatar,
-            server_id,
-            server_name,
-            channel_id,
-            channel_name,
-            content
+            query, user_id, user_name, user_avatar, server_id, server_name, channel_id, channel_name, content
         )
 
     @classmethod
@@ -479,18 +457,20 @@ class SQLiteManager:
         feedbacks = []
         if rows:
             for r in rows:
-                feedbacks.append({
-                    "id": r[0],
-                    "user_id": r[1],
-                    "user_name": r[2],
-                    "user_avatar": r[3] or "",
-                    "server_id": r[4],
-                    "server_name": r[5] or "Direct Message",
-                    "channel_id": r[6],
-                    "channel_name": r[7] or "DM",
-                    "content": r[8],
-                    "created_at": str(r[9])
-                })
+                feedbacks.append(
+                    {
+                        "id": r[0],
+                        "user_id": r[1],
+                        "user_name": r[2],
+                        "user_avatar": r[3] or "",
+                        "server_id": r[4],
+                        "server_name": r[5] or "Direct Message",
+                        "channel_id": r[6],
+                        "channel_name": r[7] or "DM",
+                        "content": r[8],
+                        "created_at": str(r[9]),
+                    }
+                )
         return feedbacks
 
     @classmethod

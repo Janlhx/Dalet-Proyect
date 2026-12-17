@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT_DIR))
 
 try:
     from dotenv import load_dotenv
+
     load_dotenv(ROOT_DIR / ".env")
 except Exception:
     pass
@@ -26,6 +27,7 @@ def _query_local_or_turso(sql: str, params: tuple = ()) -> list[dict]:
     """Ejecuta una consulta de solo lectura usando DashboardService o SQLite local como fallback."""
     try:
         from services.dashboard_service import DashboardService
+
         return DashboardService._execute_query(sql, params)
     except Exception:
         db_path = ROOT_DIR / "dalet_memory.db"
@@ -159,6 +161,7 @@ def _handle_tool_call(name: str, args: dict) -> dict:
     if name == "dalet_db_health":
         try:
             from services.dashboard_service import DashboardService
+
             data = DashboardService.get_database_overview()
         except Exception as e:
             data = {"error": str(e)}
@@ -175,7 +178,14 @@ def _handle_tool_call(name: str, args: dict) -> dict:
             """,
             (limit,),
         )
-        return {"content": [{"type": "text", "text": json.dumps({"count": len(rows), "insights": rows}, ensure_ascii=False, indent=2)}]}
+        return {
+            "content": [
+                {
+                    "type": "text",
+                    "text": json.dumps({"count": len(rows), "insights": rows}, ensure_ascii=False, indent=2),
+                }
+            ]
+        }
 
     if name == "dalet_inspect_user_pyramid":
         q = str(args.get("query", "")).strip()
@@ -202,7 +212,9 @@ def _handle_tool_call(name: str, args: dict) -> dict:
             "content": [
                 {
                     "type": "text",
-                    "text": json.dumps({"query": q, "personas_l3_l2": personas, "atoms_l1": atoms}, ensure_ascii=False, indent=2),
+                    "text": json.dumps(
+                        {"query": q, "personas_l3_l2": personas, "atoms_l1": atoms}, ensure_ascii=False, indent=2
+                    ),
                 }
             ]
         }

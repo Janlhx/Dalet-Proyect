@@ -7,6 +7,7 @@ DALET_ENV=dev arranca un bot de pruebas separado:
 - sincroniza slash commands solo en DEV_GUILD_ID (instantáneo, sin sync global)
 - no escribe en Turso: todo (incluida la memoria) va a SQLite local (dalet_dev.db) salvo DALET_DEV_USE_TURSO=1
 """
+
 import os
 
 from dotenv import load_dotenv

@@ -1,4 +1,5 @@
 """Spec-015: selección de entorno prod/dev."""
+
 import importlib
 
 import pytest
@@ -10,6 +11,7 @@ def _reload(monkeypatch, **env):
     for k, v in env.items():
         monkeypatch.setenv(k, v)
     import config
+
     monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **kw: False)
     return importlib.reload(config)
 
@@ -24,8 +26,9 @@ def test_prod_defaults(monkeypatch):
 
 
 def test_dev_mode(monkeypatch):
-    cfg = _reload(monkeypatch, DALET_ENV="dev", DISCORD_TOKEN="prod-token",
-                  DISCORD_TOKEN_DEV="dev-token", DEV_GUILD_ID="123")
+    cfg = _reload(
+        monkeypatch, DALET_ENV="dev", DISCORD_TOKEN="prod-token", DISCORD_TOKEN_DEV="dev-token", DEV_GUILD_ID="123"
+    )
     assert cfg.IS_DEV
     assert cfg.get_discord_token() == "dev-token"
     assert cfg.token_env_name() == "DISCORD_TOKEN_DEV"
@@ -45,4 +48,5 @@ def _restore_config(monkeypatch):
     yield
     monkeypatch.undo()
     import config
+
     importlib.reload(config)

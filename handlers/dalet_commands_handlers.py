@@ -35,7 +35,7 @@ class CommandsHandler(commands.Cog, name="Comandos Generales"):
         latency = round(self.bot.latency * 1000)
         embed = DaletOrganisms.create_simple_embed(
             f"{DaletAtoms.GLYPH_CHECK} {t('general.latency_title', lang)}",
-            t("general.latency_desc", lang, latency=latency)
+            t("general.latency_desc", lang, latency=latency),
         )
         await ctx.send(embed=embed)
 
@@ -61,7 +61,8 @@ class CommandsHandler(commands.Cog, name="Comandos Generales"):
         member = member or ctx.author
         joined_line = (
             f"{DaletAtoms.GLYPH_SUB} {DaletAtoms.bold(t('userinfo.joined', lang))}: {format_dt(member.joined_at, 'D')}\n"
-            if getattr(member, "joined_at", None) else ""
+            if getattr(member, "joined_at", None)
+            else ""
         )
         desc = (
             f"{DaletAtoms.GLYPH_SUB} {DaletAtoms.bold(t('userinfo.id', lang))}: {DaletAtoms.code(member.id)}\n"
@@ -81,8 +82,8 @@ class CommandsHandler(commands.Cog, name="Comandos Generales"):
         if not g:
             msg = (
                 f"{DaletAtoms.GLYPH_CROSS} Este comando solo funciona dentro de un servidor."
-                if lang.startswith("es") else
-                f"{DaletAtoms.GLYPH_CROSS} This command can only be used inside a server."
+                if lang.startswith("es")
+                else f"{DaletAtoms.GLYPH_CROSS} This command can only be used inside a server."
             )
             return await ctx.send(msg)
         owner_str = g.owner.mention if g.owner else "N/A"
@@ -114,11 +115,7 @@ class CommandsHandler(commands.Cog, name="Comandos Generales"):
             return
 
         sent = await FeedbackService.send_feedback(
-            bot=self.bot,
-            author=ctx.author,
-            content=mensaje,
-            guild=ctx.guild,
-            channel=ctx.channel
+            bot=self.bot, author=ctx.author, content=mensaje, guild=ctx.guild, channel=ctx.channel
         )
         if sent:
             await ctx.send(t("feedback.success", lang))
@@ -139,8 +136,8 @@ class CommandsHandler(commands.Cog, name="Comandos Generales"):
                 if not resultados:
                     msg = (
                         f"{DaletAtoms.GLYPH_POINTER} Ni idea de qué es '{busqueda}'. Ese lore te lo inventaste tú o es demasiado aburrido para guardarlo."
-                        if is_es else
-                        f"{DaletAtoms.GLYPH_POINTER} No idea what '{busqueda}' is. Either you made that lore up or it was too boring to archive."
+                        if is_es
+                        else f"{DaletAtoms.GLYPH_POINTER} No idea what '{busqueda}' is. Either you made that lore up or it was too boring to archive."
                     )
                     await ctx.send(msg)
                     return
@@ -185,16 +182,16 @@ class CommandsHandler(commands.Cog, name="Comandos Generales"):
                 else:
                     await ctx.send(
                         f"{DaletAtoms.GLYPH_POINTER} Me dio pereza terminar de leer los archivos. Pregúntame otra vez."
-                        if is_es else
-                        f"{DaletAtoms.GLYPH_POINTER} Got too lazy finishing the logs. Ask again."
+                        if is_es
+                        else f"{DaletAtoms.GLYPH_POINTER} Got too lazy finishing the logs. Ask again."
                     )
 
         except Exception as e:
             logger.error(f"Error en lore: {e}")
             await ctx.send(
                 f"{DaletAtoms.GLYPH_CROSS} Se me han empolvado los archivos y no puedo leer nada ahora mismo."
-                if is_es else
-                f"{DaletAtoms.GLYPH_CROSS} The archive got dusty and I couldn't read the logs right now."
+                if is_es
+                else f"{DaletAtoms.GLYPH_CROSS} The archive got dusty and I couldn't read the logs right now."
             )
 
     @commands.command(name="info", aliases=["about", "botinfo"])
@@ -223,7 +220,7 @@ class CommandsHandler(commands.Cog, name="Comandos Generales"):
                 f"{DaletAtoms.GLYPH_SUB} {hint_changelog}\n"
                 f"{DaletAtoms.GLYPH_SUB} {hint_help}"
             ),
-            color=DaletAtoms.COLOR_PRIMARY
+            color=DaletAtoms.COLOR_PRIMARY,
         )
         if self.bot.user and self.bot.user.display_avatar:
             embed.set_thumbnail(url=self.bot.user.display_avatar.url)
@@ -243,6 +240,7 @@ class CommandsHandler(commands.Cog, name="Comandos Generales"):
 
         custom = getattr(self.bot, "custom_changelog", None)
         from services.changelog_service import ChangelogService
+
         async with ctx.typing():
             await ChangelogService.refresh_from_github()
         embed = ChangelogService.build_embed(server_lang=lang, custom_banner=custom)

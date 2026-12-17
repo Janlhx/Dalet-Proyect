@@ -6,6 +6,7 @@ Este módulo calcula, por cada respuesta, un "dial" de sarcasmo a partir de:
   - ánimo del mensaje: lo que ya clasifica el router (casual/banter/frustrated/serious)
 y lo traduce en 2-3 líneas claras para el prompt.
 """
+
 from __future__ import annotations
 
 import difflib
@@ -26,8 +27,17 @@ REGULAR_MIN_DAYS = 3
 CLOSE_MIN_MESSAGES = 500
 CLOSE_MIN_DAYS = 14
 
-_BANTER_HINTS = ("banter", "sarcasmo pesado", "humor ácido", "humor acido", "le gusta que lo piquen",
-                 "le gusta que la piquen", "roast", "heavy sarcasm", "trash talk")
+_BANTER_HINTS = (
+    "banter",
+    "sarcasmo pesado",
+    "humor ácido",
+    "humor acido",
+    "le gusta que lo piquen",
+    "le gusta que la piquen",
+    "roast",
+    "heavy sarcasm",
+    "trash talk",
+)
 
 
 def classify_familiarity(total_messages: int, days_active: int, persona_l3: str = "") -> str:
@@ -110,8 +120,8 @@ def build_tone_block(dial: ToneDial, language: str = "en", calibration: str = ""
     if calibration:
         label = (
             "Lo que sabes de esta persona (úsalo para el tono, no lo saques a colación)"
-            if is_es else
-            "What you know about this person (use it to set your tone, don't bring it up)"
+            if is_es
+            else "What you know about this person (use it to set your tone, don't bring it up)"
         )
         lines.append(f"{label}: {calibration.strip()[:240]}")
     return "\n".join(lines)
@@ -129,8 +139,7 @@ def _normalize(text: str) -> str:
     return " ".join(_WORD_RE.findall(text.lower()))
 
 
-def is_too_similar(candidate: str, previous: list[str] | deque,
-                   threshold: float = SIMILARITY_THRESHOLD) -> bool:
+def is_too_similar(candidate: str, previous: list[str] | deque, threshold: float = SIMILARITY_THRESHOLD) -> bool:
     """True si `candidate` repite casi igual una respuesta reciente (o arranca con las mismas 4 palabras)."""
     cand = _normalize(candidate)
     if not cand:

@@ -56,36 +56,234 @@ Responde ÚNICAMENTE con un objeto JSON en crudo con esta estructura exacta:
 
 _MEMORY_STOPWORDS = {
     # Español
-    "que", "con", "por", "para", "una", "uno", "unos", "unas", "los", "las", "del",
-    "como", "cómo", "pero", "este", "esta", "esto", "estos", "estas", "eso", "esa",
-    "esos", "esas", "aquel", "mas", "más", "muy", "sin", "sobre", "entre", "hasta",
-    "desde", "cuando", "cuándo", "donde", "dónde", "quien", "quién", "cual", "cuál",
-    "todo", "toda", "todos", "todas", "hacer", "hace", "hizo", "tiene", "tengo",
-    "tienes", "estoy", "está", "estas", "estás", "estaban", "eres", "soy", "somos",
-    "fue", "fueron", "son", "era", "eran", "hay", "algo", "nada", "poco", "mucho",
-    "muchos", "muchas", "tambien", "también", "solo", "sólo", "mejor", "peor",
-    "creo", "dice", "dijo", "decir", "puede", "puedo", "puedes", "quiero", "quieres",
-    "siento", "parece", "porque", "porqué", "pues", "entonces", "ahora", "antes",
-    "despues", "después", "siempre", "nunca", "cada", "otro", "otra", "otros",
-    "otras", "mismo", "misma", "tanto", "tanta", "algun", "algún", "alguna",
-    "alguien", "nadie", "hola", "buenas", "buenos", "dias", "días", "noches",
-    "tardes", "gracias", "favor", "dalet", "bot", "server", "servidor", "canal",
-    "chat", "mensaje", "usuario", "cosa", "cosas", "vez", "veces", "bien", "mal",
-    "ver", "ves", "mira", "oye", "sabes", "sabe", "mis", "tus", "sus", "nos", "les",
+    "que",
+    "con",
+    "por",
+    "para",
+    "una",
+    "uno",
+    "unos",
+    "unas",
+    "los",
+    "las",
+    "del",
+    "como",
+    "cómo",
+    "pero",
+    "este",
+    "esta",
+    "esto",
+    "estos",
+    "estas",
+    "eso",
+    "esa",
+    "esos",
+    "esas",
+    "aquel",
+    "mas",
+    "más",
+    "muy",
+    "sin",
+    "sobre",
+    "entre",
+    "hasta",
+    "desde",
+    "cuando",
+    "cuándo",
+    "donde",
+    "dónde",
+    "quien",
+    "quién",
+    "cual",
+    "cuál",
+    "todo",
+    "toda",
+    "todos",
+    "todas",
+    "hacer",
+    "hace",
+    "hizo",
+    "tiene",
+    "tengo",
+    "tienes",
+    "estoy",
+    "está",
+    "estas",
+    "estás",
+    "estaban",
+    "eres",
+    "soy",
+    "somos",
+    "fue",
+    "fueron",
+    "son",
+    "era",
+    "eran",
+    "hay",
+    "algo",
+    "nada",
+    "poco",
+    "mucho",
+    "muchos",
+    "muchas",
+    "tambien",
+    "también",
+    "solo",
+    "sólo",
+    "mejor",
+    "peor",
+    "creo",
+    "dice",
+    "dijo",
+    "decir",
+    "puede",
+    "puedo",
+    "puedes",
+    "quiero",
+    "quieres",
+    "siento",
+    "parece",
+    "porque",
+    "porqué",
+    "pues",
+    "entonces",
+    "ahora",
+    "antes",
+    "despues",
+    "después",
+    "siempre",
+    "nunca",
+    "cada",
+    "otro",
+    "otra",
+    "otros",
+    "otras",
+    "mismo",
+    "misma",
+    "tanto",
+    "tanta",
+    "algun",
+    "algún",
+    "alguna",
+    "alguien",
+    "nadie",
+    "hola",
+    "buenas",
+    "buenos",
+    "dias",
+    "días",
+    "noches",
+    "tardes",
+    "gracias",
+    "favor",
+    "dalet",
+    "bot",
+    "server",
+    "servidor",
+    "canal",
+    "chat",
+    "mensaje",
+    "usuario",
+    "cosa",
+    "cosas",
+    "vez",
+    "veces",
+    "bien",
+    "mal",
+    "ver",
+    "ves",
+    "mira",
+    "oye",
+    "sabes",
+    "sabe",
+    "mis",
+    "tus",
+    "sus",
+    "nos",
+    "les",
     # Inglés
-    "the", "and", "for", "that", "this", "with", "from", "your", "have", "has",
-    "had", "are", "was", "were", "been", "what", "when", "where", "which", "who",
-    "whom", "whose", "why", "how", "about", "into", "over", "after", "before",
-    "between", "under", "again", "further", "then", "once", "here", "there",
-    "all", "any", "both", "each", "few", "more", "most", "other", "some", "such",
-    "only", "own", "same", "than", "too", "very", "can", "will", "just", "should",
-    "now", "like", "know", "think", "want", "need", "make", "made", "take",
+    "the",
+    "and",
+    "for",
+    "that",
+    "this",
+    "with",
+    "from",
+    "your",
+    "have",
+    "has",
+    "had",
+    "are",
+    "was",
+    "were",
+    "been",
+    "what",
+    "when",
+    "where",
+    "which",
+    "who",
+    "whom",
+    "whose",
+    "why",
+    "how",
+    "about",
+    "into",
+    "over",
+    "after",
+    "before",
+    "between",
+    "under",
+    "again",
+    "further",
+    "then",
+    "once",
+    "here",
+    "there",
+    "all",
+    "any",
+    "both",
+    "each",
+    "few",
+    "more",
+    "most",
+    "other",
+    "some",
+    "such",
+    "only",
+    "own",
+    "same",
+    "than",
+    "too",
+    "very",
+    "can",
+    "will",
+    "just",
+    "should",
+    "now",
+    "like",
+    "know",
+    "think",
+    "want",
+    "need",
+    "make",
+    "made",
+    "take",
 }
 
 _EXPLICIT_SELF_MEMORY_TRIGGERS = (
-    "recuerdas", "te acuerdas", "qué sabes de mí", "que sabes de mi",
-    "me conoces", "quién soy", "quien soy", "mi memoria", "sobre mí", "sobre mi",
-    "remember me", "what do you know about me", "who am i",
+    "recuerdas",
+    "te acuerdas",
+    "qué sabes de mí",
+    "que sabes de mi",
+    "me conoces",
+    "quién soy",
+    "quien soy",
+    "mi memoria",
+    "sobre mí",
+    "sobre mi",
+    "remember me",
+    "what do you know about me",
+    "who am i",
 )
 
 
@@ -187,7 +385,9 @@ def _memory_providers(nlp_service) -> list[tuple[str, str]]:
     return out
 
 
-def _record_memory_usage(nlp_service, provider: str, p_tokens: int, c_tokens: int, cost: float, latency_ms: int) -> None:
+def _record_memory_usage(
+    nlp_service, provider: str, p_tokens: int, c_tokens: int, cost: float, latency_ms: int
+) -> None:
     """Registra tokens igual que los proveedores del chat (telemetría + presupuesto de IA)."""
     telemetry = getattr(nlp_service, "telemetry", None)
     if isinstance(telemetry, dict) and isinstance(telemetry.get(provider), dict):
@@ -222,6 +422,7 @@ def _alert_memory_failure(failed: list[str]) -> None:
     _last_memory_alert_ts = now
     try:
         from services.alerts import notify
+
         notify(
             "Memoria de Dalet sin proveedor",
             f"La destilación de memoria L1-L3 / PersonaInsights falló en todos los proveedores ({providers}). "
@@ -230,7 +431,6 @@ def _alert_memory_failure(failed: list[str]) -> None:
         )
     except Exception:
         pass
-
 
 
 class MemoryService:
@@ -243,11 +443,11 @@ class MemoryService:
     """
 
     SCENARIO_L2_MAX_AGE_DAYS = 14.0  # L2 deja de inyectarse como 'actual' si lleva >14 días sin cambios
-    ATOM_L1_MAX_AGE_DAYS = 60.0      # Átomos L1 >60 días requieren coincidencia fuerte (>=2 palabras clave)
+    ATOM_L1_MAX_AGE_DAYS = 60.0  # Átomos L1 >60 días requieren coincidencia fuerte (>=2 palabras clave)
     MEMORY_INJECTION_COOLDOWN_SEC = 600.0  # 10 min entre inyecciones pasivas de L3/L2 al mismo usuario
-    L0_FRESH_WINDOW_SEC = 30 * 60.0        # Spec-024: el chat de hace > 30 min ya no cuenta como conversación actual
-    L0_STALE_KEEP = 2                      # si no hay nada reciente, se dejan como mucho 2 mensajes viejos etiquetados
-    L1_MIN_OVERLAP = 2                     # Spec-024: un recuerdo necesita >= 2 palabras clave en común para inyectarse
+    L0_FRESH_WINDOW_SEC = 30 * 60.0  # Spec-024: el chat de hace > 30 min ya no cuenta como conversación actual
+    L0_STALE_KEEP = 2  # si no hay nada reciente, se dejan como mucho 2 mensajes viejos etiquetados
+    L1_MIN_OVERLAP = 2  # Spec-024: un recuerdo necesita >= 2 palabras clave en común para inyectarse
 
     def __init__(self, user_repo):
         self.repo = user_repo
@@ -257,6 +457,7 @@ class MemoryService:
         self._memory_injection_cooldown: dict[int, float] = {}  # {user_id: last_context_injection_ts}
         # Spec-030: {(canal, usuario): {"moment", "opinion", "question"}}; caduca solo si no hubo respuesta
         from cachetools import TTLCache
+
         self._last_flavor = TTLCache(maxsize=2000, ttl=300)
 
     async def get_relevant_context(
@@ -369,7 +570,12 @@ class MemoryService:
 
                         age_days, age_label = _parse_timestamp_age(ts_val)
                         # Si el recuerdo tiene más de 60 días, exigir al menos 3 palabras clave en común
-                        if age_days is not None and age_days > self.ATOM_L1_MAX_AGE_DAYS and len(overlap) < 3 and not explicit_self_query:
+                        if (
+                            age_days is not None
+                            and age_days > self.ATOM_L1_MAX_AGE_DAYS
+                            and len(overlap) < 3
+                            and not explicit_self_query
+                        ):
                             continue
 
                         age_tag = f" [{age_label}]" if age_label else ""
@@ -514,19 +720,26 @@ class MemoryService:
         )
         return familiarity, persona_l3[:240]
 
-    async def _server_flavor_lines(self, channel_id: int, user_id: int, server_id: int,
-                                   current_message: str, history_text: str) -> list[str]:
+    async def _server_flavor_lines(
+        self, channel_id: int, user_id: int, server_id: int, current_message: str, history_text: str
+    ) -> list[str]:
         """Spec-030: como mucho un chiste interno y una opinión. Guarda lo elegido para `after_reply`."""
         lines = []
         picked = {"moment": None, "opinion": None, "question": current_message}
         try:
             from services.privacy_service import privacy
+
             server_memory = await privacy.is_server_memory_enabled(server_id)
         except Exception:
             server_memory = False
         try:
             from services.persona.opinions import get_opinion_service
-            lang = "es" if re.search(r"\b(que|qué|de|el|la|es|por|pero|como|cómo)\b", (current_message or "").lower()) else "en"
+
+            lang = (
+                "es"
+                if re.search(r"\b(que|qué|de|el|la|es|por|pero|como|cómo)\b", (current_message or "").lower())
+                else "en"
+            )
             opinion = await get_opinion_service().opinion_for(current_message, lang)
             if opinion:
                 lines.append(opinion["line"])
@@ -536,6 +749,7 @@ class MemoryService:
         if server_memory:
             try:
                 from services.persona.moments import get_moment_service
+
                 words = _extract_meaningful_words(current_message) | _extract_meaningful_words(history_text)
                 moment = await get_moment_service().pick_callback(server_id, channel_id, words)
                 if moment:
@@ -555,6 +769,7 @@ class MemoryService:
         try:
             from services.nlp.tools import OSU_TRIGGER_KEYWORDS
             from services.osu_milestones import get_milestone_service
+
             lower = (current_message or "").lower()
             is_osu = any(kw in lower for kw in OSU_TRIGGER_KEYWORDS)
             return await get_milestone_service().context_line(user_id, server_id, user_name, is_osu)
@@ -568,6 +783,7 @@ class MemoryService:
         try:
             from services.ai_budget import get_ai_scope
             from services.privacy_service import privacy
+
             return await privacy.can_store(user_id, get_ai_scope().server_id)
         except Exception:
             return True
@@ -622,8 +838,20 @@ class MemoryService:
 
         # Detectar si el mensaje contiene feedback directo sobre la actitud/tono de Dalet
         tone_feedback_keywords = (
-            "grosera", "cruel", "arrogante", "pesada", "odiosa", "borde", "mala onda",
-            "hostil", "literal", "repetitiva", "cortante", "rude", "mean", "arrogant",
+            "grosera",
+            "cruel",
+            "arrogante",
+            "pesada",
+            "odiosa",
+            "borde",
+            "mala onda",
+            "hostil",
+            "literal",
+            "repetitiva",
+            "cortante",
+            "rude",
+            "mean",
+            "arrogant",
         )
         has_tone_feedback = any(kw in lower_msg for kw in tone_feedback_keywords)
 
@@ -633,9 +861,23 @@ class MemoryService:
             return
 
         trivial_phrases = (
-            "hola", "buenos dias", "buenas noches", "buenas tardes", "adios", "chao",
-            "jaja", "jajaja", "xd", "ok", "vale", "dale", "que tal", "como estas",
-            "dalet on", "estoy on", "gracias"
+            "hola",
+            "buenos dias",
+            "buenas noches",
+            "buenas tardes",
+            "adios",
+            "chao",
+            "jaja",
+            "jajaja",
+            "xd",
+            "ok",
+            "vale",
+            "dale",
+            "que tal",
+            "como estas",
+            "dalet on",
+            "estoy on",
+            "gracias",
         )
         if any(lower_msg == t for t in trivial_phrases):
             return
@@ -682,6 +924,7 @@ class MemoryService:
             close_client = False
             if not http_client:
                 import httpx
+
                 http_client = httpx.AsyncClient(timeout=10.0)
                 close_client = True
 
@@ -696,12 +939,7 @@ class MemoryService:
                     except Exception as e:
                         logger.debug(f"Error registrando desacuerdo con opinión: {e}")
 
-                thought = (
-                    result.get("dalet_thought")
-                    or result.get("atom_l1")
-                    or result.get("thought")
-                    or ""
-                ).strip()
+                thought = (result.get("dalet_thought") or result.get("atom_l1") or result.get("thought") or "").strip()
 
                 if result.get("save") and thought:
                     usr_quote = result.get("user_message", clean_msg[:120])
@@ -724,8 +962,10 @@ class MemoryService:
                         await self.repo.upsert_user_persona(
                             user_id=user_id,
                             user_name=user_name,
-                            persona_l3=new_l3 or (current_l3 if current_l3 != "Sin perfil previo registrado." else thought),
-                            scenario_l2=new_l2 or (current_l2 if current_l2 != "Sin escenario activo registrado." else thought),
+                            persona_l3=new_l3
+                            or (current_l3 if current_l3 != "Sin perfil previo registrado." else thought),
+                            scenario_l2=new_l2
+                            or (current_l2 if current_l2 != "Sin escenario activo registrado." else thought),
                         )
 
                     # 3. Podar átomos L1 antiguos más allá del límite (ej. 20)
@@ -750,7 +990,9 @@ class MemoryService:
                         style_rule=style_lesson,
                         server_id=server_id,
                     )
-                    logger.info(f"✦ [PERSONA SELF-TRAINING] Nueva regla ({lesson_type or 'correction'}): '{style_lesson}' ({tagged_critique})")
+                    logger.info(
+                        f"✦ [PERSONA SELF-TRAINING] Nueva regla ({lesson_type or 'correction'}): '{style_lesson}' ({tagged_critique})"
+                    )
             finally:
                 if close_client:
                     await http_client.aclose()
@@ -776,8 +1018,12 @@ class MemoryService:
             try:
                 if name == "deepseek":
                     result = await self._memory_via_openai_compatible(
-                        http_client, prompt, nlp_service, provider="deepseek",
-                        url="https://api.deepseek.com/chat/completions", api_key=api_key,
+                        http_client,
+                        prompt,
+                        nlp_service,
+                        provider="deepseek",
+                        url="https://api.deepseek.com/chat/completions",
+                        api_key=api_key,
                         model=(os.getenv("DEEPSEEK_MODEL") or "deepseek-flash").strip(),
                         timeout=15.0,
                     )
@@ -791,10 +1037,15 @@ class MemoryService:
                         )
                     else:
                         result = await self._memory_via_openai_compatible(
-                        http_client, prompt, nlp_service, provider="groq",
-                            url="https://api.groq.com/openai/v1/chat/completions", api_key=api_key,
+                            http_client,
+                            prompt,
+                            nlp_service,
+                            provider="groq",
+                            url="https://api.groq.com/openai/v1/chat/completions",
+                            api_key=api_key,
                             model=(os.getenv("MEMORY_GROQ_MODEL") or DEFAULT_MEMORY_GROQ_MODEL).strip(),
-                            timeout=15.0, max_tokens=_MEMORY_GROQ_MAX_TOKENS,
+                            timeout=15.0,
+                            max_tokens=_MEMORY_GROQ_MAX_TOKENS,
                         )
                 else:
                     result = await self._memory_via_gemini(http_client, prompt, nlp_service, api_key)
@@ -810,8 +1061,17 @@ class MemoryService:
         return None
 
     async def _memory_via_openai_compatible(
-        self, http_client, prompt: str, nlp_service, *, provider: str, url: str,
-        api_key: str, model: str, timeout: float, max_tokens: int | None = None,
+        self,
+        http_client,
+        prompt: str,
+        nlp_service,
+        *,
+        provider: str,
+        url: str,
+        api_key: str,
+        model: str,
+        timeout: float,
+        max_tokens: int | None = None,
     ) -> dict | None:
         t0 = time.time()
         payload = {
@@ -869,7 +1129,9 @@ class MemoryService:
                     timeout=10.0,
                 )
                 if resp.status_code != 200:
-                    logger.warning(f"[MEMORY] gemini ({model_name}) respondió status {resp.status_code}; intentando fallback...")
+                    logger.warning(
+                        f"[MEMORY] gemini ({model_name}) respondió status {resp.status_code}; intentando fallback..."
+                    )
                     continue
                 data = resp.json()
                 raw_text = data["candidates"][0]["content"]["parts"][0]["text"].strip()

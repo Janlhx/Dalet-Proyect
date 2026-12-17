@@ -1,5 +1,6 @@
 """403 (50013 Missing Permissions) al escribir: el canal queda 10 min sin envíos, se registra como
 WARNING con el id del canal y no se reintenta con otra petición."""
+
 import asyncio
 import logging
 from unittest.mock import AsyncMock, MagicMock
@@ -129,6 +130,7 @@ def test_chunked_send_stops_when_channel_gets_blocked():
 def test_cooldown_notice_403_marks_channel_and_logs_warning(caplog):
     cog = _cog()
     from services.notice_throttle import NoticeThrottle
+
     cog.notice_throttle = NoticeThrottle()
     cog._last_repeat_notice = {}
     cog.bot.admin_repo.resolve_language = AsyncMock(return_value="es")

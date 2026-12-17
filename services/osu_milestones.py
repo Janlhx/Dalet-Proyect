@@ -7,6 +7,7 @@ Las funciones `detect_*` son puras (sin BD ni Discord) para poder probarlas sola
 `observe_*` aplica privacidad, cuenta propia y guarda con el repositorio.
 `context_line()` arma la línea que se inyecta en el chat cuando le hablas.
 """
+
 import logging
 import time
 from datetime import datetime, timezone
@@ -50,24 +51,36 @@ def detect_from_recent(play: dict, mode: str, top_info: dict | None) -> list[dic
     out = []
     if not f["passed"]:
         if f["completion"] >= NEAR_MISS_COMPLETION and f["stars"] >= NEAR_MISS_MIN_STARS:
-            out.append({
-                "kind": "near_miss", "value": f["completion"], "score_id": f["score_id"],
-                "detail": f"near_miss: failed {_map_label(f)} at {f['completion']:.1f}% ({f['stars']:.2f} stars)",
-            })
+            out.append(
+                {
+                    "kind": "near_miss",
+                    "value": f["completion"],
+                    "score_id": f["score_id"],
+                    "detail": f"near_miss: failed {_map_label(f)} at {f['completion']:.1f}% ({f['stars']:.2f} stars)",
+                }
+            )
         return out
     if f["pp"] is None or not top_info or not top_info.get("pps"):
         return out
     pps = top_info["pps"]
     if f["pp"] > pps[0] and f["score_id"] != top_info.get("top1_id"):
-        out.append({
-            "kind": "pp_record", "value": f["pp"], "score_id": f["score_id"],
-            "detail": f"pp_record: new #1, {f['pp']:.0f}pp on {_map_label(f)}",
-        })
+        out.append(
+            {
+                "kind": "pp_record",
+                "value": f["pp"],
+                "score_id": f["score_id"],
+                "detail": f"pp_record: new #1, {f['pp']:.0f}pp on {_map_label(f)}",
+            }
+        )
     elif f["pp"] >= pps[min(TOP_PLAY_POSITION, len(pps)) - 1]:
-        out.append({
-            "kind": "top_play", "value": f["pp"], "score_id": f["score_id"],
-            "detail": f"top_play: {f['pp']:.0f}pp on {_map_label(f)}, into their top {TOP_PLAY_POSITION}",
-        })
+        out.append(
+            {
+                "kind": "top_play",
+                "value": f["pp"],
+                "score_id": f["score_id"],
+                "detail": f"top_play: {f['pp']:.0f}pp on {_map_label(f)}, into their top {TOP_PLAY_POSITION}",
+            }
+        )
     return out
 
 
@@ -81,15 +94,23 @@ def detect_from_top(scores: list, mode: str, last_record_score_id=None) -> list[
             continue
         f = play_facts(s, mode)
         if pos == 1 and f["score_id"] != last_record_score_id:
-            out.append({
-                "kind": "pp_record", "value": f["pp"], "score_id": f["score_id"],
-                "detail": f"pp_record: new #1, {f['pp']:.0f}pp on {_map_label(f)}",
-            })
+            out.append(
+                {
+                    "kind": "pp_record",
+                    "value": f["pp"],
+                    "score_id": f["score_id"],
+                    "detail": f"pp_record: new #1, {f['pp']:.0f}pp on {_map_label(f)}",
+                }
+            )
         else:
-            out.append({
-                "kind": "top_play", "value": f["pp"], "score_id": f["score_id"],
-                "detail": f"top_play: {f['pp']:.0f}pp on {_map_label(f)}, #{pos} in their top",
-            })
+            out.append(
+                {
+                    "kind": "top_play",
+                    "value": f["pp"],
+                    "score_id": f["score_id"],
+                    "detail": f"top_play: {f['pp']:.0f}pp on {_map_label(f)}, #{pos} in their top",
+                }
+            )
     return out
 
 
@@ -110,10 +131,14 @@ def detect_from_stats(old_rank, new_rank, old_pp, new_pp, last_rank_mark=None, l
     new_mark, old_mark = rank_mark(new_rank), rank_mark(old_rank)
     if new_mark and old_rank and (old_mark is None or new_mark < old_mark):
         if last_rank_mark is None or new_mark < last_rank_mark:
-            out.append({
-                "kind": "rank_jump", "value": new_mark, "score_id": None,
-                "detail": f"rank_jump: global rank {int(new_rank):,} (passed {new_mark:,})",
-            })
+            out.append(
+                {
+                    "kind": "rank_jump",
+                    "value": new_mark,
+                    "score_id": None,
+                    "detail": f"rank_jump: global rank {int(new_rank):,} (passed {new_mark:,})",
+                }
+            )
     try:
         old_k, new_k = int(float(old_pp or 0) // 1000), int(float(new_pp or 0) // 1000)
     except (TypeError, ValueError):
@@ -121,10 +146,14 @@ def detect_from_stats(old_rank, new_rank, old_pp, new_pp, last_rank_mark=None, l
     if old_pp and new_k > old_k and new_k > 0:
         mark = new_k * 1000
         if last_pp_mark is None or mark > last_pp_mark:
-            out.append({
-                "kind": "pp_mark", "value": mark, "score_id": None,
-                "detail": f"pp_mark: reached {mark:,}pp total",
-            })
+            out.append(
+                {
+                    "kind": "pp_mark",
+                    "value": mark,
+                    "score_id": None,
+                    "detail": f"pp_mark: reached {mark:,}pp total",
+                }
+            )
     return out
 
 
@@ -133,6 +162,7 @@ class OsuMilestoneService:
     def __init__(self, repo=None):
         if repo is None:
             from database.repositories.osu_milestone_repository import osu_milestones
+
             repo = osu_milestones
         self.repo = repo
         self._last_injected: TTLCache = TTLCache(maxsize=5000, ttl=INJECT_COOLDOWN_SEC)
@@ -141,6 +171,7 @@ class OsuMilestoneService:
     async def _allowed(user_id: int, server_id) -> bool:
         try:
             from services.privacy_service import privacy
+
             return await privacy.can_store(user_id, server_id)
         except Exception:
             return False
@@ -158,7 +189,9 @@ class OsuMilestoneService:
     async def _save(self, user_id, server_id, mode, items) -> int:
         saved = 0
         for it in items:
-            if await self.repo.add(user_id, server_id, mode, it["kind"], it.get("value"), it["detail"], it.get("score_id")):
+            if await self.repo.add(
+                user_id, server_id, mode, it["kind"], it.get("value"), it["detail"], it.get("score_id")
+            ):
                 saved += 1
         return saved
 
@@ -174,12 +207,18 @@ class OsuMilestoneService:
         last_rank = await self.repo.last_of_kind(user_id, "rank_jump", mode)
         last_pp = await self.repo.last_of_kind(user_id, "pp_mark", mode)
         items = detect_from_stats(
-            cached.get("global_rank"), stats.get("global_rank"), cached.get("pp"), stats.get("pp"),
-            last_rank["value"] if last_rank else None, last_pp["value"] if last_pp else None,
+            cached.get("global_rank"),
+            stats.get("global_rank"),
+            cached.get("pp"),
+            stats.get("pp"),
+            last_rank["value"] if last_rank else None,
+            last_pp["value"] if last_pp else None,
         )
         return await self._save(user_id, server_id, mode, items)
 
-    async def observe_recent(self, osu_repo, user_id, server_id, queried_username, server, mode, play, user_data, top_info) -> int:
+    async def observe_recent(
+        self, osu_repo, user_id, server_id, queried_username, server, mode, play, user_data, top_info
+    ) -> int:
         if not await self.is_own_account(osu_repo, user_id, queried_username, server):
             return 0
         if not await self._allowed(user_id, server_id):
@@ -193,11 +232,15 @@ class OsuMilestoneService:
         if not await self._allowed(user_id, server_id):
             return 0
         last = await self.repo.last_of_kind(user_id, "pp_record", mode)
-        saved = await self._save(user_id, server_id, mode, detect_from_top(scores, mode, last["score_id"] if last else None))
+        saved = await self._save(
+            user_id, server_id, mode, detect_from_top(scores, mode, last["score_id"] if last else None)
+        )
         return saved + await self.observe_stats(osu_repo, user_id, server_id, mode, user_data)
 
     # -- para el chat --------------------------------------------------------
-    async def context_line(self, user_id: int, server_id, user_name: str, message_is_osu: bool, now: float | None = None) -> str | None:
+    async def context_line(
+        self, user_id: int, server_id, user_name: str, message_is_osu: bool, now: float | None = None
+    ) -> str | None:
         """Una línea con hitos recientes para el contexto del chat (solo menciones directas)."""
         if not user_id:
             return None
@@ -231,10 +274,7 @@ class OsuMilestoneService:
             age = _age_days(str(r.get("created_at") or "").replace(" ", "T"))
             when = f" (hace {int(age)} días)" if age and age >= 1 else " (hoy)"
             parts.append(f"{r['detail']}{when}")
-        return (
-            f"[osu! de {user_name}, reciente] " + " | ".join(parts)
-            + ". Puedes sacarlo si encaja; si no, ignóralo."
-        )
+        return f"[osu! de {user_name}, reciente] " + " | ".join(parts) + ". Puedes sacarlo si encaja; si no, ignóralo."
 
 
 _shared: OsuMilestoneService | None = None

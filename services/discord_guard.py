@@ -7,6 +7,7 @@ Protecciones compartidas para todo lo que escribe en Discord.
 - Permisos: antes de escribir, comprobar que Dalet puede hacerlo en ese canal. Un 403 también
   cuenta como petición inválida para Cloudflare.
 """
+
 from __future__ import annotations
 
 import logging
@@ -21,6 +22,7 @@ logger = logging.getLogger("dalet.discord_guard")
 # ---------------------------------------------------------------------------
 # Pausa global por bloqueo de IP
 # ---------------------------------------------------------------------------
+
 
 def is_paused(bot) -> bool:
     """True mientras dura la pausa global tras un bloqueo de IP de Discord."""
@@ -77,8 +79,7 @@ async def pause_for_ip_block(bot, exception, source: str = "unknown", origin: st
     try:
         await bot.analytics_repo.log_error(
             "discord_429_ip_block",
-            f"Source: {source}. Pausa: {int(wait_secs)}s. Retry-After: {retry_after:g}. "
-            f"Consecutivos: {consecutive}",
+            f"Source: {source}. Pausa: {int(wait_secs)}s. Retry-After: {retry_after:g}. Consecutivos: {consecutive}",
             f"{origin}.{source}",
             None,
         )

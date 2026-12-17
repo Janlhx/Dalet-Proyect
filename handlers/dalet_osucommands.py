@@ -26,19 +26,41 @@ logger = logging.getLogger("dalet.handlers.osu")
 # Spec-029: un comando por acción. Los atajos por modo (d.rsm, d.topt, d.opc...) son alias
 # del comando principal; el alias que escribiste decide el modo por defecto.
 RECENT_MODE_ALIASES = {
-    "rsm": "mania", "rsmania": "mania", "recentmania": "mania", "rm": "mania",
-    "rst": "taiko", "rstaiko": "taiko", "recenttaiko": "taiko", "rt": "taiko",
-    "rsc": "fruits", "rsctb": "fruits", "recentctb": "fruits", "rc": "fruits",
+    "rsm": "mania",
+    "rsmania": "mania",
+    "recentmania": "mania",
+    "rm": "mania",
+    "rst": "taiko",
+    "rstaiko": "taiko",
+    "recenttaiko": "taiko",
+    "rt": "taiko",
+    "rsc": "fruits",
+    "rsctb": "fruits",
+    "recentctb": "fruits",
+    "rc": "fruits",
 }
 TOP_MODE_ALIASES = {
-    "topm": "mania", "topmania": "mania", "otopm": "mania",
-    "topt": "taiko", "toptaiko": "taiko", "otopt": "taiko",
-    "topc": "fruits", "topctb": "fruits", "otopc": "fruits",
+    "topm": "mania",
+    "topmania": "mania",
+    "otopm": "mania",
+    "topt": "taiko",
+    "toptaiko": "taiko",
+    "otopt": "taiko",
+    "topc": "fruits",
+    "topctb": "fruits",
+    "otopc": "fruits",
 }
 PROFILE_MODE_ALIASES = {
-    "opm": "mania", "opmania": "mania", "mania": "mania",
-    "opt": "taiko", "optaiko": "taiko", "taiko": "taiko",
-    "opc": "fruits", "opctb": "fruits", "ctb": "fruits", "catch": "fruits",
+    "opm": "mania",
+    "opmania": "mania",
+    "mania": "mania",
+    "opt": "taiko",
+    "optaiko": "taiko",
+    "taiko": "taiko",
+    "opc": "fruits",
+    "opctb": "fruits",
+    "ctb": "fruits",
+    "catch": "fruits",
 }
 
 
@@ -50,18 +72,40 @@ def mode_from_alias(invoked_with: str | None, table: dict, default: str = "osu")
 VALID_MODES = {"osu", "taiko", "fruits", "mania"}
 
 MODE_FLAG_ALIASES = {
-    "osu": "osu", "std": "osu", "standard": "osu", "o": "osu",
-    "taiko": "taiko", "tko": "taiko", "t": "taiko",
-    "fruits": "fruits", "ctb": "fruits", "catch": "fruits", "c": "fruits",
-    "mania": "mania", "mna": "mania", "m": "mania",
+    "osu": "osu",
+    "std": "osu",
+    "standard": "osu",
+    "o": "osu",
+    "taiko": "taiko",
+    "tko": "taiko",
+    "t": "taiko",
+    "fruits": "fruits",
+    "ctb": "fruits",
+    "catch": "fruits",
+    "c": "fruits",
+    "mania": "mania",
+    "mna": "mania",
+    "m": "mania",
 }
 
 SERVER_FLAG_ALIASES = {
-    "bancho": "bancho", "official": "bancho",
-    "akatsuki": "akatsuki", "aka": "akatsuki", "vn": "akatsuki",
-    "rx": "akatsuki_rx", "relax": "akatsuki_rx", "akatsuki_rx": "akatsuki_rx", "akarx": "akatsuki_rx", "aka-rx": "akatsuki_rx",
-    "ap": "akatsuki_ap", "autopilot": "akatsuki_ap", "akatsuki_ap": "akatsuki_ap", "akaap": "akatsuki_ap", "aka-ap": "akatsuki_ap",
-    "gatari": "gatari", "gat": "gatari",
+    "bancho": "bancho",
+    "official": "bancho",
+    "akatsuki": "akatsuki",
+    "aka": "akatsuki",
+    "vn": "akatsuki",
+    "rx": "akatsuki_rx",
+    "relax": "akatsuki_rx",
+    "akatsuki_rx": "akatsuki_rx",
+    "akarx": "akatsuki_rx",
+    "aka-rx": "akatsuki_rx",
+    "ap": "akatsuki_ap",
+    "autopilot": "akatsuki_ap",
+    "akatsuki_ap": "akatsuki_ap",
+    "akaap": "akatsuki_ap",
+    "aka-ap": "akatsuki_ap",
+    "gatari": "gatari",
+    "gat": "gatari",
 }
 
 SERVER_PRIMARY_FLAG = {
@@ -73,11 +117,23 @@ SERVER_PRIMARY_FLAG = {
 }
 
 FILTER_FLAG_ALIASES = {
-    "best": "best", "-b": "best", "-best": "best",
-    "recent": "recent", "-r": "recent", "-recent": "recent", "rb": "recent",
-    "pass": "pass", "passes": "pass", "-p": "pass", "-pass": "pass",
-    "acc": "acc", "accuracy": "acc", "-a": "acc", "-acc": "acc",
-    "pp": "pp", "-pp": "pp",
+    "best": "best",
+    "-b": "best",
+    "-best": "best",
+    "recent": "recent",
+    "-r": "recent",
+    "-recent": "recent",
+    "rb": "recent",
+    "pass": "pass",
+    "passes": "pass",
+    "-p": "pass",
+    "-pass": "pass",
+    "acc": "acc",
+    "accuracy": "acc",
+    "-a": "acc",
+    "-acc": "acc",
+    "pp": "pp",
+    "-pp": "pp",
     "last": "last",
 }
 
@@ -94,6 +150,7 @@ class OsuHandler(commands.Cog, name="osu!"):
     async def cog_check(self, ctx) -> bool:
         """Spec-016: cooldown por usuario compartido con los slash commands de osu!."""
         from services.cooldowns import PREFIX_COMMAND_BUCKETS, osu_cooldowns
+
         bucket = PREFIX_COMMAND_BUCKETS.get(ctx.command.name if ctx.command else "")
         if not bucket:
             return True
@@ -104,10 +161,12 @@ class OsuHandler(commands.Cog, name="osu!"):
             return False  # ya se avisó en esta ventana: no hacer spam de avisos
         try:
             from ui.locales import t
+
             lang = await self._resolve_lang(ctx)
             await ctx.reply(
                 t("osu.cooldown", lang, seconds=max(1, int(remaining + 0.99))),
-                mention_author=False, delete_after=8,
+                mention_author=False,
+                delete_after=8,
             )
         except Exception:
             pass
@@ -196,7 +255,11 @@ class OsuHandler(commands.Cog, name="osu!"):
                         other = await self.repo.get_linked_accounts(ctx.author.id)
                         if isinstance(other, dict) and other:
                             labels = ", ".join(OsuPresenter.server_title(k) for k in other.keys())
-                            hint = f"\n{DaletAtoms.GLYPH_SUB} Vinculados: {labels}" if lang.startswith("es") else f"\n{DaletAtoms.GLYPH_SUB} Linked: {labels}"
+                            hint = (
+                                f"\n{DaletAtoms.GLYPH_SUB} Vinculados: {labels}"
+                                if lang.startswith("es")
+                                else f"\n{DaletAtoms.GLYPH_SUB} Linked: {labels}"
+                            )
                 except Exception:
                     pass
                 if lang.startswith("es"):
@@ -210,7 +273,9 @@ class OsuHandler(commands.Cog, name="osu!"):
                 return None, None, None, None, None
         return username, mode, filter_by, mods_filter, server
 
-    async def _maybe_snapshot(self, discord_id: int, queried_username: str, user_data: dict, mode: str = "osu", server: str = "bancho"):
+    async def _maybe_snapshot(
+        self, discord_id: int, queried_username: str, user_data: dict, mode: str = "osu", server: str = "bancho"
+    ):
         """Actualiza estadísticas cacheadas y snapshot diario si el usuario consultó su propia cuenta en Bancho."""
         if server != "bancho":
             return
@@ -220,10 +285,10 @@ class OsuHandler(commands.Cog, name="osu!"):
                 return
 
             stats = user_data.get("statistics", {}) or {}
-            pp           = float(stats.get("pp", 0.0) or 0.0)
-            global_rank  = stats.get("global_rank")
+            pp = float(stats.get("pp", 0.0) or 0.0)
+            global_rank = stats.get("global_rank")
             country_rank = stats.get("country_rank")
-            accuracy     = float(stats.get("hit_accuracy", 0.0) or 0.0)
+            accuracy = float(stats.get("hit_accuracy", 0.0) or 0.0)
             queried_mode = (mode or user_data.get("playmode", "osu") or "osu").lower().strip()
 
             await self.repo.update_cached_stats(
@@ -252,8 +317,8 @@ class OsuHandler(commands.Cog, name="osu!"):
         if not args:
             msg = (
                 f"{DaletAtoms.GLYPH_POINTER} Idioma actual: **{lang.upper()}**. Usa `d.lang es`, `d.lang en` o `d.lang auto`."
-                if is_es else
-                f"{DaletAtoms.GLYPH_POINTER} Current language: **{lang.upper()}**. Use `d.lang es`, `d.lang en`, or `d.lang auto`."
+                if is_es
+                else f"{DaletAtoms.GLYPH_POINTER} Current language: **{lang.upper()}**. Use `d.lang es`, `d.lang en`, or `d.lang auto`."
             )
             return await ctx.send(msg)
 
@@ -265,24 +330,35 @@ class OsuHandler(commands.Cog, name="osu!"):
             target_lang = tokens[1]
 
         lang_map = {
-            "es": "es", "esp": "es", "spanish": "es", "español": "es", "espanol": "es",
-            "en": "en", "eng": "en", "english": "en", "ingles": "en", "inglés": "en",
-            "auto": "auto", "reset": "auto", "default": "auto", "none": "auto",
+            "es": "es",
+            "esp": "es",
+            "spanish": "es",
+            "español": "es",
+            "espanol": "es",
+            "en": "en",
+            "eng": "en",
+            "english": "en",
+            "ingles": "en",
+            "inglés": "en",
+            "auto": "auto",
+            "reset": "auto",
+            "default": "auto",
+            "none": "auto",
         }
         norm_lang = lang_map.get(target_lang)
         if not norm_lang:
             return await ctx.send(
                 f"{DaletAtoms.GLYPH_CROSS} Usa `d.lang es`, `d.lang en` o `d.lang auto`."
-                if is_es else
-                f"{DaletAtoms.GLYPH_CROSS} Use `d.lang es`, `d.lang en`, or `d.lang auto`."
+                if is_es
+                else f"{DaletAtoms.GLYPH_CROSS} Use `d.lang es`, `d.lang en`, or `d.lang auto`."
             )
 
         if scope == "server":
             if not ctx.guild or not ctx.author.guild_permissions.administrator:
                 return await ctx.send(
                     f"{DaletAtoms.GLYPH_CROSS} Necesitas permisos de Administrador para cambiar el idioma del servidor."
-                    if is_es else
-                    f"{DaletAtoms.GLYPH_CROSS} You need Administrator permissions to change the server language."
+                    if is_es
+                    else f"{DaletAtoms.GLYPH_CROSS} You need Administrator permissions to change the server language."
                 )
             srv_code = "en" if norm_lang == "auto" else norm_lang
             await self.bot.admin_repo.set_server_language(ctx.guild.id, srv_code, ctx.guild.name)
@@ -295,14 +371,14 @@ class OsuHandler(commands.Cog, name="osu!"):
         if norm_lang == "auto":
             confirm = (
                 f"{DaletAtoms.GLYPH_CHECK} Tu idioma personal ahora sigue el del servidor (**{eff.upper()}**)."
-                if eff.startswith("es") else
-                f"{DaletAtoms.GLYPH_CHECK} Your personal language now follows the server default (**{eff.upper()}**)."
+                if eff.startswith("es")
+                else f"{DaletAtoms.GLYPH_CHECK} Your personal language now follows the server default (**{eff.upper()}**)."
             )
         else:
             confirm = (
                 f"{DaletAtoms.GLYPH_CHECK} Tu idioma personal se ha actualizado a **Español**."
-                if norm_lang == "es" else
-                f"{DaletAtoms.GLYPH_CHECK} Your personal language has been set to **English**."
+                if norm_lang == "es"
+                else f"{DaletAtoms.GLYPH_CHECK} Your personal language has been set to **English**."
             )
         await ctx.send(confirm)
 
@@ -331,8 +407,8 @@ class OsuHandler(commands.Cog, name="osu!"):
                 pass
             msg = (
                 f"{DaletAtoms.GLYPH_POINTER} Uso: `d.link <usuario> [-aka|-rx|-ap|-gatari] [-std|-mania|-taiko|-ctb]`{linked_summary}"
-                if is_es else
-                f"{DaletAtoms.GLYPH_POINTER} Usage: `d.link <username> [-aka|-rx|-ap|-gatari] [-std|-mania|-taiko|-ctb]`{linked_summary}"
+                if is_es
+                else f"{DaletAtoms.GLYPH_POINTER} Usage: `d.link <username> [-aka|-rx|-ap|-gatari] [-std|-mania|-taiko|-ctb]`{linked_summary}"
             )
             return await ctx.send(msg)
 
@@ -353,14 +429,14 @@ class OsuHandler(commands.Cog, name="osu!"):
         if not osu_username:
             return await ctx.send(
                 f"{DaletAtoms.GLYPH_CROSS} Especifica tu nombre de usuario de osu! (ej: `d.link tu_nombre -gatari`)."
-                if is_es else
-                f"{DaletAtoms.GLYPH_CROSS} Specify your osu! username (e.g. `d.link your_name -gatari`)."
+                if is_es
+                else f"{DaletAtoms.GLYPH_CROSS} Specify your osu! username (e.g. `d.link your_name -gatari`)."
             )
         if osu_username.startswith("<@") and osu_username.endswith(">"):
             return await ctx.send(
                 f"{DaletAtoms.GLYPH_CROSS} Escribe tu nombre de usuario de osu!, no una mención de Discord."
-                if is_es else
-                f"{DaletAtoms.GLYPH_CROSS} Enter your osu! username, not a Discord mention."
+                if is_es
+                else f"{DaletAtoms.GLYPH_CROSS} Enter your osu! username, not a Discord mention."
             )
 
         srv_label = OsuPresenter.server_title(server)
@@ -371,8 +447,8 @@ class OsuHandler(commands.Cog, name="osu!"):
             if not user_data or "statistics" not in user_data:
                 return await ctx.send(
                     f"{DaletAtoms.GLYPH_CROSS} no encontré a `{osu_username}` en **{srv_label}**."
-                    if is_es else
-                    f"{DaletAtoms.GLYPH_CROSS} couldn't find `{osu_username}` on **{srv_label}**."
+                    if is_es
+                    else f"{DaletAtoms.GLYPH_CROSS} couldn't find `{osu_username}` on **{srv_label}**."
                 )
 
             stats = user_data.get("statistics", {}) or {}
@@ -396,32 +472,30 @@ class OsuHandler(commands.Cog, name="osu!"):
 
             if server == "bancho":
                 try:
-                    await self.bot.analytics_repo.record_osu_snapshot(
-                        ctx.author.id, pp, gr, cr, acc, resolved_mode
-                    )
+                    await self.bot.analytics_repo.record_osu_snapshot(ctx.author.id, pp, gr, cr, acc, resolved_mode)
                 except Exception:
                     pass
 
             mode_label = OsuPresenter.mode_title(resolved_mode)
             msg = (
                 f"{DaletAtoms.GLYPH_CHECK} cuenta vinculada con éxito a **{user_data['username']}** (`{srv_label}` · `{mode_label}`)."
-                if is_es else
-                f"{DaletAtoms.GLYPH_CHECK} account linked to **{user_data['username']}** (`{srv_label}` · `{mode_label}`)."
+                if is_es
+                else f"{DaletAtoms.GLYPH_CHECK} account linked to **{user_data['username']}** (`{srv_label}` · `{mode_label}`)."
             )
             await ctx.send(msg)
 
         except OsuUserNotFoundError:
             await ctx.send(
                 f"{DaletAtoms.GLYPH_CROSS} no encontré a `{osu_username}` en **{srv_label}**."
-                if is_es else
-                f"{DaletAtoms.GLYPH_CROSS} couldn't find `{osu_username}` on **{srv_label}**."
+                if is_es
+                else f"{DaletAtoms.GLYPH_CROSS} couldn't find `{osu_username}` on **{srv_label}**."
             )
         except Exception as e:
             logger.error(f"Error en d.link ({server} / {osu_username}): {e}", exc_info=True)
             await ctx.send(
                 f"{DaletAtoms.GLYPH_CROSS} error al vincular la cuenta en **{srv_label}**."
-                if is_es else
-                f"{DaletAtoms.GLYPH_CROSS} failed to link account on **{srv_label}**."
+                if is_es
+                else f"{DaletAtoms.GLYPH_CROSS} failed to link account on **{srv_label}**."
             )
 
     @commands.command(name="unlink")
@@ -446,14 +520,14 @@ class OsuHandler(commands.Cog, name="osu!"):
                 srv_label = OsuPresenter.server_title(server)
                 msg = (
                     f"{DaletAtoms.GLYPH_CHECK} vinculación con **{srv_label}** eliminada."
-                    if is_es else
-                    f"{DaletAtoms.GLYPH_CHECK} unlinked your **{srv_label}** account."
+                    if is_es
+                    else f"{DaletAtoms.GLYPH_CHECK} unlinked your **{srv_label}** account."
                 )
             else:
                 msg = (
                     f"{DaletAtoms.GLYPH_CHECK} vinculación con osu! eliminada."
-                    if is_es else
-                    f"{DaletAtoms.GLYPH_CHECK} osu! account unlinked."
+                    if is_es
+                    else f"{DaletAtoms.GLYPH_CHECK} osu! account unlinked."
                 )
             await ctx.send(msg)
         except Exception as e:
@@ -479,9 +553,16 @@ class OsuHandler(commands.Cog, name="osu!"):
             await self._maybe_snapshot(ctx.author.id, username, user, mode=mode, server=server)
             # Spec-032: logros de perfil (pp total, rank) si es tu cuenta vinculada
             await finish_profile_card(
-                self.bot, msg, embed, discord_id=ctx.author.id,
-                server_id=ctx.guild.id if ctx.guild else None, queried_username=username, server=server,
-                mode=mode, user_data=user, lang=server_lang,
+                self.bot,
+                msg,
+                embed,
+                discord_id=ctx.author.id,
+                server_id=ctx.guild.id if ctx.guild else None,
+                queried_username=username,
+                server=server,
+                mode=mode,
+                user_data=user,
+                lang=server_lang,
             )
 
         except Exception as e:
@@ -549,9 +630,17 @@ class OsuHandler(commands.Cog, name="osu!"):
             msg = await ctx.send(embed=embed)
             # Spec-029: hitos + línea de Dalet (edita el mensaje ya enviado)
             await finish_recent_card(
-                self.bot, msg, embed, discord_id=ctx.author.id,
-                server_id=ctx.guild.id if ctx.guild else None, queried_username=username, server=server,
-                mode=mode, play=target_list[0], user_data=user, lang=server_lang,
+                self.bot,
+                msg,
+                embed,
+                discord_id=ctx.author.id,
+                server_id=ctx.guild.id if ctx.guild else None,
+                queried_username=username,
+                server=server,
+                mode=mode,
+                play=target_list[0],
+                user_data=user,
+                lang=server_lang,
             )
 
         except Exception as e:
@@ -620,9 +709,19 @@ class OsuHandler(commands.Cog, name="osu!"):
                 msg = await ctx.send(embed=embed)
             # Spec-029: hitos + línea de Dalet (edita el mensaje ya enviado)
             await finish_top_card(
-                self.bot, msg, embed, discord_id=ctx.author.id,
-                server_id=ctx.guild.id if ctx.guild else None, queried_username=username, server=server,
-                mode=mode, scores=best, shown=filtered_best, user_data=user, lang=server_lang, sort_by=sort_by,
+                self.bot,
+                msg,
+                embed,
+                discord_id=ctx.author.id,
+                server_id=ctx.guild.id if ctx.guild else None,
+                queried_username=username,
+                server=server,
+                mode=mode,
+                scores=best,
+                shown=filtered_best,
+                user_data=user,
+                lang=server_lang,
+                sort_by=sort_by,
             )
 
         except Exception as e:
@@ -672,7 +771,9 @@ class OsuHandler(commands.Cog, name="osu!"):
             u1_name = linked_name
             u2_name = players[0]
         else:
-            return await ctx.send(f"{DaletAtoms.GLYPH_POINTER} Uso: `d.usercompare [usuario1] <usuario2> [-modo] [-aka|-rx|-gatari]` (o `d.vs`)")
+            return await ctx.send(
+                f"{DaletAtoms.GLYPH_POINTER} Uso: `d.usercompare [usuario1] <usuario2> [-modo] [-aka|-rx|-gatari]` (o `d.vs`)"
+            )
 
         try:
             async with ctx.typing():
@@ -684,7 +785,7 @@ class OsuHandler(commands.Cog, name="osu!"):
                 b1, b2 = await asyncio.gather(
                     self.osu.get_user_best_scores(u1_data["id"], mode=mode, limit=100, server=server),
                     self.osu.get_user_best_scores(u2_data["id"], mode=mode, limit=100, server=server),
-                    return_exceptions=True
+                    return_exceptions=True,
                 )
                 b1_list = b1 if isinstance(b1, list) else []
                 b2_list = b2 if isinstance(b2, list) else []
@@ -692,7 +793,7 @@ class OsuHandler(commands.Cog, name="osu!"):
                 await asyncio.gather(
                     self.osu.enrich_scores_with_attributes(b1_list[:12], mode=mode),
                     self.osu.enrich_scores_with_attributes(b2_list[:12], mode=mode),
-                    return_exceptions=True
+                    return_exceptions=True,
                 )
 
                 skills1 = OsuAnalyzer.calculate_skills(b1_list, mode=mode, lang=server_lang)
@@ -726,7 +827,9 @@ class OsuHandler(commands.Cog, name="osu!"):
                         )
                         sys_ov = "You are Dalet. Give a sharp 1-2 sentence technical verdict on this osu! duel."
                     verdict_text = await self.bot.nlp_service.generate_reply(
-                        cmp_prompt, "Compare Verdict", u1_name,
+                        cmp_prompt,
+                        "Compare Verdict",
+                        u1_name,
                         max_tokens_override=280,
                         system_prompt_override=sys_ov,
                         language=server_lang,
@@ -735,7 +838,8 @@ class OsuHandler(commands.Cog, name="osu!"):
                     verdict_text = None
 
                 embed = OsuPresenter.build_compare_card(
-                    u1_data, u2_data,
+                    u1_data,
+                    u2_data,
                     skills1=skills1,
                     skills2=skills2,
                     mode=mode,
@@ -798,37 +902,32 @@ class OsuHandler(commands.Cog, name="osu!"):
                             break
 
             if not server_rows:
-                return await ctx.send(
-                    f"{DaletAtoms.GLYPH_POINTER} {t('rank.empty', server_lang)}"
-                )
+                return await ctx.send(f"{DaletAtoms.GLYPH_POINTER} {t('rank.empty', server_lang)}")
 
             mode_label = OsuPresenter.mode_title(mode)
             title_txt = (
                 f"✦ Ranking osu! del Servidor — {mode_label}"
-                if server_lang.startswith("es") else
-                f"✦ Server osu! Leaderboard — {mode_label}"
+                if server_lang.startswith("es")
+                else f"✦ Server osu! Leaderboard — {mode_label}"
             )
-            embed = discord.Embed(
-                title=title_txt,
-                color=DaletAtoms.COLOR_PRIMARY
-            )
+            embed = discord.Embed(title=title_txt, color=DaletAtoms.COLOR_PRIMARY)
 
             lines = []
             medals = ["✦", "◈", "◇"]
             for i, row in enumerate(server_rows):
-                medal = medals[i] if i < 3 else f"`#{i+1}`"
+                medal = medals[i] if i < 3 else f"`#{i + 1}`"
                 osu_name = _get_val(row, "OsuUsername", "osuusername", "UserName", "username", 1, default="??")
-                pp   = float(_get_val(row, "PP", "pp", 5, default=0) or 0)
-                acc  = float(_get_val(row, "Accuracy", "accuracy", 8, default=0) or 0)
-                gr   = _get_val(row, "GlobalRank", "globalrank", 6, default=None)
+                pp = float(_get_val(row, "PP", "pp", 5, default=0) or 0)
+                acc = float(_get_val(row, "Accuracy", "accuracy", 8, default=0) or 0)
+                gr = _get_val(row, "GlobalRank", "globalrank", 6, default=None)
                 gr_str = f" │ `#{int(gr):,}`" if gr else ""
                 lines.append(f"{medal} **{osu_name}** — **{pp:,.0f}pp** │ `{acc:.2f}%`{gr_str}")
 
             embed.description = "\n\n".join(lines)
             footer_txt = (
                 f"{len(server_rows)} jugadores vinculados en este servidor"
-                if server_lang.startswith("es") else
-                f"{len(server_rows)} linked players in this server"
+                if server_lang.startswith("es")
+                else f"{len(server_rows)} linked players in this server"
             )
             DaletMolecules_footer = f"{footer_txt} {DaletAtoms.GLYPH_PIPE} osu! {mode_label}"
             embed.set_footer(text=DaletMolecules_footer)
@@ -869,7 +968,9 @@ class OsuHandler(commands.Cog, name="osu!"):
                                 float(st.get("hit_accuracy", 0.0) or 0.0),
                                 mode_clean,
                             )
-                            history = await self.bot.analytics_repo.get_osu_progress(member.id, mode=mode_clean, limit=30)
+                            history = await self.bot.analytics_repo.get_osu_progress(
+                                member.id, mode=mode_clean, limit=30
+                            )
                     except Exception as snap_err:
                         logger.debug(f"[ProgressSnapshot] Error tomando snapshot en vivo: {snap_err}")
 
@@ -887,12 +988,12 @@ class OsuHandler(commands.Cog, name="osu!"):
             display_name = username or member.display_name
             embed = discord.Embed(
                 title=f"✦ {t('osu.progress_title', server_lang, username=display_name, mode=OsuPresenter.mode_title(mode_clean))}",
-                color=DaletAtoms.COLOR_PRIMARY
+                color=DaletAtoms.COLOR_PRIMARY,
             )
 
             first_pp = float(history[-1]["pp"] or 0.0)
-            last_pp  = float(history[0]["pp"] or 0.0)
-            delta    = last_pp - first_pp
+            last_pp = float(history[0]["pp"] or 0.0)
+            delta = last_pp - first_pp
             delta_str = f"+{delta:.1f}pp" if delta >= 0 else f"{delta:.1f}pp"
 
             embed.add_field(
@@ -902,7 +1003,7 @@ class OsuHandler(commands.Cog, name="osu!"):
                     f"{DaletAtoms.GLYPH_POINTER} **{t('osu.progress_change', server_lang)}**: `{delta_str}`\n"
                     f"{DaletAtoms.GLYPH_POINTER} **{t('osu.progress_snapshots', server_lang)}**: `{len(history)}`"
                 ),
-                inline=False
+                inline=False,
             )
 
             # Spec-032: adelanto de los 3 últimos logros
@@ -932,9 +1033,15 @@ class OsuHandler(commands.Cog, name="osu!"):
         try:
             async with ctx.typing():
                 view, text = await achievements_response(
-                    self.bot, target_id=member.id, target_name=member.display_name, caller_id=ctx.author.id,
-                    server_id=ctx.guild.id if ctx.guild else None, mode=mode_clean, lang=server_lang,
-                    mode_title=OsuPresenter.mode_title(mode_clean), category=category,
+                    self.bot,
+                    target_id=member.id,
+                    target_name=member.display_name,
+                    caller_id=ctx.author.id,
+                    server_id=ctx.guild.id if ctx.guild else None,
+                    mode=mode_clean,
+                    lang=server_lang,
+                    mode_title=OsuPresenter.mode_title(mode_clean),
+                    category=category,
                 )
             if text:
                 return await ctx.send(text)
@@ -965,19 +1072,26 @@ class OsuHandler(commands.Cog, name="osu!"):
             attachment = pick_replay(msg.attachments) if msg is not None else None
         if attachment is None:
             from services.cooldowns import osu_cooldowns
+
             osu_cooldowns.release(ctx.author.id, "osu_coach")
             any_file = ctx.message.attachments[0] if ctx.message.attachments else None
             key = "coach.not_osr" if any_file is not None else "coach.no_file"
             return await ctx.reply(t(key, server_lang), mention_author=False)
-        status = await ctx.reply(f"{DaletAtoms.GLYPH_POINTER} {t('coach.analyzing', server_lang)}", mention_author=False)
+        status = await ctx.reply(
+            f"{DaletAtoms.GLYPH_POINTER} {t('coach.analyzing', server_lang)}", mention_author=False
+        )
         async with ctx.typing():
             embed, text, spent = await run_coach(
-                self.bot, attachment, user_id=ctx.author.id, server_id=ctx.guild.id if ctx.guild else None,
+                self.bot,
+                attachment,
+                user_id=ctx.author.id,
+                server_id=ctx.guild.id if ctx.guild else None,
                 lang=server_lang,
             )
         if text:
             if not spent:
                 from services.cooldowns import osu_cooldowns
+
                 osu_cooldowns.release(ctx.author.id, "osu_coach")
             return await status.edit(content=text)
         await status.edit(content=None, embed=embed)
@@ -997,7 +1111,7 @@ class OsuHandler(commands.Cog, name="osu!"):
 
         try:
             async with ctx.typing():
-                user   = await self.osu.get_user(username, mode, server=server)
+                user = await self.osu.get_user(username, mode, server=server)
                 firsts = await self.osu.get_user_firsts(user["id"], mode, limit=10, server=server)
 
             if not firsts:
@@ -1008,7 +1122,9 @@ class OsuHandler(commands.Cog, name="osu!"):
             await self.osu.enrich_scores_with_attributes(firsts[:10], mode=mode)
             if hasattr(self.osu, "enrich_scores_with_pp"):
                 await self.osu.enrich_scores_with_pp(firsts[:10], mode=mode, max_maps=10)
-            embed = OsuPresenter.build_firsts_card(user.get("username", username), firsts, user_data=user, mode=mode, lang=server_lang)
+            embed = OsuPresenter.build_firsts_card(
+                user.get("username", username), firsts, user_data=user, mode=mode, lang=server_lang
+            )
             await ctx.send(embed=embed)
 
         except Exception as e:
@@ -1034,7 +1150,9 @@ class OsuHandler(commands.Cog, name="osu!"):
                 best = await self.osu.get_user_best_scores(user["id"], mode, limit=100, server=server)
 
             if not best:
-                return await ctx.send(f"{DaletAtoms.GLYPH_POINTER} **{username}** no tiene mejores jugadas registradas en {mode}.")
+                return await ctx.send(
+                    f"{DaletAtoms.GLYPH_POINTER} **{username}** no tiene mejores jugadas registradas en {mode}."
+                )
 
             target_scores = best
             if mods_filter:
@@ -1069,8 +1187,25 @@ class OsuHandler(commands.Cog, name="osu!"):
                 if t_str[-1] not in ('.', '!', '?', '"', '”', '*'):
                     return False
                 dangling = (
-                    ' de', ' que', ' con', ' en', ' por', ' para', ' a', ' del', ' al',
-                    ' of', ' to', ' the', ' with', ' and', ' or', ' but', ' in', ' on', ' at'
+                    ' de',
+                    ' que',
+                    ' con',
+                    ' en',
+                    ' por',
+                    ' para',
+                    ' a',
+                    ' del',
+                    ' al',
+                    ' of',
+                    ' to',
+                    ' the',
+                    ' with',
+                    ' and',
+                    ' or',
+                    ' but',
+                    ' in',
+                    ' on',
+                    ' at',
                 )
                 clean_no_punct = t_str.rstrip('.!?*"” ').lower()
                 for d in dangling:
@@ -1257,9 +1392,7 @@ class OsuHandler(commands.Cog, name="osu!"):
                 )
                 total_unfiltered = len(all_scores)
                 filtered_scores = (
-                    [s for s in all_scores if OsuPresenter.matches_mods(s, mods_filter)]
-                    if mods_filter
-                    else all_scores
+                    [s for s in all_scores if OsuPresenter.matches_mods(s, mods_filter)] if mods_filter else all_scores
                 )
                 target_scores = filtered_scores[:6]
                 if target_scores:
@@ -1295,8 +1428,33 @@ class OsuHandler(commands.Cog, name="osu!"):
     async def osu_recommend(self, ctx, *, args: str = ""):
         """Recomienda mapas modernos de osu! adaptados a tus skills reales (+mods, estilo, SR)."""
         server_lang = await self._resolve_lang(ctx)
-        known_vibes = {"auto", "aim", "jumps", "jump", "streams", "stamina", "stream", "speed", "tech", "technical", "farm", "chill", "warmup"}
-        mode_map = {"osu": "osu", "std": "osu", "o": "osu", "taiko": "taiko", "t": "taiko", "fruits": "fruits", "ctb": "fruits", "catch": "fruits", "mania": "mania", "m": "mania"}
+        known_vibes = {
+            "auto",
+            "aim",
+            "jumps",
+            "jump",
+            "streams",
+            "stamina",
+            "stream",
+            "speed",
+            "tech",
+            "technical",
+            "farm",
+            "chill",
+            "warmup",
+        }
+        mode_map = {
+            "osu": "osu",
+            "std": "osu",
+            "o": "osu",
+            "taiko": "taiko",
+            "t": "taiko",
+            "fruits": "fruits",
+            "ctb": "fruits",
+            "catch": "fruits",
+            "mania": "mania",
+            "m": "mania",
+        }
 
         vibe = "auto"
         mode = "osu"

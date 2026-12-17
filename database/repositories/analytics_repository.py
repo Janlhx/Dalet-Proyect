@@ -12,6 +12,7 @@ class AnalyticsRepository(BaseRepository):
     Repositorio para escritura de datos analíticos:
     CommandUsage, AIInteractions, BotErrors en SQLite local y OsuHistory persistente en Turso/SQLite.
     """
+
     _history_schema_ensured: bool = False
 
     # ------------------------------------------------------------------
@@ -19,13 +20,7 @@ class AnalyticsRepository(BaseRepository):
     # ------------------------------------------------------------------
 
     async def log_command(
-        self,
-        command_name: str,
-        user_id: int,
-        user_name: str,
-        server_id: int,
-        channel_id: int,
-        success: bool = True
+        self, command_name: str, user_id: int, user_name: str, server_id: int, channel_id: int, success: bool = True
     ):
         """Registra la ejecución de un comando en SQLite."""
         query = """
@@ -33,9 +28,9 @@ class AnalyticsRepository(BaseRepository):
             VALUES (?, ?, ?, ?, ?, ?)
         """
         await SQLiteManager.execute(query, command_name, user_id, user_name, server_id, channel_id, 1 if success else 0)
-        
+
         # Opcional: Actualizar el nombre en Postgres de forma asíncrona si el pool existe
-        # pero para ahorrar cuota, omitiremos esta llamada frecuente por ahora 
+        # pero para ahorrar cuota, omitiremos esta llamada frecuente por ahora
         # o delegaremos a un UserRepository que ya lo gestione.
 
     # ------------------------------------------------------------------
@@ -46,29 +41,25 @@ class AnalyticsRepository(BaseRepository):
         self,
         server_id: int,
         channel_id: int,
-        trigger_type: str,   # 'mention', 'proactive', 'name_trigger'
-        provider: str,       # 'gemini', 'groq', 'groq_fallback'
+        trigger_type: str,  # 'mention', 'proactive', 'name_trigger'
+        provider: str,  # 'gemini', 'groq', 'groq_fallback'
         response_time_ms: int,
-        success: bool = True
+        success: bool = True,
     ):
         """Registra una respuesta de la IA en SQLite."""
         query = """
             INSERT INTO AIInteractions (ServerID, ChannelID, TriggerType, Provider, ResponseTimeMs, Success)
             VALUES (?, ?, ?, ?, ?, ?)
         """
-        await SQLiteManager.execute(query, server_id, channel_id, trigger_type, provider, response_time_ms, 1 if success else 0)
+        await SQLiteManager.execute(
+            query, server_id, channel_id, trigger_type, provider, response_time_ms, 1 if success else 0
+        )
 
     # ------------------------------------------------------------------
     # BotErrors
     # ------------------------------------------------------------------
 
-    async def log_error(
-        self,
-        error_type: str,
-        error_msg: str,
-        context: str,
-        server_id: int = None
-    ):
+    async def log_error(self, error_type: str, error_msg: str, context: str, server_id: int = None):
         """Registra un error crítico del bot en SQLite."""
         query = """
             INSERT INTO BotErrors (ErrorType, ErrorMsg, Context, ServerID)
@@ -118,13 +109,7 @@ class AnalyticsRepository(BaseRepository):
             logger.debug(f"No se pudo asegurar esquema OsuHistory: {e}")
 
     async def record_osu_snapshot(
-        self,
-        user_id: int,
-        pp: float,
-        global_rank: int,
-        country_rank: int,
-        accuracy: float,
-        play_mode: str
+        self, user_id: int, pp: float, global_rank: int, country_rank: int, accuracy: float, play_mode: str
     ):
         """Guarda un snapshot del perfil osu! en Turso/SQLite. Permite múltiples puntos el mismo día si el PP cambió."""
         await self._ensure_osu_history_schema()
@@ -140,7 +125,9 @@ class AnalyticsRepository(BaseRepository):
             ORDER BY LogDate DESC, RecordedAt DESC, HistoryID DESC
             LIMIT 1
             """,
-            user_id, mode_clean, mode_clean
+            user_id,
+            mode_clean,
+            mode_clean,
         )
 
         if last_row:
@@ -154,7 +141,10 @@ class AnalyticsRepository(BaseRepository):
                     SET GlobalRank = ?, CountryRank = ?, Accuracy = ?, RecordedAt = CURRENT_TIMESTAMP
                     WHERE HistoryID = ?
                     """,
-                    global_rank, country_rank, accuracy, last_id
+                    global_rank,
+                    country_rank,
+                    accuracy,
+                    last_id,
                 )
                 return
 
@@ -163,7 +153,13 @@ class AnalyticsRepository(BaseRepository):
             INSERT INTO OsuHistory (UserID, LogDate, PP, GlobalRank, CountryRank, Accuracy, PlayMode, RecordedAt)
             VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             """,
-            user_id, today, pp_val, global_rank, country_rank, accuracy, mode_clean
+            user_id,
+            today,
+            pp_val,
+            global_rank,
+            country_rank,
+            accuracy,
+            mode_clean,
         )
         if res is None:
             # Fallback por si una tabla antigua tiene UNIQUE(UserID, LogDate)
@@ -173,7 +169,13 @@ class AnalyticsRepository(BaseRepository):
                 SET PP = ?, GlobalRank = ?, CountryRank = ?, Accuracy = ?, PlayMode = ?, RecordedAt = CURRENT_TIMESTAMP
                 WHERE UserID = ? AND LogDate = ?
                 """,
-                pp_val, global_rank, country_rank, accuracy, mode_clean, user_id, today
+                pp_val,
+                global_rank,
+                country_rank,
+                accuracy,
+                mode_clean,
+                user_id,
+                today,
             )
 
     async def get_osu_progress(self, user_id: int, mode: str = "osu", limit: int = 30):
@@ -201,12 +203,14 @@ class AnalyticsRepository(BaseRepository):
                 prev_pp = float(self._col(rows[i + 1], "PP", 2) or 0.0)
                 pp_change = pp - prev_pp
 
-            results.append({
-                'log_date': log_date,
-                'recorded_at': rec_at or log_date,
-                'pp': pp,
-                'global_rank': glob_rank,
-                'accuracy': acc,
-                'pp_change': pp_change
-            })
+            results.append(
+                {
+                    'log_date': log_date,
+                    'recorded_at': rec_at or log_date,
+                    'pp': pp,
+                    'global_rank': glob_rank,
+                    'accuracy': acc,
+                    'pp_change': pp_change,
+                }
+            )
         return results

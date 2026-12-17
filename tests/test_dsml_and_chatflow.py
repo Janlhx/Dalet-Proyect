@@ -83,13 +83,15 @@ class TestDSMLAndChatFlow(unittest.TestCase):
         """Verifica que _execute_osu_tool maneje correctamente get_osu_most_played."""
         nlp = NLPService(osu_service=MagicMock())
         nlp.osu_service.get_user = AsyncMock(return_value={"id": 1234, "username": "TestUser"})
-        nlp.osu_service.get_user_most_played = AsyncMock(return_value=[
-            {
-                "count": 150,
-                "beatmap": {"version": "Insane", "difficulty_rating": 5.4},
-                "beatmapset": {"title": "Harumachi Clover"}
-            }
-        ])
+        nlp.osu_service.get_user_most_played = AsyncMock(
+            return_value=[
+                {
+                    "count": 150,
+                    "beatmap": {"version": "Insane", "difficulty_rating": 5.4},
+                    "beatmapset": {"title": "Harumachi Clover"},
+                }
+            ]
+        )
 
         async def run_tool():
             res_str = await nlp._execute_osu_tool("get_osu_most_played", {"username": "TestUser", "limit": 5})
@@ -210,15 +212,16 @@ class TestDSMLAndChatFlow(unittest.TestCase):
         mock_search_resp.status_code = 200
         mock_search_resp.json.return_value = {
             "results": [
-                {"title": "osu!lazer 2026 Release", "url": "https://osu.ppy.sh/home/news", "summary": "New PP rework and lazer updates."}
+                {
+                    "title": "osu!lazer 2026 Release",
+                    "url": "https://osu.ppy.sh/home/news",
+                    "summary": "New PP rework and lazer updates.",
+                }
             ]
         }
         mock_fetch_resp = MagicMock()
         mock_fetch_resp.status_code = 200
-        mock_fetch_resp.json.return_value = {
-            "title": "osu! News",
-            "content": "# Big Update\nFull markdown body here."
-        }
+        mock_fetch_resp.json.return_value = {"title": "osu! News", "content": "# Big Update\nFull markdown body here."}
 
         async def run_web_tools():
             nlp._http_client.post = AsyncMock(side_effect=[mock_search_resp, mock_fetch_resp])
@@ -267,6 +270,3 @@ class TestDSMLAndChatFlow(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-

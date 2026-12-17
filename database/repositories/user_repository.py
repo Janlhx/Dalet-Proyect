@@ -8,17 +8,19 @@ from database.sqlite_manager import SQLiteManager
 
 logger = logging.getLogger("dalet.repository.user")
 
+
 class UserRepository(BaseRepository):
     def __init__(self):
         super().__init__()
-        self._cache = {} # Cache simple: {key: value}
-        self._cache_ttl = 300 # 5 minutos
+        self._cache = {}  # Cache simple: {key: value}
+        self._cache_ttl = 300  # 5 minutos
         self._log_buffer = []
-        self._flush_interval = 60 # Segundos
+        self._flush_interval = 60  # Segundos
         self._max_buffer_size = 20
         self._flush_task = None
-        self._flushing_logs = [] # Buffer temporal durante la escritura en DB
+        self._flushing_logs = []  # Buffer temporal durante la escritura en DB
         from services.user_activity_store import UserActivityStore
+
         self.activity = UserActivityStore()  # contadores de d.stats en Turso
 
     def start_flush_task(self, loop):
@@ -79,7 +81,7 @@ class UserRepository(BaseRepository):
             val, expiry = self._cache[key]
             if now < expiry:
                 return val
-        
+
         try:
             val = await fetch_func(*args)
             self._cache[key] = (val, now + self._cache_ttl)
@@ -105,6 +107,7 @@ class UserRepository(BaseRepository):
 
     async def get_server_reply_mode(self, server_id: int) -> str:
         """Spec-026: 'all' (por defecto), 'mention' (solo @ o respuestas) u 'off'."""
+
         async def _fetch(sid):
             await self._ensure_reply_mode_column()
             result = await self.fetch_one("SELECT IsReactive, ReplyMode FROM Servers WHERE ServerID = ?", sid)
@@ -129,7 +132,7 @@ class UserRepository(BaseRepository):
             query = "SELECT IsProactive FROM Channels WHERE ChannelID = ?"
             result = await self.fetch_one(query, cid)
             return bool(result[0]) if result and result[0] is not None else False
-            
+
         return await self._get_cached(f"proactive_{channel_id}", _fetch, channel_id)
 
     async def set_server_reply_mode(self, server_id: int, server_name: str, mode: str):
@@ -243,7 +246,12 @@ class UserRepository(BaseRepository):
                         INSERT INTO PersonaInsights (UserID, UserName, UserMessage, DaletReply, Critique, StyleRule, CreatedAt)
                         VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                         """,
-                        uid, uname, umsg, dreply, crit, srule,
+                        uid,
+                        uname,
+                        umsg,
+                        dreply,
+                        crit,
+                        srule,
                     )
                 self._cache.pop("persona_insights", None)
         except Exception:
@@ -333,6 +341,7 @@ class UserRepository(BaseRepository):
 
     async def get_recent_persona_insights(self, limit: int = 4) -> list[dict]:
         """Obtiene las reglas de estilo y auto-calibración más recientes aprendidas por Dalet."""
+
         async def _fetch(lim):
             query = """
                 SELECT InsightID, UserID, UserName, UserMessage, DaletReply, Critique, StyleRule, CreatedAt
@@ -346,27 +355,31 @@ class UserRepository(BaseRepository):
             results = []
             for row in rows:
                 if hasattr(row, "get"):
-                    results.append({
-                        "id": row.get("InsightID") or row.get("id"),
-                        "user_id": row.get("UserID") or row.get("user_id"),
-                        "user_name": row.get("UserName") or row.get("user_name") or "",
-                        "user_message": row.get("UserMessage") or row.get("user_message") or "",
-                        "dalet_reply": row.get("DaletReply") or row.get("dalet_reply") or "",
-                        "critique": row.get("Critique") or row.get("critique") or "",
-                        "style_rule": row.get("StyleRule") or row.get("style_rule") or "",
-                        "created_at": str(row.get("CreatedAt") or row.get("created_at") or ""),
-                    })
+                    results.append(
+                        {
+                            "id": row.get("InsightID") or row.get("id"),
+                            "user_id": row.get("UserID") or row.get("user_id"),
+                            "user_name": row.get("UserName") or row.get("user_name") or "",
+                            "user_message": row.get("UserMessage") or row.get("user_message") or "",
+                            "dalet_reply": row.get("DaletReply") or row.get("dalet_reply") or "",
+                            "critique": row.get("Critique") or row.get("critique") or "",
+                            "style_rule": row.get("StyleRule") or row.get("style_rule") or "",
+                            "created_at": str(row.get("CreatedAt") or row.get("created_at") or ""),
+                        }
+                    )
                 else:
-                    results.append({
-                        "id": row[0] if len(row) > 0 else None,
-                        "user_id": row[1] if len(row) > 1 else None,
-                        "user_name": row[2] if len(row) > 2 and row[2] else "",
-                        "user_message": row[3] if len(row) > 3 and row[3] else "",
-                        "dalet_reply": row[4] if len(row) > 4 and row[4] else "",
-                        "critique": row[5] if len(row) > 5 and row[5] else "",
-                        "style_rule": row[6] if len(row) > 6 and row[6] else "",
-                        "created_at": str(row[7]) if len(row) > 7 and row[7] else "",
-                    })
+                    results.append(
+                        {
+                            "id": row[0] if len(row) > 0 else None,
+                            "user_id": row[1] if len(row) > 1 else None,
+                            "user_name": row[2] if len(row) > 2 and row[2] else "",
+                            "user_message": row[3] if len(row) > 3 and row[3] else "",
+                            "dalet_reply": row[4] if len(row) > 4 and row[4] else "",
+                            "critique": row[5] if len(row) > 5 and row[5] else "",
+                            "style_rule": row[6] if len(row) > 6 and row[6] else "",
+                            "created_at": str(row[7]) if len(row) > 7 and row[7] else "",
+                        }
+                    )
             return results
 
         return await self._get_cached("persona_insights", _fetch, limit)
@@ -423,7 +436,8 @@ class UserRepository(BaseRepository):
                 SELECT COUNT(*) AS total_messages, COUNT(DISTINCT DATE(Timestamp)) AS days_active
                 FROM Messages WHERE UserID = ? AND ServerID = ?
                 """,
-                uid, sid,
+                uid,
+                sid,
             )
             if not row:
                 return {"total_messages": 0, "days_active": 0}
@@ -435,6 +449,7 @@ class UserRepository(BaseRepository):
 
     async def get_user_persona(self, user_id: int) -> dict | None:
         """Obtiene las capas superiores de la pirámide semántica (L3 Persona y L2 Scenario) del usuario."""
+
         async def _fetch(uid):
             query = """
                 SELECT PersonaL3, ScenarioL2, MemoryCount, UpdatedAt
@@ -508,16 +523,20 @@ class UserRepository(BaseRepository):
         # Asegurar usuario
         await self.execute(
             "INSERT INTO Users (UserID, UserName) VALUES (?, ?) ON CONFLICT(UserID) DO UPDATE SET UserName = excluded.UserName",
-            user_id, user_name
+            user_id,
+            user_name,
         )
         res = await self.execute(
             "INSERT INTO UserMemories (UserID, Topic, Content, UserMessage, DaletThought) VALUES (?, ?, ?, ?, ?)",
-            user_id, topic, content, user_message, dalet_thought
+            user_id,
+            topic,
+            content,
+            user_message,
+            dalet_thought,
         )
         if res is None:
             res = await self.execute(
-                "INSERT INTO UserMemories (UserID, Topic, Content) VALUES (?, ?, ?)",
-                user_id, topic, content
+                "INSERT INTO UserMemories (UserID, Topic, Content) VALUES (?, ?, ?)", user_id, topic, content
             )
         self._cache.pop(f"memories_{user_id}", None)
         return res
@@ -533,9 +552,8 @@ class UserRepository(BaseRepository):
                 fallback_query = "SELECT Topic as topic, Content as content FROM UserMemories WHERE UserID = ? ORDER BY Timestamp DESC LIMIT 25"
                 rows = await self.fetch_all(fallback_query, uid)
             return rows
-            
-        return await self._get_cached(f"memories_{user_id}", _fetch, user_id)
 
+        return await self._get_cached(f"memories_{user_id}", _fetch, user_id)
 
     async def get_channel_messages(self, channel_id: int, limit: int = 20):
         """
@@ -547,11 +565,11 @@ class UserRepository(BaseRepository):
         for log in reversed(self._log_buffer):
             if log[4] == channel_id:
                 all_local.append({'user_id': log[0], 'username': log[1], 'content': log[6], 'timestamp': None})
-        
+
         for log in reversed(self._flushing_logs):
             if log[4] == channel_id:
                 all_local.append({'user_id': log[0], 'username': log[1], 'content': log[6], 'timestamp': None})
-        
+
         buffered_results = all_local[:limit]
 
         # 2. Si faltan mensajes, buscar en SQLite
@@ -570,7 +588,7 @@ class UserRepository(BaseRepository):
                 return buffered_results + db_results
 
         return buffered_results
-    
+
     async def log_message(self, user_id, user_name, server_id, server_name, channel_id, channel_name, content):
         clean_content = (content or "").strip()
         if not clean_content:
@@ -632,7 +650,7 @@ class UserRepository(BaseRepository):
             return {
                 "total_messages": result['total_messages'],
                 "days_active": result['days_active'],
-                "avg_len": result['avg_len'] or 0.0
+                "avg_len": result['avg_len'] or 0.0,
             }
         return {"total_messages": 0, "days_active": 0, "avg_len": 0.0}
 

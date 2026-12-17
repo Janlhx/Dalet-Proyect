@@ -11,15 +11,16 @@ después del límite no provoca una petición a Discord por cada mensaje.
 
 Todo vive en memoria con caducidad: tras un reinicio, como mucho se repite un aviso.
 """
+
 import time
 
 SEND = "send"
 REACT = "react"
 SILENT = "silent"
 
-NOTICE_WINDOW_S = 600.0      # avisos normales: uno cada 10 min por (canal, usuario, tipo)
-REACTION_EVERY_S = 300.0     # después del aviso: como mucho una reacción cada 5 min
-BUDGET_TTL_S = 26 * 3600.0   # las claves por día caducan solas aunque no cambie el día
+NOTICE_WINDOW_S = 600.0  # avisos normales: uno cada 10 min por (canal, usuario, tipo)
+REACTION_EVERY_S = 300.0  # después del aviso: como mucho una reacción cada 5 min
+BUDGET_TTL_S = 26 * 3600.0  # las claves por día caducan solas aunque no cambie el día
 MAX_ENTRIES = 20000
 
 # Reacción para "ya te avisé": la equis gris de Discord (monocroma, equivalente a GLYPH_CROSS ✕,
@@ -74,8 +75,9 @@ class NoticeThrottle:
     def notice_key(kind: str, channel_id: int, user_id: int) -> tuple:
         return ("notice", kind, channel_id, user_id)
 
-    def decide_budget(self, reason: str, day: str, guild_id: int, channel_id: int, user_id: int,
-                      now: float | None = None) -> str:
+    def decide_budget(
+        self, reason: str, day: str, guild_id: int, channel_id: int, user_id: int, now: float | None = None
+    ) -> str:
         return self.decide(self.budget_key(reason, day, guild_id, channel_id, user_id), BUDGET_TTL_S, now)
 
     def decide_notice(self, kind: str, channel_id: int, user_id: int, now: float | None = None) -> str:

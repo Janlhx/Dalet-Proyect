@@ -10,6 +10,7 @@ load_dotenv()
 
 logger = logging.getLogger("dalet.database.turso")
 
+
 class TursoClient:
     _client = None
     _db_available = False
@@ -33,9 +34,11 @@ class TursoClient:
         # usan un archivo SQLite local (dalet_dev.db) con el mismo esquema, para que memoria,
         # vínculos de osu!, privacidad, etc. funcionen igual que en producción.
         import config
+
         if not config.turso_enabled():
             try:
                 from libsql_client.sqlite3_utils import Sqlite3Client
+
                 path = config.dev_db_path()
                 _init_dev_schema(path)
                 cls._client = Sqlite3Client(path)
@@ -49,16 +52,8 @@ class TursoClient:
             return cls._client
 
         # Obtener variables de entorno (soporta varios nombres comunes)
-        turso_url = (
-            os.getenv("TURSO_URL") or 
-            os.getenv("TURSO_DATABASE_URL") or 
-            os.getenv("LIBSQL_URL")
-        )
-        turso_token = (
-            os.getenv("TURSO_AUTH_TOKEN") or 
-            os.getenv("TURSO_TOKEN") or 
-            os.getenv("LIBSQL_AUTH_TOKEN")
-        )
+        turso_url = os.getenv("TURSO_URL") or os.getenv("TURSO_DATABASE_URL") or os.getenv("LIBSQL_URL")
+        turso_token = os.getenv("TURSO_AUTH_TOKEN") or os.getenv("TURSO_TOKEN") or os.getenv("LIBSQL_AUTH_TOKEN")
 
         if not turso_url:
             cls._client = None
@@ -77,10 +72,7 @@ class TursoClient:
                 cls.close()
 
             logger.info(f"Initializing Turso client ({turso_url})...")
-            cls._client = libsql_client.create_client(
-                url=turso_url,
-                auth_token=turso_token
-            )
+            cls._client = libsql_client.create_client(url=turso_url, auth_token=turso_token)
             cls._db_available = True
             logger.info("Turso client initialized successfully.")
         except Exception as e:
@@ -126,10 +118,12 @@ class TursoClient:
             cls._db_available = False
             logger.info("Turso client closed.")
 
+
 def _init_dev_schema(path: str) -> None:
     """Crea en la base local de desarrollo las tablas que en producción viven en Turso."""
     import glob
     import sqlite3
+
     base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     conn = sqlite3.connect(path, timeout=10)
     try:

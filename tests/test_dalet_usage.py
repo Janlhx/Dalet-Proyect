@@ -1,4 +1,5 @@
 """Logros "Con Dalet": días distintos, rachas y avisos (services/dalet_usage.py)."""
+
 import asyncio
 import json
 from datetime import datetime, timedelta, timezone
@@ -31,6 +32,7 @@ def usage(monkeypatch):
         return allowed["value"]
 
     from services.privacy_service import privacy
+
     monkeypatch.setattr(privacy, "can_store", can_store)
     s._allowed_flag, s._db = allowed, db
     return s
@@ -73,13 +75,27 @@ def test_command_keys_share_slash_and_prefix():
 def test_catalog_usage_entries_localized_and_ordered():
     cat = oa.load_catalog()
     codes = [a["code"] for a in du.usage_achievements(cat)]
-    assert codes == ["use_recent", "use_top", "use_op", "use_usercompare", "use_skills", "linked", "first_chat",
-                     "explorer", "regular", "streak_progress", "streak_recent", "streak_chat", "veteran"]
+    assert codes == [
+        "use_recent",
+        "use_top",
+        "use_op",
+        "use_usercompare",
+        "use_skills",
+        "linked",
+        "first_chat",
+        "explorer",
+        "regular",
+        "streak_progress",
+        "streak_recent",
+        "streak_chat",
+        "veteran",
+    ]
     cats = cat["categories"]
     assert cats.index("dalet_use") == cats.index("dalet") - 1
     assert t("ach.cat.dalet_use", "es") == "Con Dalet" and t("ach.cat.dalet_use", "en") == "With Dalet"
     assert t("ach.streak_progress.name", "es") == "/progress 5 días seguidos"
     from handlers.modules.osu_achievements_view import CATEGORY_ORDER
+
     assert CATEGORY_ORDER == ("progress", "plays", "dalet_use", "coach", "dalet")
 
 
@@ -211,6 +227,7 @@ def test_summary_and_rarity_without_link(usage):
     assert s["count"] == 1 and s["total"] == 13
     assert s["rarity"]["use_recent"] == 50.0
     from handlers.modules.osu_achievements_view import build_achievement_pages
+
     pages = build_achievement_pages("jan", "osu!", s, "es", viewer_is_owner=True, no_link_name="jan")
     assert [k for k, _ in pages] == ["summary", "dalet_use"]
     text = json.dumps([e.to_dict() for _, e in pages], ensure_ascii=False)
@@ -232,7 +249,14 @@ async def test_achievements_command_shows_usage_without_link(monkeypatch, usage)
     bot = MagicMock()
     bot.osu_repo.get_linked_username = AsyncMock(return_value=None)
     paged, text = await view.achievements_response(
-        bot, target_id=1, target_name="jan", caller_id=1, server_id=5, mode="osu", lang="en", mode_title="osu!",
+        bot,
+        target_id=1,
+        target_name="jan",
+        caller_id=1,
+        server_id=5,
+        mode="osu",
+        lang="en",
+        mode_title="osu!",
         category="dalet_use",
     )
     assert text is None and paged is not None
@@ -280,7 +304,7 @@ def test_chat_usage_never_in_proactive_turns():
 
     src = inspect.getsource(dalet_nlpchat.DaletNLPChat)
     i = src.index("_record_chat_usage(message.author")
-    guard = src[max(0, i - 400):i]
+    guard = src[max(0, i - 400) : i]
     assert 'if trigger_type != "proactive":' in guard
 
 
@@ -292,7 +316,15 @@ async def test_slash_prefix_parity_for_usage_keys():
     from discord.ext import commands
 
     bot = commands.Bot(command_prefix=["d."], intents=discord.Intents.default())
-    for attr in ("user_repo", "osu_repo", "admin_repo", "analytics_repo", "osu_service", "nlp_service", "memory_service"):
+    for attr in (
+        "user_repo",
+        "osu_repo",
+        "admin_repo",
+        "analytics_repo",
+        "osu_service",
+        "nlp_service",
+        "memory_service",
+    ):
         setattr(bot, attr, MagicMock())
     await bot.load_extension("handlers.dalet_slash_commands")
     await bot.load_extension("handlers.dalet_osucommands")

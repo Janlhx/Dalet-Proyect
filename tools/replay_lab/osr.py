@@ -3,6 +3,7 @@
 El lector seguro vive en `services/osu_coach/osr.py` (lo usa el bot). Aquí solo queda `load`, que además
 pasa la cabecera por `osrparse` (dependencia de desarrollo) para comprobar que los dos lectores coinciden.
 """
+
 from services.osu_coach.osr import (  # noqa: F401
     FIRST_LAZER_VERSION,
     MAX_DECOMPRESSED,

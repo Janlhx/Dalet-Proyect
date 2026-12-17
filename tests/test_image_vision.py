@@ -1,4 +1,5 @@
 """Spec-028: Dalet ve imágenes con DeepSeek (solo cuando le hablan, con topes baratos)."""
+
 import asyncio
 import base64
 from types import SimpleNamespace
@@ -131,14 +132,27 @@ def test_max_images_has_hard_cap(monkeypatch):
 
 
 def test_collect_image_urls_filters_type_and_size():
-    att = lambda name, ctype, size: SimpleNamespace(filename=name, content_type=ctype, size=size, url=f"https://cdn/{name}")
+    att = lambda name, ctype, size: SimpleNamespace(
+        filename=name, content_type=ctype, size=size, url=f"https://cdn/{name}"
+    )
     msg = SimpleNamespace(
-        attachments=[att("a.png", "image/png", 10), att("b.txt", "text/plain", 10),
-                     att("c.jpg", None, 10), att("huge.png", "image/png", 10_000)],
+        attachments=[
+            att("a.png", "image/png", 10),
+            att("b.txt", "text/plain", 10),
+            att("c.jpg", None, 10),
+            att("huge.png", "image/png", 10_000),
+        ],
         embeds=[SimpleNamespace(image=SimpleNamespace(url="https://cdn/e.webp"))],
     )
-    assert vision.collect_image_urls(msg, max_bytes=100) == ["https://cdn/a.png", "https://cdn/c.jpg", "https://cdn/e.webp"]
-    assert vision.collect_image_urls(msg, include_embeds=False, max_bytes=100) == ["https://cdn/a.png", "https://cdn/c.jpg"]
+    assert vision.collect_image_urls(msg, max_bytes=100) == [
+        "https://cdn/a.png",
+        "https://cdn/c.jpg",
+        "https://cdn/e.webp",
+    ]
+    assert vision.collect_image_urls(msg, include_embeds=False, max_bytes=100) == [
+        "https://cdn/a.png",
+        "https://cdn/c.jpg",
+    ]
 
 
 # -- flujo completo en NLPService ------------------------------------------------
@@ -155,8 +169,10 @@ def _nlp(monkeypatch):
     nlp._http_client = _FakeClient(_FakeStream())
     nlp._http_client.post = AsyncMock()
     ok = MagicMock(status_code=200)
-    ok.json.return_value = {"choices": [{"message": {"content": "qué buen play"}}],
-                            "usage": {"prompt_tokens": 900, "completion_tokens": 10}}
+    ok.json.return_value = {
+        "choices": [{"message": {"content": "qué buen play"}}],
+        "usage": {"prompt_tokens": 900, "completion_tokens": 10},
+    }
     nlp._http_client.post.return_value = ok
     nlp._record_telemetry_delta = AsyncMock()
     return nlp, ai_budget_mod
@@ -208,6 +224,7 @@ def test_over_daily_cap_sends_text_with_not_seen_note(monkeypatch):
 
 def test_images_route_to_deepseek_not_gemini():
     from services.nlp_service import NLPService
+
     nlp = NLPService()
     nlp.deepseek_api_key = "ds"
     nlp._deepseek_cooldown_until = 0

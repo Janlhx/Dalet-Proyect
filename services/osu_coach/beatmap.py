@@ -7,6 +7,7 @@ Lo que se calcula y por qué:
   desplazados hacia arriba a la izquierda. Sin esto, el cursor parecería "fuera" en los stacks.
 - Mods de dificultad: HR (OD/CS/AR ×1.4/×1.3, volteo vertical) y EZ (÷2).
 """
+
 import bisect
 import math
 from dataclasses import dataclass
@@ -31,6 +32,7 @@ class HitObject:
 @dataclass
 class SliderData:
     """Lo que hace falta para simular un slider como en stable (Spec-032, juez de stable)."""
+
     path: list  # puntos del recorrido ya recortado a `length` (coordenadas del .osu)
     length: float
     slides: int
@@ -50,7 +52,7 @@ class Beatmap:
     stack_leniency: float
     objects: list
     breaks: list = None  # [(inicio, fin)] en tiempo del mapa
-    beats: list = None   # [(tiempo, duración de un pulso)] de los puntos de tiempo no heredados
+    beats: list = None  # [(tiempo, duración de un pulso)] de los puntos de tiempo no heredados
     title: str = ""
     artist: str = ""
     diff_name: str = ""
@@ -116,7 +118,10 @@ def _perfect(points):
     if t1n > t2n:  # recorrer en el otro sentido
         t2n -= 2 * math.pi
     steps = max(2, int(abs(t2n - t0) * r / 2))
-    return [(ux + r * math.cos(t0 + (t2n - t0) * i / steps), uy + r * math.sin(t0 + (t2n - t0) * i / steps)) for i in range(steps + 1)]
+    return [
+        (ux + r * math.cos(t0 + (t2n - t0) * i / steps), uy + r * math.sin(t0 + (t2n - t0) * i / steps))
+        for i in range(steps + 1)
+    ]
 
 
 def _catmull(points, detail=50):
@@ -128,10 +133,18 @@ def _catmull(points, detail=50):
         for s in range(detail):
             t = s / detail
             t2, t3 = t * t, t * t * t
-            out.append(tuple(
-                0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2
-                       + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3) for k in (0, 1)
-            ))
+            out.append(
+                tuple(
+                    0.5
+                    * (
+                        2 * p1[k]
+                        + (-p0[k] + p2[k]) * t
+                        + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2
+                        + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3
+                    )
+                    for k in (0, 1)
+                )
+            )
     out.append(points[-1])
     return out
 
@@ -271,9 +284,17 @@ def parse(text: str) -> Beatmap:
     meta = _kv(sec.get("Metadata", []))
     od = float(diff.get("OverallDifficulty", 5))
     bm = Beatmap(
-        version=version, cs=float(diff.get("CircleSize", 5)), od=od, ar=float(diff.get("ApproachRate", od)),
-        hp=float(diff.get("HPDrainRate", 5)), stack_leniency=float(general.get("StackLeniency", 0.7)), objects=[],
-        breaks=[], beats=[], title=meta.get("Title", ""), artist=meta.get("Artist", ""),
+        version=version,
+        cs=float(diff.get("CircleSize", 5)),
+        od=od,
+        ar=float(diff.get("ApproachRate", od)),
+        hp=float(diff.get("HPDrainRate", 5)),
+        stack_leniency=float(general.get("StackLeniency", 0.7)),
+        objects=[],
+        breaks=[],
+        beats=[],
+        title=meta.get("Title", ""),
+        artist=meta.get("Artist", ""),
         diff_name=meta.get("Version", ""),
     )
     for line in sec.get("Events", []):

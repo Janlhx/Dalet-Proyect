@@ -7,6 +7,7 @@
 3. Si falla, un reintento diciéndole qué falló; si vuelve a fallar (o no hay IA), `template()` arma el
    comentario con los mismos hechos, sin IA. El usuario nunca ve un comentario sin validar.
 """
+
 import json
 import logging
 import re
@@ -25,14 +26,57 @@ _NUM_RE = re.compile(r"(?<![\w.])[-−]?\d+(?:[.,]\d+)?")
 
 # Temas que un replay no muestra (sección 6.5). Se buscan en minúsculas y sin acentos.
 FORBIDDEN = [
-    r"\blectur", r"\bleer el mapa", r"\bleiste", r"\bread(ing)?\b", r"\bnerv", r"\bpresion", r"\bpressure",
-    r"\bconcentra", r"\bfocus", r"\bdistrai", r"\bdistract", r"\bmotivac", r"\bmotivat", r"\bansiedad", r"\banxi",
-    r"\bcansa", r"\btired", r"\bfatig", r"\bagotad", r"\bexhaust", r"\bstamina", r"\bresistencia", r"\bendurance",
-    r"\btablet", r"\btableta", r"\bmouse\b", r"\braton\b", r"\bsensibilidad", r"\bsensitiv", r"\bfps\b", r"\blag\b",
-    r"\bteclado", r"\bkeyboard", r"\bmonitor", r"\bhz\b", r"\boffset",
-    r"\bpp\b", r"\brank", r"\botros jugadores", r"\bother players", r"\bdeberias tener", r"\bshould have",
-    r"\btrampa", r"\bcheat", r"\bhack", r"\bbot\b", r"\bapproach rate", r"\bar\b", r"\bhidden como",
-    r"\bpractica (este|ese|otro) mapa", r"\bfarm",
+    r"\blectur",
+    r"\bleer el mapa",
+    r"\bleiste",
+    r"\bread(ing)?\b",
+    r"\bnerv",
+    r"\bpresion",
+    r"\bpressure",
+    r"\bconcentra",
+    r"\bfocus",
+    r"\bdistrai",
+    r"\bdistract",
+    r"\bmotivac",
+    r"\bmotivat",
+    r"\bansiedad",
+    r"\banxi",
+    r"\bcansa",
+    r"\btired",
+    r"\bfatig",
+    r"\bagotad",
+    r"\bexhaust",
+    r"\bstamina",
+    r"\bresistencia",
+    r"\bendurance",
+    r"\btablet",
+    r"\btableta",
+    r"\bmouse\b",
+    r"\braton\b",
+    r"\bsensibilidad",
+    r"\bsensitiv",
+    r"\bfps\b",
+    r"\blag\b",
+    r"\bteclado",
+    r"\bkeyboard",
+    r"\bmonitor",
+    r"\bhz\b",
+    r"\boffset",
+    r"\bpp\b",
+    r"\brank",
+    r"\botros jugadores",
+    r"\bother players",
+    r"\bdeberias tener",
+    r"\bshould have",
+    r"\btrampa",
+    r"\bcheat",
+    r"\bhack",
+    r"\bbot\b",
+    r"\bapproach rate",
+    r"\bar\b",
+    r"\bhidden como",
+    r"\bpractica (este|ese|otro) mapa",
+    r"\bfarm",
 ]
 _FORBIDDEN_RE = re.compile("|".join(FORBIDDEN))
 
@@ -129,7 +173,11 @@ def validate(text: str | None, payload: dict, lang: str = "en") -> tuple[str | N
         if ord(ch) >= 0x1F000 or unicodedata.category(ch) == "So":
             reasons.append("emoji")
             break
-    if payload.get("level") != "full" and re.search(r"\bmiss", folded) and re.search(r"\b(salto|jump|stream|notelock|te pasaste|overshoot)", folded):
+    if (
+        payload.get("level") != "full"
+        and re.search(r"\bmiss", folded)
+        and re.search(r"\b(salto|jump|stream|notelock|te pasaste|overshoot)", folded)
+    ):
         reasons.append("per-object claim in timing level")
     return (None, reasons) if reasons else (clean, [])
 
@@ -146,68 +194,129 @@ def template(payload: dict, lang: str = "en") -> str:
     ur = by_kind.get("ur")
     if ur and me:
         if me["claim"] == "early":
-            parts.append(f"UR {ur['value']} y tocas temprano: {me['value']} ms de media." if es
-                         else f"UR {ur['value']}, and you hit early: {me['value']} ms on average.")
+            parts.append(
+                f"UR {ur['value']} y tocas temprano: {me['value']} ms de media."
+                if es
+                else f"UR {ur['value']}, and you hit early: {me['value']} ms on average."
+            )
         elif me["claim"] == "late":
-            parts.append(f"UR {ur['value']} y tocas tarde: +{me['value']} ms de media." if es
-                         else f"UR {ur['value']}, and you hit late: +{me['value']} ms on average.")
+            parts.append(
+                f"UR {ur['value']} y tocas tarde: +{me['value']} ms de media."
+                if es
+                else f"UR {ur['value']}, and you hit late: +{me['value']} ms on average."
+            )
         else:
-            parts.append(f"UR {ur['value']}, sin sesgo claro de timing." if es
-                         else f"UR {ur['value']}, no clear timing bias.")
+            parts.append(
+                f"UR {ur['value']}, sin sesgo claro de timing." if es else f"UR {ur['value']}, no clear timing bias."
+            )
     th = by_kind.get("ur_by_third")
     if th:
         a, _, c = th["value"]
         if th["claim"] == "worse_at_end":
-            parts.append(f"El final se te complica más que el inicio (UR {a} → {c}) y el mapa no es más difícil ahí." if es
-                         else f"The end gets harder for you than the start (UR {a} → {c}), and the map isn't harder there.")
+            parts.append(
+                f"El final se te complica más que el inicio (UR {a} → {c}) y el mapa no es más difícil ahí."
+                if es
+                else f"The end gets harder for you than the start (UR {a} → {c}), and the map isn't harder there."
+            )
         elif th["claim"] == "map_harder_at_end":
-            parts.append(f"Tu UR sube al final ({a} → {c}), pero el mapa también es más difícil ahí." if es
-                         else f"Your UR rises at the end ({a} → {c}), but the map is harder there too.")
+            parts.append(
+                f"Tu UR sube al final ({a} → {c}), pero el mapa también es más difícil ahí."
+                if es
+                else f"Your UR rises at the end ({a} → {c}), but the map is harder there too."
+            )
     hv = by_kind.get("hard_vs_easy_parts")
     if hv and hv["claim"] == "skill_wall":
-        parts.append("Lo que más te cuesta son las partes más difíciles del mapa." if es
-                     else "What costs you the most are the hardest parts of the map.")
+        parts.append(
+            "Lo que más te cuesta son las partes más difíciles del mapa."
+            if es
+            else "What costs you the most are the hardest parts of the map."
+        )
     elif hv and hv["claim"] == "calm_worse":
-        parts.append("Fallas más en las partes tranquilas que en las difíciles." if es
-                     else "You slip more in the calm parts than in the hard ones.")
+        parts.append(
+            "Fallas más en las partes tranquilas que en las difíciles."
+            if es
+            else "You slip more in the calm parts than in the hard ones."
+        )
     mt = by_kind.get("misses_by_type")
     if mt:
         top, n = next(iter(mt["value"].items()))
         name = _miss_name(top, es)
-        parts.append(f"De tus {mt['total']} misses, {n} fueron {name}." if es
-                     else f"Of your {mt['total']} misses, {n} were {name}.")
+        parts.append(
+            f"De tus {mt['total']} misses, {n} fueron {name}."
+            if es
+            else f"Of your {mt['total']} misses, {n} were {name}."
+        )
     for f in payload.get("facts") or []:
         if f["kind"] == "pattern_compare" and f["claim"] == "worse_in_a":
-            parts.append(f"En {_pattern_name(f['a'], es)} fallas más: {f['a_value']}% contra {f['b_value']}% en el resto." if es
-                         else f"You struggle more in {_pattern_name(f['a'], es)}: {f['a_value']}% vs {f['b_value']}% elsewhere.")
+            parts.append(
+                f"En {_pattern_name(f['a'], es)} fallas más: {f['a_value']}% contra {f['b_value']}% en el resto."
+                if es
+                else f"You struggle more in {_pattern_name(f['a'], es)}: {f['a_value']}% vs {f['b_value']}% elsewhere."
+            )
             break
     hi = by_kind.get("history")
     if hi and hi["claim"] in ("best", "near_best"):
-        parts.append(f"Entre tus replays parecidos, este UR queda {hi['rank']}." if es
-                     else f"Among your similar replays, this UR ranks {hi['rank']}.")
+        parts.append(
+            f"Entre tus replays parecidos, este UR queda {hi['rank']}."
+            if es
+            else f"Among your similar replays, this UR ranks {hi['rank']}."
+        )
     for sid in payload.get("allowed_suggestions") or []:
         txt = fmod.suggestion_text(sid, lang)
         if txt:
             parts.append(("Sugerencia: " if es else "Suggestion: ") + txt)
             break
     if not parts:
-        parts.append("No hay suficientes datos para decir algo con seguridad." if es
-                     else "Not enough data to say anything for sure.")
+        parts.append(
+            "No hay suficientes datos para decir algo con seguridad."
+            if es
+            else "Not enough data to say anything for sure."
+        )
     out = " ".join(parts)
     return out[:MAX_CHARS]
 
 
 MISS_NAMES = {
-    "es": {"no_tap": "sin tocar", "aim_over": "pasándote del círculo", "aim_under": "quedándote corto",
-           "aim_side": "apuntando de lado", "tap_early": "tocando muy temprano", "tap_late": "tocando muy tarde",
-           "notelock": "notelock", "slider_break": "slider break", "unclassified": "sin clasificar"},
-    "en": {"no_tap": "no tap", "aim_over": "overshooting the circle", "aim_under": "falling short",
-           "aim_side": "aiming to the side", "tap_early": "tapping too early", "tap_late": "tapping too late",
-           "notelock": "notelock", "slider_break": "slider break", "unclassified": "unclassified"},
+    "es": {
+        "no_tap": "sin tocar",
+        "aim_over": "pasándote del círculo",
+        "aim_under": "quedándote corto",
+        "aim_side": "apuntando de lado",
+        "tap_early": "tocando muy temprano",
+        "tap_late": "tocando muy tarde",
+        "notelock": "notelock",
+        "slider_break": "slider break",
+        "unclassified": "sin clasificar",
+    },
+    "en": {
+        "no_tap": "no tap",
+        "aim_over": "overshooting the circle",
+        "aim_under": "falling short",
+        "aim_side": "aiming to the side",
+        "tap_early": "tapping too early",
+        "tap_late": "tapping too late",
+        "notelock": "notelock",
+        "slider_break": "slider break",
+        "unclassified": "unclassified",
+    },
 }
 PATTERN_NAMES = {
-    "es": {"stream": "streams", "burst": "bursts", "jump": "saltos", "slider": "sliders", "after_break": "después de un break", "rest": "el resto"},
-    "en": {"stream": "streams", "burst": "bursts", "jump": "jumps", "slider": "sliders", "after_break": "after breaks", "rest": "the rest"},
+    "es": {
+        "stream": "streams",
+        "burst": "bursts",
+        "jump": "saltos",
+        "slider": "sliders",
+        "after_break": "después de un break",
+        "rest": "el resto",
+    },
+    "en": {
+        "stream": "streams",
+        "burst": "bursts",
+        "jump": "jumps",
+        "slider": "sliders",
+        "after_break": "after breaks",
+        "rest": "the rest",
+    },
 }
 
 
@@ -240,9 +349,15 @@ async def comment(nlp_service, payload: dict, lang: str, player: str) -> tuple[s
         for _ in range(2):
             try:
                 raw = await nlp_service.generate_reply(
-                    user_prompt(payload, lang, player, feedback), "osu! coach comment", "osu",
-                    quick_line=True, system_prompt_override=SYSTEM_PROMPT, max_tokens_override=MAX_TOKENS,
-                    quick_temperature=0.6, quick_timeout=AI_TIMEOUT, quick_no_thinking=True,
+                    user_prompt(payload, lang, player, feedback),
+                    "osu! coach comment",
+                    "osu",
+                    quick_line=True,
+                    system_prompt_override=SYSTEM_PROMPT,
+                    max_tokens_override=MAX_TOKENS,
+                    quick_temperature=0.6,
+                    quick_timeout=AI_TIMEOUT,
+                    quick_no_thinking=True,
                 )
             except Exception as e:
                 logger.debug(f"[Spec-032] comentario del coach con IA falló: {e}")

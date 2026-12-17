@@ -10,6 +10,7 @@ Spec-019: controles de privacidad.
 Persistencia en Turso (tablas PrivacyOptOuts y ServerPrivacy) con caché en memoria, de modo que
 la decisión del usuario se respeta de inmediato aunque la BD remota no esté disponible.
 """
+
 import logging
 import os
 import time
@@ -65,6 +66,7 @@ class PrivacyService(BaseRepository):
         else:
             # Solo confiar en "no encontrado" si la BD respondió; si no, mantener el último valor en memoria
             from database.turso_client import TursoClient
+
             if TursoClient.is_available():
                 self._opted_out.discard(uid)
         self._opt_cache_until[uid] = now + self._cache_ttl
@@ -104,7 +106,8 @@ class PrivacyService(BaseRepository):
         await self.execute(
             "INSERT INTO ServerPrivacy (ServerID, MemoryEnabled, UpdatedAt) VALUES (?, ?, CURRENT_TIMESTAMP) "
             "ON CONFLICT(ServerID) DO UPDATE SET MemoryEnabled = excluded.MemoryEnabled, UpdatedAt = CURRENT_TIMESTAMP",
-            sid, 1 if enabled else 0,
+            sid,
+            1 if enabled else 0,
         )
 
     async def can_store(self, user_id: int | None, server_id: int | None) -> bool:
@@ -130,24 +133,28 @@ class PrivacyService(BaseRepository):
         milestones = 0
         try:
             from database.repositories.osu_milestone_repository import osu_milestones
+
             milestones = await osu_milestones.count_for_user(uid)
         except Exception:
             pass
         achievements = 0
         try:
             from database.repositories.osu_achievement_repository import osu_achievements
+
             achievements = await osu_achievements.count_for_user(uid)
         except Exception:
             pass
         coach = 0
         try:
             from database.repositories.osu_coach_repository import osu_coach_repo
+
             coach = await osu_coach_repo.count_for_user(uid)
         except Exception:
             pass
         moments = opinions = 0
         try:
             from database.repositories.moments_repository import moments_repo
+
             moments = await moments_repo.count_user_moments(uid)
             opinions = await moments_repo.count_user_opinions(uid)
         except Exception:
@@ -155,6 +162,7 @@ class PrivacyService(BaseRepository):
         supporter = False
         try:
             from services.ai_budget import ai_budget
+
             supporter = ai_budget.is_supporter(uid)
         except Exception:
             pass
@@ -187,6 +195,7 @@ class PrivacyService(BaseRepository):
         # Spec-029: hitos de osu! (la tabla se crea si aún no existe)
         try:
             from database.repositories.osu_milestone_repository import osu_milestones
+
             if await osu_milestones.ensure_schema():
                 await osu_milestones.delete_user(uid)
         except Exception:
@@ -194,6 +203,7 @@ class PrivacyService(BaseRepository):
         # Spec-032: logros de osu! y su estado (contador de 'Casi', retroactivo hecho)
         try:
             from database.repositories.osu_achievement_repository import osu_achievements
+
             if await osu_achievements.ensure_schema():
                 await osu_achievements.delete_user(uid)
         except Exception:
@@ -201,6 +211,7 @@ class PrivacyService(BaseRepository):
         # Spec-032: historial del coach (métricas de sus replays, nunca el replay)
         try:
             from database.repositories.osu_coach_repository import osu_coach_repo
+
             if await osu_coach_repo.ensure_schema():
                 await osu_coach_repo.delete_user(uid)
         except Exception:
@@ -208,6 +219,7 @@ class PrivacyService(BaseRepository):
         # Spec-030: bromas internas en las que aparece y opiniones formadas con sus preguntas
         try:
             from database.repositories.moments_repository import moments_repo
+
             if await moments_repo.ensure_schema():
                 await moments_repo.delete_user(uid)
         except Exception:
@@ -215,19 +227,25 @@ class PrivacyService(BaseRepository):
         # Spec-017: contadores diarios de IA del usuario (la tabla se crea si aún no existe)
         try:
             from services.ai_budget_store import AiBudgetStore
+
             if await AiBudgetStore().ensure_schema():
-                await self.execute("DELETE FROM AiUsageDaily WHERE Kind IN ('user', 'img_user', 'osu_user', 'coach_user') AND EntityID = ?", uid)
+                await self.execute(
+                    "DELETE FROM AiUsageDaily WHERE Kind IN ('user', 'img_user', 'osu_user', 'coach_user') AND EntityID = ?",
+                    uid,
+                )
         except Exception:
             pass
         # Spec-031: estado de supporter (si sigue con el rol de Ko-fi, se vuelve a detectar al verificar)
         try:
             from services.supporters import supporters
+
             await supporters.forget(uid)
         except Exception:
             pass
         # Contadores de d.stats (UserActivity, Turso)
         try:
             from services.user_activity_store import UserActivityStore
+
             if await UserActivityStore().ensure_schema():
                 await self.execute("DELETE FROM UserActivity WHERE UserID = ?", uid)
         except Exception:

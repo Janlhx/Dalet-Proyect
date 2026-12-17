@@ -14,6 +14,7 @@ una racha de 7 días se perdería con cualquier push.
 Los logros se guardan en `OsuAchievements` con Mode = 'dalet' (no dependen del modo de juego), así que
 rareza, `/privacy me` y `forget_user` funcionan igual que con los de osu!.
 """
+
 import logging
 from datetime import date, datetime, timedelta, timezone
 
@@ -27,18 +28,32 @@ RARITY_TTL_SEC = 3600
 
 # Nombre que da command_telemetry (`/x` o `d.<qualified_name>`) -> clave de comando de osu!.
 COMMAND_KEYS = {
-    "/recent": "recent", "d.orecent": "recent", "d.recentpass": "recent",
-    "/top": "top", "d.otop": "top", "d.recentbest": "top",
-    "/op": "op", "d.op": "op",
-    "/usercompare": "usercompare", "d.usercompare": "usercompare",
-    "/skills": "skills", "d.skills": "skills",
-    "/progress": "progress", "d.progress": "progress",
-    "/rank": "rank", "d.rank": "rank",
-    "/achievements": "achievements", "d.achievements": "achievements",
-    "/firsts": "firsts", "d.op1s": "firsts",
-    "/map": "map", "d.m": "map",
-    "/compare": "compare", "d.c": "compare",
-    "/recommend": "recommend", "d.rec": "recommend",
+    "/recent": "recent",
+    "d.orecent": "recent",
+    "d.recentpass": "recent",
+    "/top": "top",
+    "d.otop": "top",
+    "d.recentbest": "top",
+    "/op": "op",
+    "d.op": "op",
+    "/usercompare": "usercompare",
+    "d.usercompare": "usercompare",
+    "/skills": "skills",
+    "d.skills": "skills",
+    "/progress": "progress",
+    "d.progress": "progress",
+    "/rank": "rank",
+    "d.rank": "rank",
+    "/achievements": "achievements",
+    "d.achievements": "achievements",
+    "/firsts": "firsts",
+    "d.op1s": "firsts",
+    "/map": "map",
+    "d.m": "map",
+    "/compare": "compare",
+    "d.c": "compare",
+    "/recommend": "recommend",
+    "d.rec": "recommend",
 }
 # /link no cuenta como comando de osu! distinto: solo dispara el logro "Cuenta vinculada".
 LINK_COMMANDS = {"/link", "d.link"}
@@ -74,11 +89,13 @@ def advance(row: dict | None, day: str) -> tuple[dict, bool]:
 
 def usage_achievements(catalog: dict | None = None) -> list[dict]:
     from services.osu_achievements import load_catalog
+
     return [a for a in (catalog or load_catalog())["achievements"] if a.get("source") == "usage"]
 
 
-def evaluate_usage(stats: dict, distinct_cmds: int | None = None, linked: bool = False,
-                   catalog: dict | None = None) -> list[dict]:
+def evaluate_usage(
+    stats: dict, distinct_cmds: int | None = None, linked: bool = False, catalog: dict | None = None
+) -> list[dict]:
     """Logros que cumplen las filas en `stats` ({clave: fila}). Pura: sin BD ni Discord.
 
     Solo mira las claves presentes; `distinct_cmds` None = no se sabe (no evalúa 'explorer').
@@ -109,12 +126,13 @@ class DaletUsageService:
     def __init__(self, repo=None, milestone_repo=None, catalog: dict | None = None):
         if repo is None:
             from database.repositories.osu_achievement_repository import osu_achievements
+
             repo = osu_achievements
         self.repo = repo
         self._milestone_repo = milestone_repo
         self.catalog = catalog
-        self._seen: TTLCache = TTLCache(maxsize=50000, ttl=26 * 3600)      # (uid, clave, día)
-        self._unlocked: TTLCache = TTLCache(maxsize=20000, ttl=6 * 3600)   # uid -> set(códigos)
+        self._seen: TTLCache = TTLCache(maxsize=50000, ttl=26 * 3600)  # (uid, clave, día)
+        self._unlocked: TTLCache = TTLCache(maxsize=20000, ttl=6 * 3600)  # uid -> set(códigos)
         self._backfilled: TTLCache = TTLCache(maxsize=20000, ttl=24 * 3600)
         self._rarity: TTLCache = TTLCache(maxsize=2, ttl=RARITY_TTL_SEC)
 
@@ -122,6 +140,7 @@ class DaletUsageService:
     def milestone_repo(self):
         if self._milestone_repo is None:
             from database.repositories.osu_milestone_repository import osu_milestones
+
             self._milestone_repo = osu_milestones
         return self._milestone_repo
 
@@ -129,6 +148,7 @@ class DaletUsageService:
     async def _allowed(user_id: int, server_id) -> bool:
         try:
             from services.privacy_service import privacy
+
             return await privacy.can_store(user_id, server_id)
         except Exception:
             return False
@@ -159,10 +179,12 @@ class DaletUsageService:
     async def _remember(self, uid: int, server_id, codes: list[str]) -> None:
         """Hito de Spec-029 para que ella lo pueda sacar en el chat cuando encaje."""
         from services.osu_achievements import name
+
         for code in codes:
             try:
-                await self.milestone_repo.add(uid, server_id, USAGE_MODE, "achievement", None,
-                                              f"achievement: unlocked '{name(code, 'en')}'")
+                await self.milestone_repo.add(
+                    uid, server_id, USAGE_MODE, "achievement", None, f"achievement: unlocked '{name(code, 'en')}'"
+                )
             except Exception as e:
                 logger.debug(f"[Con Dalet] no se pudo crear el hito de {code}: {e}")
 
@@ -177,15 +199,18 @@ class DaletUsageService:
             if "linked" not in have and await self.repo.has_bancho_link(uid):
                 hits += evaluate_usage({}, linked=True, catalog=self.catalog)
             if "first_chat" not in have and await self.repo.has_chat_history(uid):
-                hits += [h for h in evaluate_usage({"chat": {"days": 1}}, catalog=self.catalog) if h["code"] == "first_chat"]
+                hits += [
+                    h for h in evaluate_usage({"chat": {"days": 1}}, catalog=self.catalog) if h["code"] == "first_chat"
+                ]
         except Exception as e:
             logger.debug(f"[Con Dalet] retroactivo falló para {uid}: {e}")
             return
         if hits:
             await self._unlock(uid, server_id, hits, "retro")
 
-    async def record(self, user_id, server_id, command_name: str | None = None, chat: bool = False,
-                     now: datetime | None = None) -> list[str]:
+    async def record(
+        self, user_id, server_id, command_name: str | None = None, chat: bool = False, now: datetime | None = None
+    ) -> list[str]:
         """Registra un uso y devuelve los logros NUEVOS ganados en vivo (para la línea de la tarjeta)."""
         uid = int(user_id or 0)
         if not uid:

@@ -1,4 +1,5 @@
 """Post-procesado y saneado de texto (Spec-020: extraído de nlp_service.py sin cambios de lógica)."""
+
 from services.nlp._base import *  # noqa: F401,F403
 
 
@@ -95,7 +96,9 @@ class TextMixin:
         # 1a.1 Bloques DSML completos (calls, invoke, parameter)
         cleaned = re.sub(r"(?is)<[|｜]+DSML[|｜]+\s*calls[^>]*>.*?</[|｜]+DSML[|｜]+\s*calls>", "", cleaned).strip()
         cleaned = re.sub(r"(?is)<[|｜]+DSML[|｜]+\s*invoke[^>]*>.*?</[|｜]+DSML[|｜]+\s*invoke>", "", cleaned).strip()
-        cleaned = re.sub(r"(?is)<[|｜]+DSML[|｜]+\s*parameter[^>]*>.*?</[|｜]+DSML[|｜]+\s*parameter>", "", cleaned).strip()
+        cleaned = re.sub(
+            r"(?is)<[|｜]+DSML[|｜]+\s*parameter[^>]*>.*?</[|｜]+DSML[|｜]+\s*parameter>", "", cleaned
+        ).strip()
         # 1a.2 Bloques DSML abiertos o truncados hasta el final
         cleaned = re.sub(r"(?is)<[|｜]+DSML[|｜]+[^>]*>.*$", "", cleaned).strip()
         # 1a.3 Etiquetas huérfanas de apertura o cierre DSML y tokens especiales de tool calling (<｜tool...｜>)
@@ -133,11 +136,15 @@ class TextMixin:
             "respond as dalet",
         )
         if any(cleaned.lower().startswith(p) for p in leak_prefixes):
-            logger.warning(f"Fuga de razonamiento de LLM detectada: '{cleaned[:50]}...'. Descartando respuesta corrupta.")
+            logger.warning(
+                f"Fuga de razonamiento de LLM detectada: '{cleaned[:50]}...'. Descartando respuesta corrupta."
+            )
             return ""
 
         # Eliminar cualquier bloque de pensamiento multilínea al inicio
-        cleaned = re.sub(r"(?is)^(?:\s*(?:We need to|The context:|Thinking Process:|Thinking:).*?\n\n+)", "", cleaned).strip()
+        cleaned = re.sub(
+            r"(?is)^(?:\s*(?:We need to|The context:|Thinking Process:|Thinking:).*?\n\n+)", "", cleaned
+        ).strip()
 
         # 1c. Neutralizar filtración del system prompt o confirmaciones de jailbreak
         prompt_leak_signatures = (
@@ -158,7 +165,9 @@ class TextMixin:
         )
         cleaned_lower = cleaned.lower()
         if any(sig in cleaned_lower for sig in prompt_leak_signatures):
-            logger.warning(f"Intento de filtración de prompt o jailbreak detectada en salida: '{cleaned[:60]}...'. Reemplazando por respuesta de seguridad.")
+            logger.warning(
+                f"Intento de filtración de prompt o jailbreak detectada en salida: '{cleaned[:60]}...'. Reemplazando por respuesta de seguridad."
+            )
             return "buen intento de jailbreak, pero no tengo cinco años."
 
         # 2. Eliminar prefijos de nombre al inicio
@@ -169,9 +178,11 @@ class TextMixin:
 
         # 3. Eliminar comillas externas envolventes
         while len(cleaned) >= 2:
-            if (cleaned.startswith('"') and cleaned.endswith('"')) or \
-               (cleaned.startswith('“') and cleaned.endswith('”')) or \
-               (cleaned.startswith("'") and cleaned.endswith("'")):
+            if (
+                (cleaned.startswith('"') and cleaned.endswith('"'))
+                or (cleaned.startswith('“') and cleaned.endswith('”'))
+                or (cleaned.startswith("'") and cleaned.endswith("'"))
+            ):
                 cleaned = cleaned[1:-1].strip()
             else:
                 break
@@ -343,7 +354,9 @@ class TextMixin:
                 pass
 
         # Formato 3: <function_call name="..."> ... </function_call>
-        pattern_fn_call = r"(?is)<function_call(?:\s+name=[\"'](?P<fn>[^\"']+)[\"'])?[^>]*>(?P<body>.*?)</function_call>"
+        pattern_fn_call = (
+            r"(?is)<function_call(?:\s+name=[\"'](?P<fn>[^\"']+)[\"'])?[^>]*>(?P<body>.*?)</function_call>"
+        )
         for match in re.finditer(pattern_fn_call, text):
             fn_name = (match.group("fn") or "").strip().lower()
             body = match.group("body").strip()

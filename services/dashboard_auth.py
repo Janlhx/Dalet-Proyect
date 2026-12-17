@@ -10,6 +10,7 @@ en los logs de Render/proxies y en el Referer. Ahora:
 Aquí solo vive la lógica pura (limitador, huella, IP del cliente) para poder testearla
 sin levantar Discord; las rutas están en dalet_main.py.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -71,8 +72,7 @@ def client_ip(remote_addr: str | None, forwarded_for: str | None) -> str:
 class LoginRateLimiter:
     """Cuenta fallos recientes en memoria (se reinicia con el proceso, suficiente aquí)."""
 
-    def __init__(self, per_ip: int = PER_IP_MAX_FAILS, total: int = GLOBAL_MAX_FAILS,
-                 window: float = WINDOW_SECONDS):
+    def __init__(self, per_ip: int = PER_IP_MAX_FAILS, total: int = GLOBAL_MAX_FAILS, window: float = WINDOW_SECONDS):
         self.per_ip = per_ip
         self.total = total
         self.window = window

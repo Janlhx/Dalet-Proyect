@@ -1,4 +1,5 @@
 """Imports y constantes compartidas por los módulos de services/nlp (Spec-020)."""
+
 try:
     from google import genai
     from google.genai import types
