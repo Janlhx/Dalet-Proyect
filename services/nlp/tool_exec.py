@@ -106,6 +106,20 @@ class ToolExecMixin:
             logger.error(f"Error ejecutando DeepSeek _execute_web_fetch ('{clean_url}'): {e}")
             return json.dumps({"error": f"Fallo al extraer contenido de la URL: {str(e)}"})
 
+    async def _execute_forget_memory(self, about: str, user_id: int | None) -> str:
+        """Borra los recuerdos L1 de quien habla que mencionen `about`. Nunca toca a otros usuarios."""
+        about = about.strip()
+        if not user_id or len(about) < 2:
+            return json.dumps({"deleted": 0, "error": "Falta el tema o no se sabe quién habla."})
+        try:
+            deleted = await self.repo.forget_user_memories_about(user_id, about)
+        except Exception as e:
+            logger.error(f"[Memory] Error olvidando recuerdos: {e}", exc_info=True)
+            return json.dumps({"deleted": 0, "error": "No se pudo borrar."})
+        if not deleted:
+            return json.dumps({"deleted": 0, "note": "No tenías ningún recuerdo guardado sobre eso. Dilo tal cual."})
+        return json.dumps({"deleted": deleted, "note": "Borrado de verdad. Ya puedes confirmarlo."})
+
     async def _execute_osu_tool(self, name: str, args: dict, user_id: int = None) -> str:
         """Ejecuta una herramienta de osu! o de búsqueda/lectura web (DeepSeek Search & Fetch) y devuelve JSON compacto."""
         if name == "web_search":
@@ -113,6 +127,8 @@ class ToolExecMixin:
                 query=str(args.get("query") or ""),
                 ori_question=str(args.get("ori_question") or ""),
             )
+        if name == "forget_memory":
+            return await self._execute_forget_memory(str(args.get("about") or ""), user_id)
         if name == "web_fetch":
             return await self._execute_web_fetch(
                 target_url=str(args.get("url") or ""),

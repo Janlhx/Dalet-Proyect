@@ -53,6 +53,10 @@ class DeepSeekMixin:
             active_tools.extend(OSU_TOOLS)
         if use_web_tools:
             active_tools.extend(WEB_TOOLS)
+        if use_web_tools and kwargs.get("user_id"):
+            from services.nlp.tools import MEMORY_TOOLS
+
+            active_tools.extend(MEMORY_TOOLS)
 
         # Spec-028: con imágenes, el content del usuario es una lista de bloques (texto + image_url)
         from services.nlp.vision import build_user_content
