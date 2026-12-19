@@ -3,6 +3,7 @@
   "Agility": {
    "eligible_maps": 25,
    "has_data": true,
+   "low_confidence": false,
    "points": 74.4,
    "stars": 5.34,
    "tier_glyph": "▲",
@@ -46,6 +47,7 @@
   "Precision": {
    "eligible_maps": 11,
    "has_data": true,
+   "low_confidence": false,
    "points": 63.4,
    "stars": 4.33,
    "tier_glyph": "▸",
@@ -89,6 +91,7 @@
   "Reading": {
    "eligible_maps": 14,
    "has_data": true,
+   "low_confidence": false,
    "points": 66.2,
    "stars": 4.58,
    "tier_glyph": "▸",
@@ -132,6 +135,7 @@
   "Speed": {
    "eligible_maps": 21,
    "has_data": true,
+   "low_confidence": false,
    "points": 76.1,
    "stars": 5.51,
    "tier_glyph": "▲",
@@ -175,6 +179,7 @@
   "Stamina": {
    "eligible_maps": 17,
    "has_data": true,
+   "low_confidence": false,
    "points": 71.7,
    "stars": 5.08,
    "tier_glyph": "▲",
@@ -226,6 +231,7 @@
   "Agility": {
    "eligible_maps": 25,
    "has_data": true,
+   "low_confidence": false,
    "points": 70.3,
    "stars": 4.95,
    "tier_glyph": "▲",
@@ -269,6 +275,7 @@
   "Precision": {
    "eligible_maps": 14,
    "has_data": true,
+   "low_confidence": false,
    "points": 65.9,
    "stars": 4.55,
    "tier_glyph": "▸",
@@ -312,6 +319,7 @@
   "Reading": {
    "eligible_maps": 14,
    "has_data": true,
+   "low_confidence": false,
    "points": 60.1,
    "stars": 4.06,
    "tier_glyph": "▸",
@@ -355,6 +363,7 @@
   "Speed": {
    "eligible_maps": 19,
    "has_data": true,
+   "low_confidence": false,
    "points": 75.1,
    "stars": 5.41,
    "tier_glyph": "▲",
@@ -398,6 +407,7 @@
   "Stamina": {
    "eligible_maps": 11,
    "has_data": true,
+   "low_confidence": false,
    "points": 57.5,
    "stars": 3.84,
    "tier_glyph": "▫",
@@ -449,6 +459,7 @@
   "Agility": {
    "eligible_maps": 25,
    "has_data": true,
+   "low_confidence": false,
    "points": 78.7,
    "stars": 5.78,
    "tier_glyph": "▲",
@@ -492,6 +503,7 @@
   "Precision": {
    "eligible_maps": 12,
    "has_data": true,
+   "low_confidence": false,
    "points": 65.9,
    "stars": 4.55,
    "tier_glyph": "▸",
@@ -535,6 +547,7 @@
   "Reading": {
    "eligible_maps": 17,
    "has_data": true,
+   "low_confidence": false,
    "points": 73.8,
    "stars": 5.28,
    "tier_glyph": "▲",
@@ -578,6 +591,7 @@
   "Speed": {
    "eligible_maps": 15,
    "has_data": true,
+   "low_confidence": false,
    "points": 80.5,
    "stars": 5.97,
    "tier_glyph": "◆",
@@ -621,6 +635,7 @@
   "Stamina": {
    "eligible_maps": 11,
    "has_data": true,
+   "low_confidence": false,
    "points": 68.9,
    "stars": 4.82,
    "tier_glyph": "▸",
@@ -672,6 +687,7 @@
   "Agility": {
    "eligible_maps": 25,
    "has_data": true,
+   "low_confidence": false,
    "points": 74.4,
    "stars": 5.34,
    "tier_glyph": "▲",
@@ -715,6 +731,7 @@
   "Precision": {
    "eligible_maps": 11,
    "has_data": true,
+   "low_confidence": false,
    "points": 63.4,
    "stars": 4.33,
    "tier_glyph": "▸",
@@ -758,6 +775,7 @@
   "Reading": {
    "eligible_maps": 14,
    "has_data": true,
+   "low_confidence": false,
    "points": 66.2,
    "stars": 4.58,
    "tier_glyph": "▸",
@@ -801,6 +819,7 @@
   "Speed": {
    "eligible_maps": 21,
    "has_data": true,
+   "low_confidence": false,
    "points": 76.1,
    "stars": 5.51,
    "tier_glyph": "▲",
@@ -844,6 +863,7 @@
   "Stamina": {
    "eligible_maps": 17,
    "has_data": true,
+   "low_confidence": false,
    "points": 71.7,
    "stars": 5.08,
    "tier_glyph": "▲",
@@ -895,6 +915,7 @@
   "Agility": {
    "eligible_maps": 25,
    "has_data": true,
+   "low_confidence": false,
    "points": 70.3,
    "stars": 4.95,
    "tier_glyph": "▲",
@@ -938,6 +959,7 @@
   "Precision": {
    "eligible_maps": 14,
    "has_data": true,
+   "low_confidence": false,
    "points": 65.9,
    "stars": 4.55,
    "tier_glyph": "▸",
@@ -981,6 +1003,7 @@
   "Reading": {
    "eligible_maps": 14,
    "has_data": true,
+   "low_confidence": false,
    "points": 60.1,
    "stars": 4.06,
    "tier_glyph": "▸",
@@ -1024,6 +1047,7 @@
   "Speed": {
    "eligible_maps": 19,
    "has_data": true,
+   "low_confidence": false,
    "points": 75.1,
    "stars": 5.41,
    "tier_glyph": "▲",
@@ -1067,6 +1091,7 @@
   "Stamina": {
    "eligible_maps": 11,
    "has_data": true,
+   "low_confidence": false,
    "points": 57.5,
    "stars": 3.84,
    "tier_glyph": "▫",
@@ -1118,6 +1143,7 @@
   "Agility": {
    "eligible_maps": 25,
    "has_data": true,
+   "low_confidence": false,
    "points": 78.7,
    "stars": 5.78,
    "tier_glyph": "▲",
@@ -1161,6 +1187,7 @@
   "Precision": {
    "eligible_maps": 12,
    "has_data": true,
+   "low_confidence": false,
    "points": 65.9,
    "stars": 4.55,
    "tier_glyph": "▸",
@@ -1204,6 +1231,7 @@
   "Reading": {
    "eligible_maps": 17,
    "has_data": true,
+   "low_confidence": false,
    "points": 73.8,
    "stars": 5.28,
    "tier_glyph": "▲",
@@ -1247,6 +1275,7 @@
   "Speed": {
    "eligible_maps": 15,
    "has_data": true,
+   "low_confidence": false,
    "points": 80.5,
    "stars": 5.97,
    "tier_glyph": "◆",
@@ -1290,6 +1319,7 @@
   "Stamina": {
    "eligible_maps": 11,
    "has_data": true,
+   "low_confidence": false,
    "points": 68.9,
    "stars": 4.82,
    "tier_glyph": "▸",
@@ -1341,6 +1371,7 @@
   "Accuracy": {
    "eligible_maps": 8,
    "has_data": true,
+   "low_confidence": false,
    "points": 50.2,
    "stars": 3.28,
    "tier_glyph": "▫",
@@ -1383,16 +1414,52 @@
   },
   "Chordjack": {
    "eligible_maps": 0,
-   "has_data": false,
-   "points": 0.0,
-   "stars": 0.0,
+   "has_data": true,
+   "low_confidence": true,
+   "points": 34.7,
+   "stars": 2.16,
    "tier_glyph": "▫",
-   "tier_name": "Unranked",
-   "top_maps": []
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 99.99,
+     "beatmap_id": 1020,
+     "mods_str": "+NCHD",
+     "pp": 413.6,
+     "skill_points": 44.2,
+     "skill_score": 2.83,
+     "sr": 7.53,
+     "title": "Song 20",
+     "version": "Diff 20"
+    },
+    {
+     "acc": 92.28,
+     "beatmap_id": 1009,
+     "mods_str": "+NM",
+     "pp": 421.2,
+     "skill_points": 33.5,
+     "skill_score": 2.08,
+     "sr": 4.73,
+     "title": "Song 9",
+     "version": "Diff 9"
+    },
+    {
+     "acc": 95.69,
+     "beatmap_id": 1021,
+     "mods_str": "+FL",
+     "pp": 324.0,
+     "skill_points": 27.8,
+     "skill_score": 1.7,
+     "sr": 7.25,
+     "title": "Song 21",
+     "version": "Diff 21"
+    }
+   ]
   },
   "LN": {
    "eligible_maps": 14,
    "has_data": true,
+   "low_confidence": false,
    "points": 71.0,
    "stars": 5.02,
    "tier_glyph": "▲",
@@ -1435,11 +1502,12 @@
   },
   "Speed": {
    "eligible_maps": 1,
-   "has_data": false,
-   "points": 0.0,
-   "stars": 0.0,
-   "tier_glyph": "▫",
-   "tier_name": "Unranked",
+   "has_data": true,
+   "low_confidence": true,
+   "points": 74.5,
+   "stars": 5.35,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
    "top_maps": [
     {
      "acc": 93.01,
@@ -1451,12 +1519,35 @@
      "sr": 7.93,
      "title": "Song 23",
      "version": "Diff 23"
+    },
+    {
+     "acc": 91.72,
+     "beatmap_id": 1016,
+     "mods_str": "+HDHR",
+     "pp": 233.3,
+     "skill_points": 68.7,
+     "skill_score": 4.8,
+     "sr": 6.81,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 99.99,
+     "beatmap_id": 1020,
+     "mods_str": "+NCHD",
+     "pp": 413.6,
+     "skill_points": 64.9,
+     "skill_score": 4.46,
+     "sr": 7.53,
+     "title": "Song 20",
+     "version": "Diff 20"
     }
    ]
   },
   "Stamina": {
    "eligible_maps": 13,
    "has_data": true,
+   "low_confidence": false,
    "points": 60.9,
    "stars": 4.12,
    "tier_glyph": "▸",
@@ -1500,6 +1591,7 @@
   "Tech": {
    "eligible_maps": 14,
    "has_data": true,
+   "low_confidence": false,
    "points": 65.2,
    "stars": 4.49,
    "tier_glyph": "▸",
@@ -1541,8 +1633,8 @@
    ]
   },
   "dominant_skill": "LN",
-  "overall_skill_points": 65.3,
-  "overall_skill_stars": 4.5,
+  "overall_skill_points": 68.1,
+  "overall_skill_stars": 4.75,
   "overall_tier_glyph": "▸",
   "overall_tier_name": "Competent",
   "weakest_skill": "Accuracy"
@@ -1551,6 +1643,7 @@
   "Accuracy": {
    "eligible_maps": 10,
    "has_data": true,
+   "low_confidence": false,
    "points": 63.0,
    "stars": 4.3,
    "tier_glyph": "▸",
@@ -1593,12 +1686,24 @@
   },
   "Chordjack": {
    "eligible_maps": 1,
-   "has_data": false,
-   "points": 0.0,
-   "stars": 0.0,
+   "has_data": true,
+   "low_confidence": true,
+   "points": 51.4,
+   "stars": 3.37,
    "tier_glyph": "▫",
-   "tier_name": "Unranked",
+   "tier_name": "Novice",
    "top_maps": [
+    {
+     "acc": 92.29,
+     "beatmap_id": 1006,
+     "mods_str": "+HT",
+     "pp": 533.3,
+     "skill_points": 57.3,
+     "skill_score": 3.83,
+     "sr": 8.33,
+     "title": "Song 6",
+     "version": "Diff 6"
+    },
     {
      "acc": 90.24,
      "beatmap_id": 1007,
@@ -1609,12 +1714,24 @@
      "sr": 4.58,
      "title": "Song 7",
      "version": "Diff 7"
+    },
+    {
+     "acc": 98.7,
+     "beatmap_id": 1015,
+     "mods_str": "+EZ",
+     "pp": 684.0,
+     "skill_points": 42.8,
+     "skill_score": 2.73,
+     "sr": 7.79,
+     "title": "Song 15",
+     "version": "Diff 15"
     }
    ]
   },
   "LN": {
    "eligible_maps": 9,
    "has_data": true,
+   "low_confidence": false,
    "points": 60.3,
    "stars": 4.07,
    "tier_glyph": "▸",
@@ -1658,6 +1775,7 @@
   "Speed": {
    "eligible_maps": 4,
    "has_data": true,
+   "low_confidence": false,
    "points": 59.1,
    "stars": 3.97,
    "tier_glyph": "▫",
@@ -1701,6 +1819,7 @@
   "Stamina": {
    "eligible_maps": 11,
    "has_data": true,
+   "low_confidence": false,
    "points": 61.0,
    "stars": 4.13,
    "tier_glyph": "▸",
@@ -1744,6 +1863,7 @@
   "Tech": {
    "eligible_maps": 17,
    "has_data": true,
+   "low_confidence": false,
    "points": 73.5,
    "stars": 5.25,
    "tier_glyph": "▲",
@@ -1785,8 +1905,8 @@
    ]
   },
   "dominant_skill": "Tech",
-  "overall_skill_points": 66.3,
-  "overall_skill_stars": 4.59,
+  "overall_skill_points": 65.8,
+  "overall_skill_stars": 4.54,
   "overall_tier_glyph": "▸",
   "overall_tier_name": "Competent",
   "weakest_skill": "Speed"
@@ -1795,6 +1915,7 @@
   "Accuracy": {
    "eligible_maps": 5,
    "has_data": true,
+   "low_confidence": false,
    "points": 47.7,
    "stars": 3.08,
    "tier_glyph": "▫",
@@ -1837,16 +1958,52 @@
   },
   "Chordjack": {
    "eligible_maps": 0,
-   "has_data": false,
-   "points": 0.0,
-   "stars": 0.0,
+   "has_data": true,
+   "low_confidence": true,
+   "points": 41.2,
+   "stars": 2.61,
    "tier_glyph": "▫",
-   "tier_name": "Unranked",
-   "top_maps": []
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 96.7,
+     "beatmap_id": 1001,
+     "mods_str": "+HDHR",
+     "pp": 691.7,
+     "skill_points": 57.3,
+     "skill_score": 3.83,
+     "sr": 6.99,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 99.28,
+     "beatmap_id": 1014,
+     "mods_str": "+FL",
+     "pp": 229.4,
+     "skill_points": 38.0,
+     "skill_score": 2.39,
+     "sr": 7.89,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 98.79,
+     "beatmap_id": 1011,
+     "mods_str": "+DT",
+     "pp": 592.1,
+     "skill_points": 27.3,
+     "skill_score": 1.67,
+     "sr": 9.5,
+     "title": "Song 11",
+     "version": "Diff 11"
+    }
+   ]
   },
   "LN": {
    "eligible_maps": 16,
    "has_data": true,
+   "low_confidence": false,
    "points": 70.0,
    "stars": 4.93,
    "tier_glyph": "▲",
@@ -1889,12 +2046,24 @@
   },
   "Speed": {
    "eligible_maps": 1,
-   "has_data": false,
-   "points": 0.0,
-   "stars": 0.0,
-   "tier_glyph": "▫",
-   "tier_name": "Unranked",
+   "has_data": true,
+   "low_confidence": true,
+   "points": 78.9,
+   "stars": 5.8,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
    "top_maps": [
+    {
+     "acc": 98.79,
+     "beatmap_id": 1011,
+     "mods_str": "+DT",
+     "pp": 592.1,
+     "skill_points": 94.1,
+     "skill_score": 7.79,
+     "sr": 9.5,
+     "title": "Song 11",
+     "version": "Diff 11"
+    },
     {
      "acc": 99.28,
      "beatmap_id": 1014,
@@ -1905,12 +2074,24 @@
      "sr": 7.89,
      "title": "Song 14",
      "version": "Diff 14"
+    },
+    {
+     "acc": 90.49,
+     "beatmap_id": 1008,
+     "mods_str": "+HDDT",
+     "pp": 353.4,
+     "skill_points": 65.7,
+     "skill_score": 4.53,
+     "sr": 6.29,
+     "title": "Song 8",
+     "version": "Diff 8"
     }
    ]
   },
   "Stamina": {
    "eligible_maps": 9,
    "has_data": true,
+   "low_confidence": false,
    "points": 61.9,
    "stars": 4.21,
    "tier_glyph": "▸",
@@ -1954,6 +2135,7 @@
   "Tech": {
    "eligible_maps": 14,
    "has_data": true,
+   "low_confidence": false,
    "points": 70.9,
    "stars": 5.0,
    "tier_glyph": "▲",
@@ -1995,16 +2177,17 @@
    ]
   },
   "dominant_skill": "Tech",
-  "overall_skill_points": 66.7,
-  "overall_skill_stars": 4.62,
-  "overall_tier_glyph": "▸",
-  "overall_tier_name": "Competent",
+  "overall_skill_points": 70.9,
+  "overall_skill_stars": 5.0,
+  "overall_tier_glyph": "▲",
+  "overall_tier_name": "Advanced",
   "weakest_skill": "Accuracy"
  },
  "mania-es-attrs": {
   "Accuracy": {
    "eligible_maps": 8,
    "has_data": true,
+   "low_confidence": false,
    "points": 50.2,
    "stars": 3.28,
    "tier_glyph": "▫",
@@ -2047,16 +2230,52 @@
   },
   "Chordjack": {
    "eligible_maps": 0,
-   "has_data": false,
-   "points": 0.0,
-   "stars": 0.0,
+   "has_data": true,
+   "low_confidence": true,
+   "points": 34.7,
+   "stars": 2.16,
    "tier_glyph": "▫",
-   "tier_name": "Sin calibrar",
-   "top_maps": []
+   "tier_name": "Aprendiz",
+   "top_maps": [
+    {
+     "acc": 99.99,
+     "beatmap_id": 1020,
+     "mods_str": "+NCHD",
+     "pp": 413.6,
+     "skill_points": 44.2,
+     "skill_score": 2.83,
+     "sr": 7.53,
+     "title": "Song 20",
+     "version": "Diff 20"
+    },
+    {
+     "acc": 92.28,
+     "beatmap_id": 1009,
+     "mods_str": "+NM",
+     "pp": 421.2,
+     "skill_points": 33.5,
+     "skill_score": 2.08,
+     "sr": 4.73,
+     "title": "Song 9",
+     "version": "Diff 9"
+    },
+    {
+     "acc": 95.69,
+     "beatmap_id": 1021,
+     "mods_str": "+FL",
+     "pp": 324.0,
+     "skill_points": 27.8,
+     "skill_score": 1.7,
+     "sr": 7.25,
+     "title": "Song 21",
+     "version": "Diff 21"
+    }
+   ]
   },
   "LN": {
    "eligible_maps": 14,
    "has_data": true,
+   "low_confidence": false,
    "points": 71.0,
    "stars": 5.02,
    "tier_glyph": "▲",
@@ -2099,11 +2318,12 @@
   },
   "Speed": {
    "eligible_maps": 1,
-   "has_data": false,
-   "points": 0.0,
-   "stars": 0.0,
-   "tier_glyph": "▫",
-   "tier_name": "Sin calibrar",
+   "has_data": true,
+   "low_confidence": true,
+   "points": 74.5,
+   "stars": 5.35,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
    "top_maps": [
     {
      "acc": 93.01,
@@ -2115,12 +2335,35 @@
      "sr": 7.93,
      "title": "Song 23",
      "version": "Diff 23"
+    },
+    {
+     "acc": 91.72,
+     "beatmap_id": 1016,
+     "mods_str": "+HDHR",
+     "pp": 233.3,
+     "skill_points": 68.7,
+     "skill_score": 4.8,
+     "sr": 6.81,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 99.99,
+     "beatmap_id": 1020,
+     "mods_str": "+NCHD",
+     "pp": 413.6,
+     "skill_points": 64.9,
+     "skill_score": 4.46,
+     "sr": 7.53,
+     "title": "Song 20",
+     "version": "Diff 20"
     }
    ]
   },
   "Stamina": {
    "eligible_maps": 13,
    "has_data": true,
+   "low_confidence": false,
    "points": 60.9,
    "stars": 4.12,
    "tier_glyph": "▸",
@@ -2164,6 +2407,7 @@
   "Tech": {
    "eligible_maps": 14,
    "has_data": true,
+   "low_confidence": false,
    "points": 65.2,
    "stars": 4.49,
    "tier_glyph": "▸",
@@ -2205,8 +2449,8 @@
    ]
   },
   "dominant_skill": "LN",
-  "overall_skill_points": 65.3,
-  "overall_skill_stars": 4.5,
+  "overall_skill_points": 68.1,
+  "overall_skill_stars": 4.75,
   "overall_tier_glyph": "▸",
   "overall_tier_name": "Competente",
   "weakest_skill": "Accuracy"
@@ -2215,6 +2459,7 @@
   "Accuracy": {
    "eligible_maps": 10,
    "has_data": true,
+   "low_confidence": false,
    "points": 63.0,
    "stars": 4.3,
    "tier_glyph": "▸",
@@ -2257,12 +2502,24 @@
   },
   "Chordjack": {
    "eligible_maps": 1,
-   "has_data": false,
-   "points": 0.0,
-   "stars": 0.0,
+   "has_data": true,
+   "low_confidence": true,
+   "points": 51.4,
+   "stars": 3.37,
    "tier_glyph": "▫",
-   "tier_name": "Sin calibrar",
+   "tier_name": "Aprendiz",
    "top_maps": [
+    {
+     "acc": 92.29,
+     "beatmap_id": 1006,
+     "mods_str": "+HT",
+     "pp": 533.3,
+     "skill_points": 57.3,
+     "skill_score": 3.83,
+     "sr": 8.33,
+     "title": "Song 6",
+     "version": "Diff 6"
+    },
     {
      "acc": 90.24,
      "beatmap_id": 1007,
@@ -2273,12 +2530,24 @@
      "sr": 4.58,
      "title": "Song 7",
      "version": "Diff 7"
+    },
+    {
+     "acc": 98.7,
+     "beatmap_id": 1015,
+     "mods_str": "+EZ",
+     "pp": 684.0,
+     "skill_points": 42.8,
+     "skill_score": 2.73,
+     "sr": 7.79,
+     "title": "Song 15",
+     "version": "Diff 15"
     }
    ]
   },
   "LN": {
    "eligible_maps": 9,
    "has_data": true,
+   "low_confidence": false,
    "points": 60.3,
    "stars": 4.07,
    "tier_glyph": "▸",
@@ -2322,6 +2591,7 @@
   "Speed": {
    "eligible_maps": 4,
    "has_data": true,
+   "low_confidence": false,
    "points": 59.1,
    "stars": 3.97,
    "tier_glyph": "▫",
@@ -2365,6 +2635,7 @@
   "Stamina": {
    "eligible_maps": 11,
    "has_data": true,
+   "low_confidence": false,
    "points": 61.0,
    "stars": 4.13,
    "tier_glyph": "▸",
@@ -2408,6 +2679,7 @@
   "Tech": {
    "eligible_maps": 17,
    "has_data": true,
+   "low_confidence": false,
    "points": 73.5,
    "stars": 5.25,
    "tier_glyph": "▲",
@@ -2449,8 +2721,8 @@
    ]
   },
   "dominant_skill": "Tech",
-  "overall_skill_points": 66.3,
-  "overall_skill_stars": 4.59,
+  "overall_skill_points": 65.8,
+  "overall_skill_stars": 4.54,
   "overall_tier_glyph": "▸",
   "overall_tier_name": "Competente",
   "weakest_skill": "Speed"
@@ -2459,6 +2731,7 @@
   "Accuracy": {
    "eligible_maps": 5,
    "has_data": true,
+   "low_confidence": false,
    "points": 47.7,
    "stars": 3.08,
    "tier_glyph": "▫",
@@ -2501,16 +2774,52 @@
   },
   "Chordjack": {
    "eligible_maps": 0,
-   "has_data": false,
-   "points": 0.0,
-   "stars": 0.0,
+   "has_data": true,
+   "low_confidence": true,
+   "points": 41.2,
+   "stars": 2.61,
    "tier_glyph": "▫",
-   "tier_name": "Sin calibrar",
-   "top_maps": []
+   "tier_name": "Aprendiz",
+   "top_maps": [
+    {
+     "acc": 96.7,
+     "beatmap_id": 1001,
+     "mods_str": "+HDHR",
+     "pp": 691.7,
+     "skill_points": 57.3,
+     "skill_score": 3.83,
+     "sr": 6.99,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 99.28,
+     "beatmap_id": 1014,
+     "mods_str": "+FL",
+     "pp": 229.4,
+     "skill_points": 38.0,
+     "skill_score": 2.39,
+     "sr": 7.89,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 98.79,
+     "beatmap_id": 1011,
+     "mods_str": "+DT",
+     "pp": 592.1,
+     "skill_points": 27.3,
+     "skill_score": 1.67,
+     "sr": 9.5,
+     "title": "Song 11",
+     "version": "Diff 11"
+    }
+   ]
   },
   "LN": {
    "eligible_maps": 16,
    "has_data": true,
+   "low_confidence": false,
    "points": 70.0,
    "stars": 4.93,
    "tier_glyph": "▲",
@@ -2553,12 +2862,24 @@
   },
   "Speed": {
    "eligible_maps": 1,
-   "has_data": false,
-   "points": 0.0,
-   "stars": 0.0,
-   "tier_glyph": "▫",
-   "tier_name": "Sin calibrar",
+   "has_data": true,
+   "low_confidence": true,
+   "points": 78.9,
+   "stars": 5.8,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
    "top_maps": [
+    {
+     "acc": 98.79,
+     "beatmap_id": 1011,
+     "mods_str": "+DT",
+     "pp": 592.1,
+     "skill_points": 94.1,
+     "skill_score": 7.79,
+     "sr": 9.5,
+     "title": "Song 11",
+     "version": "Diff 11"
+    },
     {
      "acc": 99.28,
      "beatmap_id": 1014,
@@ -2569,12 +2890,24 @@
      "sr": 7.89,
      "title": "Song 14",
      "version": "Diff 14"
+    },
+    {
+     "acc": 90.49,
+     "beatmap_id": 1008,
+     "mods_str": "+HDDT",
+     "pp": 353.4,
+     "skill_points": 65.7,
+     "skill_score": 4.53,
+     "sr": 6.29,
+     "title": "Song 8",
+     "version": "Diff 8"
     }
    ]
   },
   "Stamina": {
    "eligible_maps": 9,
    "has_data": true,
+   "low_confidence": false,
    "points": 61.9,
    "stars": 4.21,
    "tier_glyph": "▸",
@@ -2618,6 +2951,7 @@
   "Tech": {
    "eligible_maps": 14,
    "has_data": true,
+   "low_confidence": false,
    "points": 70.9,
    "stars": 5.0,
    "tier_glyph": "▲",
@@ -2659,16 +2993,17 @@
    ]
   },
   "dominant_skill": "Tech",
-  "overall_skill_points": 66.7,
-  "overall_skill_stars": 4.62,
-  "overall_tier_glyph": "▸",
-  "overall_tier_name": "Competente",
+  "overall_skill_points": 70.9,
+  "overall_skill_stars": 5.0,
+  "overall_tier_glyph": "▲",
+  "overall_tier_name": "Avanzado",
   "weakest_skill": "Accuracy"
  },
  "osu-en-attrs": {
   "Accuracy": {
    "eligible_maps": 10,
    "has_data": true,
+   "low_confidence": false,
    "points": 58.2,
    "stars": 3.9,
    "tier_glyph": "▫",
@@ -2712,6 +3047,7 @@
   "Aim": {
    "eligible_maps": 24,
    "has_data": true,
+   "low_confidence": false,
    "points": 76.1,
    "stars": 5.51,
    "tier_glyph": "▲",
@@ -2755,6 +3091,7 @@
   "Reading": {
    "eligible_maps": 20,
    "has_data": true,
+   "low_confidence": false,
    "points": 60.6,
    "stars": 4.1,
    "tier_glyph": "▸",
@@ -2798,6 +3135,7 @@
   "Speed": {
    "eligible_maps": 11,
    "has_data": true,
+   "low_confidence": false,
    "points": 63.5,
    "stars": 4.34,
    "tier_glyph": "▸",
@@ -2841,6 +3179,7 @@
   "Stamina": {
    "eligible_maps": 18,
    "has_data": true,
+   "low_confidence": false,
    "points": 67.4,
    "stars": 4.68,
    "tier_glyph": "▸",
@@ -2891,11 +3230,12 @@
  "osu-en-few": {
   "Accuracy": {
    "eligible_maps": 2,
-   "has_data": false,
-   "points": 0.0,
-   "stars": 0.0,
+   "has_data": true,
+   "low_confidence": true,
+   "points": 35.3,
+   "stars": 2.2,
    "tier_glyph": "▫",
-   "tier_name": "Unranked",
+   "tier_name": "Novice",
    "top_maps": [
     {
      "acc": 97.76,
@@ -2918,12 +3258,24 @@
      "sr": 3.25,
      "title": "Song 2",
      "version": "Diff 2"
+    },
+    {
+     "acc": 94.47,
+     "beatmap_id": 1001,
+     "mods_str": "+NCHD",
+     "pp": 119.7,
+     "skill_points": 27.9,
+     "skill_score": 1.71,
+     "sr": 6.1,
+     "title": "Song 1",
+     "version": "Diff 1"
     }
    ]
   },
   "Aim": {
    "eligible_maps": 3,
    "has_data": true,
+   "low_confidence": false,
    "points": 53.9,
    "stars": 3.56,
    "tier_glyph": "▫",
@@ -2966,11 +3318,12 @@
   },
   "Reading": {
    "eligible_maps": 2,
-   "has_data": false,
-   "points": 0.0,
-   "stars": 0.0,
+   "has_data": true,
+   "low_confidence": true,
+   "points": 33.6,
+   "stars": 2.09,
    "tier_glyph": "▫",
-   "tier_name": "Unranked",
+   "tier_name": "Novice",
    "top_maps": [
     {
      "acc": 97.76,
@@ -2993,16 +3346,28 @@
      "sr": 6.1,
      "title": "Song 1",
      "version": "Diff 1"
+    },
+    {
+     "acc": 95.24,
+     "beatmap_id": 1002,
+     "mods_str": "+HR",
+     "pp": 438.1,
+     "skill_points": 23.6,
+     "skill_score": 1.43,
+     "sr": 3.25,
+     "title": "Song 2",
+     "version": "Diff 2"
     }
    ]
   },
   "Speed": {
    "eligible_maps": 2,
-   "has_data": false,
-   "points": 0.0,
-   "stars": 0.0,
+   "has_data": true,
+   "low_confidence": true,
+   "points": 41.9,
+   "stars": 2.66,
    "tier_glyph": "▫",
-   "tier_name": "Unranked",
+   "tier_name": "Novice",
    "top_maps": [
     {
      "acc": 94.47,
@@ -3025,16 +3390,28 @@
      "sr": 5.63,
      "title": "Song 0",
      "version": "Diff 0"
+    },
+    {
+     "acc": 95.24,
+     "beatmap_id": 1002,
+     "mods_str": "+HR",
+     "pp": 438.1,
+     "skill_points": 19.5,
+     "skill_score": 1.17,
+     "sr": 3.25,
+     "title": "Song 2",
+     "version": "Diff 2"
     }
    ]
   },
   "Stamina": {
    "eligible_maps": 2,
-   "has_data": false,
-   "points": 0.0,
-   "stars": 0.0,
+   "has_data": true,
+   "low_confidence": true,
+   "points": 36.5,
+   "stars": 2.29,
    "tier_glyph": "▫",
-   "tier_name": "Unranked",
+   "tier_name": "Novice",
    "top_maps": [
     {
      "acc": 97.76,
@@ -3057,12 +3434,23 @@
      "sr": 3.25,
      "title": "Song 2",
      "version": "Diff 2"
+    },
+    {
+     "acc": 94.47,
+     "beatmap_id": 1001,
+     "mods_str": "+NCHD",
+     "pp": 119.7,
+     "skill_points": 25.9,
+     "skill_score": 1.58,
+     "sr": 6.1,
+     "title": "Song 1",
+     "version": "Diff 1"
     }
    ]
   },
   "dominant_skill": "Aim",
-  "overall_skill_points": 53.9,
-  "overall_skill_stars": 3.56,
+  "overall_skill_points": 44.6,
+  "overall_skill_stars": 2.86,
   "overall_tier_glyph": "▫",
   "overall_tier_name": "Novice",
   "weakest_skill": "Aim"
@@ -3071,6 +3459,7 @@
   "Accuracy": {
    "eligible_maps": 6,
    "has_data": true,
+   "low_confidence": false,
    "points": 52.1,
    "stars": 3.42,
    "tier_glyph": "▫",
@@ -3114,6 +3503,7 @@
   "Aim": {
    "eligible_maps": 24,
    "has_data": true,
+   "low_confidence": false,
    "points": 73.4,
    "stars": 5.24,
    "tier_glyph": "▲",
@@ -3157,6 +3547,7 @@
   "Reading": {
    "eligible_maps": 23,
    "has_data": true,
+   "low_confidence": false,
    "points": 61.2,
    "stars": 4.15,
    "tier_glyph": "▸",
@@ -3200,6 +3591,7 @@
   "Speed": {
    "eligible_maps": 9,
    "has_data": true,
+   "low_confidence": false,
    "points": 57.5,
    "stars": 3.85,
    "tier_glyph": "▫",
@@ -3243,6 +3635,7 @@
   "Stamina": {
    "eligible_maps": 22,
    "has_data": true,
+   "low_confidence": false,
    "points": 63.5,
    "stars": 4.34,
    "tier_glyph": "▸",
@@ -3294,6 +3687,7 @@
   "Accuracy": {
    "eligible_maps": 6,
    "has_data": true,
+   "low_confidence": false,
    "points": 57.2,
    "stars": 3.82,
    "tier_glyph": "▫",
@@ -3337,6 +3731,7 @@
   "Aim": {
    "eligible_maps": 22,
    "has_data": true,
+   "low_confidence": false,
    "points": 86.6,
    "stars": 6.68,
    "tier_glyph": "◆",
@@ -3380,6 +3775,7 @@
   "Reading": {
    "eligible_maps": 22,
    "has_data": true,
+   "low_confidence": false,
    "points": 70.8,
    "stars": 4.99,
    "tier_glyph": "▲",
@@ -3423,6 +3819,7 @@
   "Speed": {
    "eligible_maps": 14,
    "has_data": true,
+   "low_confidence": false,
    "points": 76.3,
    "stars": 5.53,
    "tier_glyph": "▲",
@@ -3466,6 +3863,7 @@
   "Stamina": {
    "eligible_maps": 15,
    "has_data": true,
+   "low_confidence": false,
    "points": 70.8,
    "stars": 4.99,
    "tier_glyph": "▲",
@@ -3517,6 +3915,7 @@
   "Accuracy": {
    "eligible_maps": 10,
    "has_data": true,
+   "low_confidence": false,
    "points": 58.2,
    "stars": 3.9,
    "tier_glyph": "▫",
@@ -3560,6 +3959,7 @@
   "Aim": {
    "eligible_maps": 24,
    "has_data": true,
+   "low_confidence": false,
    "points": 76.1,
    "stars": 5.51,
    "tier_glyph": "▲",
@@ -3603,6 +4003,7 @@
   "Reading": {
    "eligible_maps": 20,
    "has_data": true,
+   "low_confidence": false,
    "points": 60.6,
    "stars": 4.1,
    "tier_glyph": "▸",
@@ -3646,6 +4047,7 @@
   "Speed": {
    "eligible_maps": 11,
    "has_data": true,
+   "low_confidence": false,
    "points": 63.5,
    "stars": 4.34,
    "tier_glyph": "▸",
@@ -3689,6 +4091,7 @@
   "Stamina": {
    "eligible_maps": 18,
    "has_data": true,
+   "low_confidence": false,
    "points": 67.4,
    "stars": 4.68,
    "tier_glyph": "▸",
@@ -3783,6 +4186,7 @@
   "Accuracy": {
    "eligible_maps": 6,
    "has_data": true,
+   "low_confidence": false,
    "points": 52.1,
    "stars": 3.42,
    "tier_glyph": "▫",
@@ -3826,6 +4230,7 @@
   "Aim": {
    "eligible_maps": 24,
    "has_data": true,
+   "low_confidence": false,
    "points": 73.4,
    "stars": 5.24,
    "tier_glyph": "▲",
@@ -3869,6 +4274,7 @@
   "Reading": {
    "eligible_maps": 23,
    "has_data": true,
+   "low_confidence": false,
    "points": 61.2,
    "stars": 4.15,
    "tier_glyph": "▸",
@@ -3912,6 +4318,7 @@
   "Speed": {
    "eligible_maps": 9,
    "has_data": true,
+   "low_confidence": false,
    "points": 57.5,
    "stars": 3.85,
    "tier_glyph": "▫",
@@ -3955,6 +4362,7 @@
   "Stamina": {
    "eligible_maps": 22,
    "has_data": true,
+   "low_confidence": false,
    "points": 63.5,
    "stars": 4.34,
    "tier_glyph": "▸",
@@ -4006,6 +4414,7 @@
   "Accuracy": {
    "eligible_maps": 6,
    "has_data": true,
+   "low_confidence": false,
    "points": 57.2,
    "stars": 3.82,
    "tier_glyph": "▫",
@@ -4049,6 +4458,7 @@
   "Aim": {
    "eligible_maps": 22,
    "has_data": true,
+   "low_confidence": false,
    "points": 86.6,
    "stars": 6.68,
    "tier_glyph": "◆",
@@ -4092,6 +4502,7 @@
   "Reading": {
    "eligible_maps": 22,
    "has_data": true,
+   "low_confidence": false,
    "points": 70.8,
    "stars": 4.99,
    "tier_glyph": "▲",
@@ -4135,6 +4546,7 @@
   "Speed": {
    "eligible_maps": 14,
    "has_data": true,
+   "low_confidence": false,
    "points": 76.3,
    "stars": 5.53,
    "tier_glyph": "▲",
@@ -4178,6 +4590,7 @@
   "Stamina": {
    "eligible_maps": 15,
    "has_data": true,
+   "low_confidence": false,
    "points": 70.8,
    "stars": 4.99,
    "tier_glyph": "▲",
@@ -4229,6 +4642,7 @@
   "Accuracy": {
    "eligible_maps": 16,
    "has_data": true,
+   "low_confidence": false,
    "points": 66.0,
    "stars": 4.56,
    "tier_glyph": "▸",
@@ -4272,6 +4686,7 @@
   "Patterning": {
    "eligible_maps": 25,
    "has_data": true,
+   "low_confidence": false,
    "points": 76.2,
    "stars": 5.52,
    "tier_glyph": "▲",
@@ -4315,6 +4730,7 @@
   "Reading": {
    "eligible_maps": 17,
    "has_data": true,
+   "low_confidence": false,
    "points": 70.6,
    "stars": 4.98,
    "tier_glyph": "▲",
@@ -4358,6 +4774,7 @@
   "Speed": {
    "eligible_maps": 15,
    "has_data": true,
+   "low_confidence": false,
    "points": 74.0,
    "stars": 5.3,
    "tier_glyph": "▲",
@@ -4401,6 +4818,7 @@
   "Stamina": {
    "eligible_maps": 17,
    "has_data": true,
+   "low_confidence": false,
    "points": 63.4,
    "stars": 4.33,
    "tier_glyph": "▸",
@@ -4452,6 +4870,7 @@
   "Accuracy": {
    "eligible_maps": 10,
    "has_data": true,
+   "low_confidence": false,
    "points": 48.1,
    "stars": 3.12,
    "tier_glyph": "▫",
@@ -4495,6 +4914,7 @@
   "Patterning": {
    "eligible_maps": 25,
    "has_data": true,
+   "low_confidence": false,
    "points": 68.9,
    "stars": 4.82,
    "tier_glyph": "▸",
@@ -4538,6 +4958,7 @@
   "Reading": {
    "eligible_maps": 18,
    "has_data": true,
+   "low_confidence": false,
    "points": 65.3,
    "stars": 4.5,
    "tier_glyph": "▸",
@@ -4581,6 +5002,7 @@
   "Speed": {
    "eligible_maps": 16,
    "has_data": true,
+   "low_confidence": false,
    "points": 64.6,
    "stars": 4.44,
    "tier_glyph": "▸",
@@ -4624,6 +5046,7 @@
   "Stamina": {
    "eligible_maps": 21,
    "has_data": true,
+   "low_confidence": false,
    "points": 68.3,
    "stars": 4.76,
    "tier_glyph": "▸",
@@ -4675,6 +5098,7 @@
   "Accuracy": {
    "eligible_maps": 12,
    "has_data": true,
+   "low_confidence": false,
    "points": 68.6,
    "stars": 4.79,
    "tier_glyph": "▸",
@@ -4718,6 +5142,7 @@
   "Patterning": {
    "eligible_maps": 25,
    "has_data": true,
+   "low_confidence": false,
    "points": 82.8,
    "stars": 6.23,
    "tier_glyph": "◆",
@@ -4761,6 +5186,7 @@
   "Reading": {
    "eligible_maps": 15,
    "has_data": true,
+   "low_confidence": false,
    "points": 73.0,
    "stars": 5.2,
    "tier_glyph": "▲",
@@ -4804,6 +5230,7 @@
   "Speed": {
    "eligible_maps": 13,
    "has_data": true,
+   "low_confidence": false,
    "points": 85.5,
    "stars": 6.55,
    "tier_glyph": "◆",
@@ -4847,6 +5274,7 @@
   "Stamina": {
    "eligible_maps": 19,
    "has_data": true,
+   "low_confidence": false,
    "points": 76.6,
    "stars": 5.56,
    "tier_glyph": "▲",
@@ -4898,6 +5326,7 @@
   "Accuracy": {
    "eligible_maps": 16,
    "has_data": true,
+   "low_confidence": false,
    "points": 66.0,
    "stars": 4.56,
    "tier_glyph": "▸",
@@ -4941,6 +5370,7 @@
   "Patterning": {
    "eligible_maps": 25,
    "has_data": true,
+   "low_confidence": false,
    "points": 76.2,
    "stars": 5.52,
    "tier_glyph": "▲",
@@ -4984,6 +5414,7 @@
   "Reading": {
    "eligible_maps": 17,
    "has_data": true,
+   "low_confidence": false,
    "points": 70.6,
    "stars": 4.98,
    "tier_glyph": "▲",
@@ -5027,6 +5458,7 @@
   "Speed": {
    "eligible_maps": 15,
    "has_data": true,
+   "low_confidence": false,
    "points": 74.0,
    "stars": 5.3,
    "tier_glyph": "▲",
@@ -5070,6 +5502,7 @@
   "Stamina": {
    "eligible_maps": 17,
    "has_data": true,
+   "low_confidence": false,
    "points": 63.4,
    "stars": 4.33,
    "tier_glyph": "▸",
@@ -5121,6 +5554,7 @@
   "Accuracy": {
    "eligible_maps": 10,
    "has_data": true,
+   "low_confidence": false,
    "points": 48.1,
    "stars": 3.12,
    "tier_glyph": "▫",
@@ -5164,6 +5598,7 @@
   "Patterning": {
    "eligible_maps": 25,
    "has_data": true,
+   "low_confidence": false,
    "points": 68.9,
    "stars": 4.82,
    "tier_glyph": "▸",
@@ -5207,6 +5642,7 @@
   "Reading": {
    "eligible_maps": 18,
    "has_data": true,
+   "low_confidence": false,
    "points": 65.3,
    "stars": 4.5,
    "tier_glyph": "▸",
@@ -5250,6 +5686,7 @@
   "Speed": {
    "eligible_maps": 16,
    "has_data": true,
+   "low_confidence": false,
    "points": 64.6,
    "stars": 4.44,
    "tier_glyph": "▸",
@@ -5293,6 +5730,7 @@
   "Stamina": {
    "eligible_maps": 21,
    "has_data": true,
+   "low_confidence": false,
    "points": 68.3,
    "stars": 4.76,
    "tier_glyph": "▸",
@@ -5344,6 +5782,7 @@
   "Accuracy": {
    "eligible_maps": 12,
    "has_data": true,
+   "low_confidence": false,
    "points": 68.6,
    "stars": 4.79,
    "tier_glyph": "▸",
@@ -5387,6 +5826,7 @@
   "Patterning": {
    "eligible_maps": 25,
    "has_data": true,
+   "low_confidence": false,
    "points": 82.8,
    "stars": 6.23,
    "tier_glyph": "◆",
@@ -5430,6 +5870,7 @@
   "Reading": {
    "eligible_maps": 15,
    "has_data": true,
+   "low_confidence": false,
    "points": 73.0,
    "stars": 5.2,
    "tier_glyph": "▲",
@@ -5473,6 +5914,7 @@
   "Speed": {
    "eligible_maps": 13,
    "has_data": true,
+   "low_confidence": false,
    "points": 85.5,
    "stars": 6.55,
    "tier_glyph": "◆",
@@ -5516,6 +5958,7 @@
   "Stamina": {
    "eligible_maps": 19,
    "has_data": true,
+   "low_confidence": false,
    "points": 76.6,
    "stars": 5.56,
    "tier_glyph": "▲",

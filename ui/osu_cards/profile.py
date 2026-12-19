@@ -229,6 +229,7 @@ class OsuProfileCards:
         active_skills = OsuAnalyzer.get_mode_skills(mode)
         skill_metadata = [(sk, skill_icons.get(sk, "✦")) for sk in active_skills]
 
+        any_estimate = False
         for sk_name, icon in skill_metadata:
             sk_info = skills_data.get(sk_name, {})
             pts = float(sk_info.get("points", 0.0) or 0.0)
@@ -256,18 +257,20 @@ class OsuProfileCards:
             no_data_msg = t("osu.skills_no_qualifying", lang)
             field_val = "\n".join(lines) if lines else no_data_msg
             n_maps = int(sk_info.get("eligible_maps", len(top_maps)) or 0)
-            if sk_info.get("has_data", True):
-                field_name = (
-                    f"{icon} {sk_name} │ `{bar_str}` `{pts:.1f} pts` {t_glyph} `[{t_name}]`"
-                    f" · {t('osu.skills_maps', lang, n=n_maps)}"
-                )
-            else:
-                field_name = f"{icon} {sk_name} │ {t('osu.skills_not_enough', lang, n=n_maps, min=3)}"
+            approx = "≈" if sk_info.get("low_confidence") else ""
+            any_estimate = any_estimate or bool(approx)
+            field_name = (
+                f"{icon} {sk_name} │ `{bar_str}` `{approx}{pts:.1f} pts` {t_glyph} `[{t_name}]`"
+                f" · {t('osu.skills_maps', lang, n=n_maps)}"
+            )
             embed.add_field(
                 name=field_name,
                 value=field_val,
                 inline=False,
             )
+
+        if any_estimate:
+            embed.add_field(name="\u200b", value=f"*{t('osu.skills_estimate_note', lang)}*", inline=False)
 
         if roast_text:
             clean_roast = roast_text.strip().replace('"', '')
