@@ -1,4 +1,5 @@
 """Spec-032 (sección 13): logros de osu! que Dalet colecciona."""
+
 import asyncio
 import json
 import re
@@ -39,13 +40,37 @@ def _repos():
     return r, m, db
 
 
-def _play(passed=True, pp=150.0, sid=1, misses=0, combo=1000, map_combo=1000, stars=5.5, mods=("HD",),
-          official_sr=None, ended="2025-03-01T10:00:00Z", hits=None, total=1000, perfect=None):
+def _play(
+    passed=True,
+    pp=150.0,
+    sid=1,
+    misses=0,
+    combo=1000,
+    map_combo=1000,
+    stars=5.5,
+    mods=("HD",),
+    official_sr=None,
+    ended="2025-03-01T10:00:00Z",
+    hits=None,
+    total=1000,
+    perfect=None,
+):
     p = {
-        "id": sid, "passed": passed, "rank": "S" if passed else "F", "pp": pp if passed else None,
-        "max_combo": combo, "mods": [{"acronym": m} for m in mods], "ended_at": ended,
+        "id": sid,
+        "passed": passed,
+        "rank": "S" if passed else "F",
+        "pp": pp if passed else None,
+        "max_combo": combo,
+        "mods": [{"acronym": m} for m in mods],
+        "ended_at": ended,
         "statistics": {"count_300": hits if hits is not None else total - misses, "count_miss": misses},
-        "beatmap": {"id": 77, "difficulty_rating": stars, "max_combo": map_combo, "count_circles": total, "version": "X"},
+        "beatmap": {
+            "id": 77,
+            "difficulty_rating": stars,
+            "max_combo": map_combo,
+            "count_circles": total,
+            "version": "X",
+        },
         "beatmapset": {"artist": "A", "title": "B"},
     }
     if official_sr is not None:
@@ -60,7 +85,7 @@ def _codes(hits):
 
 
 # -- catálogo ---------------------------------------------------------------------
-EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-⛿✀-➿]")
+EMOJI = re.compile("[\U0001f300-\U0001faff☀-⛿✀-➿]")
 ALLOWED_GLYPHS = re.compile("[★✦✓✕▸▫│]")  # glifos de ui/atoms.py
 
 
@@ -95,7 +120,14 @@ def test_stats_rules():
     assert _codes(oa.evaluate_stats({"pp": 2500, "global_rank": 85000})) == ["pp_1k", "pp_2k", "rank_100k"]
     assert _codes(oa.evaluate_stats({"pp": 999.9, "global_rank": 100000})) == []
     assert _codes(oa.evaluate_stats({"pp": 12000, "global_rank": 950})) == [
-        "pp_10k", "pp_1k", "pp_2k", "pp_5k", "rank_100k", "rank_10k", "rank_1k"]
+        "pp_10k",
+        "pp_1k",
+        "pp_2k",
+        "pp_5k",
+        "rank_100k",
+        "rank_10k",
+        "rank_1k",
+    ]
     assert oa.evaluate_stats({"pp": 0, "global_rank": None}) == []
 
 
@@ -151,6 +183,7 @@ def svc(monkeypatch):
         return allowed["value"]
 
     from services.privacy_service import privacy
+
     monkeypatch.setattr(privacy, "can_store", can_store)
     s._allowed_flag, s._db = allowed, db
     return s
@@ -228,10 +261,12 @@ class _Analytics:
 
 
 def test_retro_backfill_once_with_real_dates(svc):
-    osu = _OsuService([
-        _play(pp=120, sid=1, ended="2023-05-05T05:05:05Z"),
-        _play(pp=90, sid=2, stars=4.0, mods=("DT",), ended="2023-09-09T00:00:00Z"),  # FC con DT sin SR oficial
-    ])
+    osu = _OsuService(
+        [
+            _play(pp=120, sid=1, ended="2023-05-05T05:05:05Z"),
+            _play(pp=90, sid=2, stars=4.0, mods=("DT",), ended="2023-09-09T00:00:00Z"),  # FC con DT sin SR oficial
+        ]
+    )
     codes = run(svc.backfill(osu, _Analytics(), 1, 5, "osu", 123))
     assert {"top_100pp", "fc_5star", "fc_6star", "pp_1k", "pp_2k", "rank_100k"} <= set(codes)
     rows = {r["code"]: r for r in run(svc.repo.list_for_user(1, "osu"))}
@@ -254,6 +289,7 @@ def test_rarity_and_summary(svc):
     run(svc.repo.unlock(2, "osu", "pp_1k", 1000, {}, "api", 5, "2025-01-02 00:00:00"))
     summary = run(svc.summary(1, "osu"))
     from services.dalet_usage import usage_achievements
+
     assert summary["count"] == 1 and summary["total"] == len(oa.active_achievements()) + len(usage_achievements())
     assert summary["rarity"]["pp_1k"] == 50.0
     run(svc.repo.unlock(3, "osu", "pp_1k", 1000, {}, "api", 5, "2025-01-02 00:00:00"))
@@ -293,8 +329,11 @@ def test_pages_hidden_and_coach_privacy():
             "pp_1k": {"code": "pp_1k", "value": 1234, "unlocked_at": "2025-01-01 00:00:00", "source": "api"},
             "coach_metronome": {"code": "coach_metronome", "value": 87, "unlocked_at": "2025-02-01 00:00:00"},
         },
-        "visible": visible, "total": 3, "count": 2,
-        "latest": {"code": "coach_metronome", "unlocked_at": "2025-02-01 00:00:00"}, "rarity": {"pp_1k": 12.5},
+        "visible": visible,
+        "total": 3,
+        "count": 2,
+        "latest": {"code": "coach_metronome", "unlocked_at": "2025-02-01 00:00:00"},
+        "rarity": {"pp_1k": 12.5},
     }
     other = build_achievement_pages("jan", "osu!", summary, "es", viewer_is_owner=False)
     assert "2 / 3 logros" in _page_text(other, "summary")
@@ -304,6 +343,7 @@ def test_pages_hidden_and_coach_privacy():
     mine = build_achievement_pages("jan", "osu!", summary, "es", viewer_is_owner=True)
     assert "`UR 87`" in _page_text(mine, "coach")
     import discord
+
     card = add_unlocked_field(discord.Embed(), ["fc_6star"], "es")
     assert card.fields[-1].value.endswith("Logro: Primer FC de 6★")
 
@@ -321,7 +361,9 @@ def test_summary_page_counts_order_and_rarest():
             "pp_2k": {"code": "pp_2k", "value": 2100, "unlocked_at": "2025-03-01 00:00:00"},
             usage_code: {"code": usage_code, "value": 1, "unlocked_at": "2025-02-01 00:00:00"},
         },
-        "visible": visible, "total": len(visible), "count": 3,
+        "visible": visible,
+        "total": len(visible),
+        "count": 3,
         "latest": {"code": "pp_2k", "unlocked_at": "2025-03-01 00:00:00"},
         "rarity": {"pp_1k": 40.0, "pp_2k": 3.5, usage_code: 80.0},
     }
@@ -343,10 +385,17 @@ def _rarest_summary(unlocked_codes, rarity, population=None):
 
     cat = oa.load_catalog()
     visible = oa.active_achievements(cat) + usage_achievements(cat)
-    unlocked = {c: {"code": c, "value": 1, "unlocked_at": f"2025-01-0{i + 1} 00:00:00"}
-                for i, c in enumerate(unlocked_codes)}
-    out = {"unlocked": unlocked, "visible": visible, "total": len(visible), "count": len(unlocked),
-           "latest": unlocked[unlocked_codes[-1]], "rarity": rarity}
+    unlocked = {
+        c: {"code": c, "value": 1, "unlocked_at": f"2025-01-0{i + 1} 00:00:00"} for i, c in enumerate(unlocked_codes)
+    }
+    out = {
+        "unlocked": unlocked,
+        "visible": visible,
+        "total": len(visible),
+        "count": len(unlocked),
+        "latest": unlocked[unlocked_codes[-1]],
+        "rarity": rarity,
+    }
     if population is not None:
         out["rarity_population"] = population
     return out
@@ -367,13 +416,15 @@ def test_rarest_tie_break_prefers_harder_tier():
     from handlers.modules.osu_achievements_view import build_achievement_pages
 
     # Todos al 100%: antes salía "1,000 total pp"; ahora gana el escalón más alto de la cadena.
-    summary = _rarest_summary(["pp_1k", "pp_5k", "pp_2k"], {"pp_1k": 100.0, "pp_2k": 100.0, "pp_5k": 100.0},
-                              {"api": 25, "usage": 25})
+    summary = _rarest_summary(
+        ["pp_1k", "pp_5k", "pp_2k"], {"pp_1k": 100.0, "pp_2k": 100.0, "pp_5k": 100.0}, {"api": 25, "usage": 25}
+    )
     text = _page_text(build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True), "summary")
     assert "Rarest you have: **5,000 total pp** · 100% of linked players" in text
     # cadenas distintas empatadas: top 10,000 (le gana a top 100,000 en su cadena) va después de los pp
-    summary = _rarest_summary(["pp_5k", "rank_100k", "rank_10k"],
-                              {"pp_5k": 50.0, "rank_100k": 50.0, "rank_10k": 50.0}, {"api": 25})
+    summary = _rarest_summary(
+        ["pp_5k", "rank_100k", "rank_10k"], {"pp_5k": 50.0, "rank_100k": 50.0, "rank_10k": 50.0}, {"api": 25}
+    )
     text = _page_text(build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True), "summary")
     assert f"Rarest you have: **{oa.name('rank_10k', 'en')}**" in text
     # un % más bajo sigue mandando aunque sea un escalón menor
@@ -396,8 +447,9 @@ def test_usage_achievements_never_count_as_hardest(monkeypatch):
     assert f"Hardest you have: **{oa.name('top_300pp', 'en')}**" in text
     assert oa.name("linked", "en") not in text.split("Hardest you have")[1]
     # con base suficiente, aunque el de uso tenga el % más bajo, gana el de osu! más raro
-    summary = _rarest_summary(osu_codes, {"linked": 1.0, "pp_5k": 30.0, "rank_100k": 20.0, "top_300pp": 50.0},
-                              {"api": 25, "usage": 25})
+    summary = _rarest_summary(
+        osu_codes, {"linked": 1.0, "pp_5k": 30.0, "rank_100k": 20.0, "top_300pp": 50.0}, {"api": 25, "usage": 25}
+    )
     text = _page_text(build_achievement_pages("jan", "osu!", summary, "en", viewer_is_owner=True), "summary")
     assert f"Rarest you have: **{oa.name('rank_100k', 'en')}** · 20% of linked players" in text
 
@@ -513,7 +565,15 @@ async def test_slash_prefix_parity():
     from discord.ext import commands
 
     bot = commands.Bot(command_prefix=["d."], intents=discord.Intents.default())
-    for attr in ("user_repo", "osu_repo", "admin_repo", "analytics_repo", "osu_service", "nlp_service", "memory_service"):
+    for attr in (
+        "user_repo",
+        "osu_repo",
+        "admin_repo",
+        "analytics_repo",
+        "osu_service",
+        "nlp_service",
+        "memory_service",
+    ):
         setattr(bot, attr, MagicMock())
     await bot.load_extension("handlers.dalet_slash_commands")
     await bot.load_extension("handlers.dalet_osucommands")
@@ -523,4 +583,5 @@ async def test_slash_prefix_parity():
     slash = next(c for c in bot.tree.get_commands() if c.name == "achievements")
     slash_cats = {ch.value for p in slash.parameters if p.name == "category" for ch in p.choices}
     from handlers.modules.osu_achievements_view import CATEGORY_ALIASES
+
     assert slash_cats and slash_cats <= set(CATEGORY_ALIASES.values())  # d.ach acepta las mismas páginas

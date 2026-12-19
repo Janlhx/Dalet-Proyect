@@ -13,6 +13,7 @@
 Todo es de $0: coincidencia de palabras, sin llamadas extra. La única señal de IA (si alguien le
 llevó la contraria) viaja dentro del análisis de memoria que ya corre después de cada respuesta.
 """
+
 import json
 import logging
 import os
@@ -27,14 +28,51 @@ _BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 OPINIONS_PATH = os.path.join(_BASE_DIR, "data", "dalet_opinions.json")
 
 _OPINION_QUESTION = (
-    "que opinas", "qué opinas", "que piensas de", "qué piensas de", "que piensas sobre", "qué piensas sobre",
-    "te gusta", "te gustan", "prefieres", "cual prefieres", "cuál prefieres", "que te parece", "qué te parece",
-    "what do you think", "do you like", "your opinion", "thoughts on", "do you prefer", "which do you prefer",
+    "que opinas",
+    "qué opinas",
+    "que piensas de",
+    "qué piensas de",
+    "que piensas sobre",
+    "qué piensas sobre",
+    "te gusta",
+    "te gustan",
+    "prefieres",
+    "cual prefieres",
+    "cuál prefieres",
+    "que te parece",
+    "qué te parece",
+    "what do you think",
+    "do you like",
+    "your opinion",
+    "thoughts on",
+    "do you prefer",
+    "which do you prefer",
     "how do you feel about",
 )
 _QUESTION_WORDS = {
-    "opinas", "piensas", "gusta", "gustan", "prefieres", "parece", "think", "like", "opinion", "thoughts",
-    "prefer", "feel", "dalet", "que", "qué", "the", "you", "your", "about", "sobre", "los", "las", "del",
+    "opinas",
+    "piensas",
+    "gusta",
+    "gustan",
+    "prefieres",
+    "parece",
+    "think",
+    "like",
+    "opinion",
+    "thoughts",
+    "prefer",
+    "feel",
+    "dalet",
+    "que",
+    "qué",
+    "the",
+    "you",
+    "your",
+    "about",
+    "sobre",
+    "los",
+    "las",
+    "del",
 }
 
 
@@ -63,6 +101,7 @@ def keyword_hit(keyword: str, folded_text: str) -> bool:
 def topic_keywords(question: str) -> str:
     """Hasta 3 palabras con carga del tema preguntado (sin las palabras de la pregunta)."""
     from services.memory_service import _extract_meaningful_words
+
     words = [w for w in re.findall(r"[a-záéíóúüñ0-9]{3,}", (question or "").lower())]
     meaningful = _extract_meaningful_words(question)
     out = []
@@ -83,6 +122,7 @@ class OpinionService:
     def __init__(self, repo=None, path: str = OPINIONS_PATH):
         if repo is None:
             from database.repositories.moments_repository import moments_repo
+
             repo = moments_repo
         self.repo = repo
         self.base = self._load(path)
@@ -136,7 +176,12 @@ class OpinionService:
         except Exception:
             learned = None
         if learned:
-            return {"kind": "learned", "id": learned["id"], "stance": learned["stance"], "line": self.line(learned["stance"])}
+            return {
+                "kind": "learned",
+                "id": learned["id"],
+                "stance": learned["stance"],
+                "line": self.line(learned["stance"]),
+            }
         return None
 
     @staticmethod
@@ -156,7 +201,11 @@ class OpinionService:
             return terms
         names = [getattr(guild, "name", "")]
         names += [getattr(c, "name", "") for c in getattr(guild, "channels", []) or []]
-        names += [getattr(r, "name", "") for r in getattr(guild, "roles", []) or [] if not getattr(r, "is_default", lambda: False)()]
+        names += [
+            getattr(r, "name", "")
+            for r in getattr(guild, "roles", []) or []
+            if not getattr(r, "is_default", lambda: False)()
+        ]
         for n in names:
             n = (n or "").replace("-", " ").replace("_", " ").strip().lower()
             if len(n) >= 3:
@@ -170,9 +219,16 @@ class OpinionService:
             pass
         return terms
 
-    async def maybe_form(self, server_id: int | None, user_id: int, question: str, reply: str,
-                         mentions_member: bool, already_matched: bool,
-                         server_terms: set[str] | None = None) -> int | None:
+    async def maybe_form(
+        self,
+        server_id: int | None,
+        user_id: int,
+        question: str,
+        reply: str,
+        mentions_member: bool,
+        already_matched: bool,
+        server_terms: set[str] | None = None,
+    ) -> int | None:
         """Guarda su respuesta como opinión aprendida (global) si fue una pregunta de opinión sin cubrir
         y sobre un tema general, no algo propio de este servidor."""
         if not server_id or already_matched or mentions_member or not reply:
@@ -188,12 +244,17 @@ class OpinionService:
             return None
         try:
             from services.privacy_service import privacy
+
             if not await privacy.can_store(user_id, server_id):
                 return None
         except Exception:
             return None
         oid = await self.repo.add_opinion(
-            server_id, keywords, stance, user_id, max_total=_env_int("OPINIONS_MAX_TOTAL", 200),
+            server_id,
+            keywords,
+            stance,
+            user_id,
+            max_total=_env_int("OPINIONS_MAX_TOTAL", 200),
         )
         self.forget_cache()
         if oid:
@@ -207,20 +268,22 @@ class OpinionService:
             except Exception:
                 pass
 
-    async def record_pushback(self, opinion: dict | None, user_id: int, server_id: int | None, day: str | None = None) -> int | None:
+    async def record_pushback(
+        self, opinion: dict | None, user_id: int, server_id: int | None, day: str | None = None
+    ) -> int | None:
         """Una persona le llevó la contraria. Devuelve la fuerza nueva si cambió, None si no."""
         if not opinion or opinion.get("kind") != "learned":
             return None  # las base solo las cambia jan
         try:
             from services.privacy_service import privacy
+
             if not await privacy.can_store(user_id, server_id):
                 return None
         except Exception:
             return None
         await self.repo.add_pushback(opinion["id"], user_id, server_id, day)
         people, days, servers = await self.repo.pushback_stats(opinion["id"])
-        if (people >= _env_int("OPINION_MIN_PEOPLE", 3) and days >= 2
-                and servers >= _env_int("OPINION_MIN_SERVERS", 2)):
+        if people >= _env_int("OPINION_MIN_PEOPLE", 3) and days >= 2 and servers >= _env_int("OPINION_MIN_SERVERS", 2):
             strength = await self.repo.weaken_opinion(opinion["id"])
             self.forget_cache()
             logger.info(

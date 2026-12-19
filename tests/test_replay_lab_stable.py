@@ -1,4 +1,5 @@
 """Spec-032 fase 0, opción B: geometría de sliders y juez de stable con mapas sintéticos."""
+
 import math
 
 import pytest
@@ -136,8 +137,14 @@ def test_stable_notelock_ignores_click_on_next_object():
     # OD 5: ventana de 50 = 149.5 ms. El toque en 1000 sobre el segundo círculo se ignora (el primero
     # sigue abierto); en 1160 el primero ya es miss y el segundo se toca 110 ms tarde -> 50.
     bm = bmod.parse(_osu("100,100,1000,1,0\n300,100,1050,1,0"))
-    frames = [(900.0, 300, 100, 0), (1000.0, 300, 100, 1), (1010.0, 300, 100, 0), (1160.0, 300, 100, 1),
-              (1170.0, 300, 100, 0), (1500.0, 300, 100, 0)]
+    frames = [
+        (900.0, 300, 100, 0),
+        (1000.0, 300, 100, 1),
+        (1010.0, 300, 100, 0),
+        (1160.0, 300, 100, 1),
+        (1170.0, 300, 100, 0),
+        (1500.0, 300, 100, 0),
+    ]
     res = js.judge(bm, frames, [], 1.0)
     assert res.notelocks == 1
     assert res.counts == {"300": 0, "100": 0, "50": 1, "miss": 1}

@@ -20,6 +20,7 @@ Variables de entorno:
 
 Datos guardados por persona: ID, origen, activo, fechas. Nunca email, nombre de Ko-fi ni montos.
 """
+
 import logging
 import os
 import time
@@ -90,8 +91,14 @@ class SupportersRepository(BaseRepository):
             "Source = excluded.Source, Active = excluded.Active, Since = excluded.Since, "
             "LastVerifiedAt = excluded.LastVerifiedAt, ManualUntil = excluded.ManualUntil, "
             "ThankedAt = excluded.ThankedAt, Revoked = excluded.Revoked",
-            int(d["user_id"]), d.get("source") or "kofi_role", 1 if d.get("active") else 0, d.get("since"),
-            d.get("last_verified_at"), d.get("manual_until"), d.get("thanked_at"), 1 if d.get("revoked") else 0,
+            int(d["user_id"]),
+            d.get("source") or "kofi_role",
+            1 if d.get("active") else 0,
+            d.get("since"),
+            d.get("last_verified_at"),
+            d.get("manual_until"),
+            d.get("thanked_at"),
+            1 if d.get("revoked") else 0,
         )
 
     async def list_active(self) -> list[dict]:
@@ -138,6 +145,7 @@ class SupporterService:
         if not self.role_check_enabled() or bot is None:
             return None
         import discord
+
         guild = bot.get_guild(self.guild_id)
         if guild is None:
             return None
@@ -235,9 +243,13 @@ class SupporterService:
         row = await self.repo.get(uid) or {"user_id": uid, "thanked_at": None, "since": None}
         current = _parse(row.get("manual_until"))
         start = current if current and current > now else now
-        row.update(manual_until=_fmt(start + timedelta(days=max(1, int(days)))), revoked=False,
-                   active=True, source="manual" if not (row.get("active") and row.get("source") == "kofi_role") else "kofi_role",
-                   last_verified_at=_fmt(now))
+        row.update(
+            manual_until=_fmt(start + timedelta(days=max(1, int(days)))),
+            revoked=False,
+            active=True,
+            source="manual" if not (row.get("active") and row.get("source") == "kofi_role") else "kofi_role",
+            last_verified_at=_fmt(now),
+        )
         row["since"] = row.get("since") or _fmt(now)
         await self.repo.save(row)
         self.budget.set_supporter(uid, True)

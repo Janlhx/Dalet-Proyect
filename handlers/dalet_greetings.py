@@ -1,7 +1,8 @@
-import discord
-from discord.ext import commands
 import logging
 import random
+
+import discord
+from discord.ext import commands
 
 logger = logging.getLogger("dalet.handlers.greetings")
 
@@ -15,7 +16,7 @@ WELCOME_MESSAGES = [
     "Un nuevo integrante. Intenta no romper nada, {user}.",
     "Bienvenido {user}. Ojalá tu estancia sea más interesante que tu entrada.",
     "Saludos {user}. Mi creador me obliga a darte la bienvenida, así que... yay.",
-    "Mira quién llegó. {user}. Te estábamos esperando... es broma, no sabíamos quién eras."
+    "Mira quién llegó. {user}. Te estábamos esperando... es broma, no sabíamos quién eras.",
 ]
 
 GOODBYE_MESSAGES = [
@@ -28,11 +29,13 @@ GOODBYE_MESSAGES = [
     "Y así, {user} desapareció en las sombras. Drama queen.",
     "Uy, creo que alguien se ofendió. Adiós {user}.",
     "Vaya pérdida tan... minúscula. Hasta nunca {user}.",
-    "Se marchó {user}. ¿Ya podemos hablar mal de él/ella?"
+    "Se marchó {user}. ¿Ya podemos hablar mal de él/ella?",
 ]
+
 
 class DaletGreetings(commands.Cog, name="Sistema de Bienvenidas"):
     """Modulo predefinido para administrar saludos y despedidas."""
+
     def __init__(self, bot):
         self.bot = bot
         self.repo = bot.admin_repo
@@ -51,8 +54,9 @@ class DaletGreetings(commands.Cog, name="Sistema de Bienvenidas"):
     async def on_member_join(self, member: discord.Member):
         if member.bot:
             return
-            
+
         from services.discord_guard import is_paused
+
         if is_paused(self.bot):
             return
         channel = await self.get_target_channel(member.guild.id)
@@ -71,8 +75,9 @@ class DaletGreetings(commands.Cog, name="Sistema de Bienvenidas"):
     async def on_member_remove(self, member: discord.Member):
         if member.bot:
             return
-            
+
         from services.discord_guard import is_paused
+
         if is_paused(self.bot):
             return
         channel = await self.get_target_channel(member.guild.id)
@@ -87,6 +92,7 @@ class DaletGreetings(commands.Cog, name="Sistema de Bienvenidas"):
             pass
         except Exception as e:
             logger.error(f"Error enviando despedida a {member.name}: {e}")
+
 
 async def setup(bot):
     await bot.add_cog(DaletGreetings(bot))

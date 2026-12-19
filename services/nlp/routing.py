@@ -1,4 +1,5 @@
 """Salud de proveedores, clasificación Jev y selección de proveedor (Spec-020: extraído de nlp_service.py sin cambios de lógica)."""
+
 from services.nlp._base import *  # noqa: F401,F403
 
 
@@ -47,12 +48,12 @@ class RoutingMixin:
                             "topic": Choice(
                                 instructions="What is the primary category of this message?",
                                 criteria={
-                                    "osu":             "Specifically about osu! rhythm game, beatmaps, or a player's osu stats",
-                                    "other_game":      "About other video games such as Valorant, CS2, League of Legends, Apex, fighting games, etc.",
-                                    "comparison":      "Asking to compare options, choose a favorite, or pick between alternatives",
+                                    "osu": "Specifically about osu! rhythm game, beatmaps, or a player's osu stats",
+                                    "other_game": "About other video games such as Valorant, CS2, League of Legends, Apex, fighting games, etc.",
+                                    "comparison": "Asking to compare options, choose a favorite, or pick between alternatives",
                                     "beatmap_request": "Asking for beatmap recommendations by style, difficulty, or 'vibe' (e.g. 'recommend me a warmup map', 'algo para streams')",
-                                    "general":         "General conversation, jokes, memes, code, or other topics not listed above",
-                                }
+                                    "general": "General conversation, jokes, memes, code, or other topics not listed above",
+                                },
                             ),
                             # Acción osu! directa e inequívoca: el usuario solo quiere ver datos, no commentary.
                             # "none" cubre cualquier ambigüedad o petición de opinión con los datos.
@@ -60,52 +61,52 @@ class RoutingMixin:
                                 instructions="If the user is unambiguously asking to retrieve a specific osu! data view for themselves (not asking for opinion or analysis), which one?",
                                 criteria={
                                     "recent_play": "Show my most recent play or last score (e.g. 'mi última jugada', 'rs', 'recent')",
-                                    "top_plays":   "Show my top plays or best scores (e.g. 'mi top', 'mis mejores jugadas', 'top plays')",
-                                    "skills":      "Show my skill breakdown or radar (e.g. 'mis skills', 'mi radar de habilidades')",
-                                    "profile":     "Show my profile stats: rank, pp, accuracy (e.g. 'mi perfil', 'mis stats globales', 'mi rank')",
+                                    "top_plays": "Show my top plays or best scores (e.g. 'mi top', 'mis mejores jugadas', 'top plays')",
+                                    "skills": "Show my skill breakdown or radar (e.g. 'mis skills', 'mi radar de habilidades')",
+                                    "profile": "Show my profile stats: rank, pp, accuracy (e.g. 'mi perfil', 'mis stats globales', 'mi rank')",
                                     "most_played": "Show my most played beatmaps or retry counts (e.g. 'mis más jugados', 'most played', 'mapas que más juego')",
-                                    "none":        "No direct data retrieval request, or the user is asking for commentary/opinion, or about another player",
-                                }
+                                    "none": "No direct data retrieval request, or the user is asking for commentary/opinion, or about another player",
+                                },
                             ),
                             # Registro emocional del mensaje para adaptar el tono de la respuesta.
                             "user_mood": Choice(
                                 instructions="What is the emotional register or social dynamic of this message toward the bot?",
                                 criteria={
-                                    "banter":     "Teasing, challenging, provoking, or playfully trash-talking the bot",
+                                    "banter": "Teasing, challenging, provoking, or playfully trash-talking the bot",
                                     "frustrated": "Tilted, venting, or expressing frustration about gameplay failures or bad luck",
-                                    "serious":    "Asking for genuine technical advice, help, or a concrete recommendation",
-                                    "casual":     "Regular conversation, greetings, jokes, or neutral questions",
-                                }
+                                    "serious": "Asking for genuine technical advice, help, or a concrete recommendation",
+                                    "casual": "Regular conversation, greetings, jokes, or neutral questions",
+                                },
                             ),
                             # Resolución de target player antes de llegar al LLM.
                             "player_scope": Choice(
                                 instructions="Whose osu! data or gameplay is the user asking about?",
                                 criteria={
-                                    "self":  "The user is asking about themselves ('my top', 'how do I play', 'mis skills', 'yo', 'mi')",
+                                    "self": "The user is asking about themselves ('my top', 'how do I play', 'mis skills', 'yo', 'mi')",
                                     "other": "The user is asking about a specific named player (e.g. 'WhiteCat', 'mrekk', 'el perfil de X')",
-                                    "none":  "The message is not about any specific player's data",
-                                }
+                                    "none": "The message is not about any specific player's data",
+                                },
                             ),
-                        }
+                        },
                     ),
-                    timeout=2.5
+                    timeout=2.5,
                 )
-                is_opinion_val    = getattr(res.answers.get("is_opinion"),          "noul",   0.0)
-                topic_val         = getattr(res.answers.get("topic"),               "choice", "general")
-                direct_action_val = getattr(res.answers.get("direct_osu_action"),   "choice", "none")
-                user_mood_val     = getattr(res.answers.get("user_mood"),           "choice", "casual")
-                player_scope_val  = getattr(res.answers.get("player_scope"),        "choice", "none")
+                is_opinion_val = getattr(res.answers.get("is_opinion"), "noul", 0.0)
+                topic_val = getattr(res.answers.get("topic"), "choice", "general")
+                direct_action_val = getattr(res.answers.get("direct_osu_action"), "choice", "none")
+                user_mood_val = getattr(res.answers.get("user_mood"), "choice", "casual")
+                player_scope_val = getattr(res.answers.get("player_scope"), "choice", "none")
 
                 logger.debug(
                     f"TypeSafe Jev: is_opinion={is_opinion_val:.2f}, topic={topic_val}, "
                     f"action={direct_action_val}, mood={user_mood_val}, scope={player_scope_val}"
                 )
                 return {
-                    "is_opinion":        is_opinion_val,
-                    "topic":             topic_val,
+                    "is_opinion": is_opinion_val,
+                    "topic": topic_val,
                     "direct_osu_action": direct_action_val,
-                    "user_mood":         user_mood_val,
-                    "player_scope":      player_scope_val,
+                    "user_mood": user_mood_val,
+                    "player_scope": player_scope_val,
                 }
         except Exception as e:
             logger.debug(f"TypeSafe Jev classification omitted or failed: {e}")
@@ -143,9 +144,7 @@ class RoutingMixin:
             return None
 
         try:
-            tool_result = await self._execute_osu_tool(
-                tool_name, {"username": osu_username}, user_id=user_id
-            )
+            tool_result = await self._execute_osu_tool(tool_name, {"username": osu_username}, user_id=user_id)
         except Exception as e:
             logger.warning(f"Shortcut osu! ({action}): falló '{tool_name}': {e}")
             return None
@@ -155,20 +154,18 @@ class RoutingMixin:
         # después del contexto conversacional y antes del mensaje del usuario.
         shortcut_kwargs: dict = {
             "linked_osu_username": osu_username,
-            "topic":               "osu",
-            "is_opinion_req":      False,
-            "needs_tools":         False,        # Tools ya ejecutadas; no activar function calling
-            "max_tokens_override": 300,          # Veredicto breve; no narrativa conversacional
-            "shortcut_tool_data":  tool_result,  # Inyectado en user_msg por _format_user_prompt_with_context
-            "language":            language,
-            "user_id":             user_id,
-            "user_mood":           "casual",
-            "player_scope":        "self",
+            "topic": "osu",
+            "is_opinion_req": False,
+            "needs_tools": False,  # Tools ya ejecutadas; no activar function calling
+            "max_tokens_override": 300,  # Veredicto breve; no narrativa conversacional
+            "shortcut_tool_data": tool_result,  # Inyectado en user_msg por _format_user_prompt_with_context
+            "language": language,
+            "user_id": user_id,
+            "user_mood": "casual",
+            "player_scope": "self",
         }
 
-        logger.info(
-            f"Shortcut osu! activado: action={action}, tool={tool_name}, user={discord_username}"
-        )
+        logger.info(f"Shortcut osu! activado: action={action}, tool={tool_name}, user={discord_username}")
         return await self._generate_deepseek_reply(
             trigger=trigger,
             context=context,
@@ -180,7 +177,9 @@ class RoutingMixin:
             **shortcut_kwargs,
         )
 
-    def _select_provider(self, has_images: bool, needs_web_search: bool, trigger: str, needs_tools: bool = False) -> str:
+    def _select_provider(
+        self, has_images: bool, needs_web_search: bool, trigger: str, needs_tools: bool = False
+    ) -> str:
         """
         Determina dinámicamente qué proveedor usar según intención, salud y balanceo.
         Jerarquía v4.0:
@@ -228,7 +227,10 @@ class RoutingMixin:
             return "openrouter"
 
         # Último recurso si todos están en cooldown pero hay claves
-        if self.deepseek_api_key: return "deepseek"
-        if self.groq_api_key: return "groq"
-        if self.client: return "gemini"
+        if self.deepseek_api_key:
+            return "deepseek"
+        if self.groq_api_key:
+            return "groq"
+        if self.client:
+            return "gemini"
         return "openrouter"

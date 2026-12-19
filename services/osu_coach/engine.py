@@ -1,6 +1,7 @@
 """Motor del coach (Spec-032): del .osr + .osu a un análisis. Síncrono y puro: el servicio lo corre en
 `asyncio.to_thread` con timeout, fuera del event loop de Discord.
 """
+
 import logging
 import time
 
@@ -82,7 +83,13 @@ def evaluate(info: osrmod.OsrInfo, osu_text: str) -> dict:
     level = metrics.level_for(res.counts, ref, res.objects)
     stars, map_combo, strains, section_ms = _rosu(osu_text, mods, rate)
     analysis = metrics.analyze(
-        info=info, res=res, level=level, rate=rate, beatmap=bm, strains=strains, section_ms=section_ms,
+        info=info,
+        res=res,
+        level=level,
+        rate=rate,
+        beatmap=bm,
+        strains=strains,
+        section_ms=section_ms,
         hr="HR" in mods,
     )
     return {
@@ -103,7 +110,9 @@ def evaluate(info: osrmod.OsrInfo, osu_text: str) -> dict:
         "mods": [m for m in mods if m not in ("CL",)] + (["CL"] if "CL" in mods else []),
         "rate": rate,
         "stars": round(stars, 2) if stars else None,
-        "title": bm.title, "artist": bm.artist, "version": bm.diff_name,
+        "title": bm.title,
+        "artist": bm.artist,
+        "version": bm.diff_name,
         "objects": res.objects,
         "metrics": analysis,
         "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),

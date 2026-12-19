@@ -1,8 +1,15 @@
 """Spec-024: dial de tono adaptativo y anti-repetición."""
+
 from services.persona.tone import (
-    FAMILIARITY_CLOSE, FAMILIARITY_NEW, FAMILIARITY_REGULAR,
-    RecentReplies, build_tone_block, classify_familiarity, compute_tone,
-    is_too_similar, pick_non_repeating,
+    FAMILIARITY_CLOSE,
+    FAMILIARITY_NEW,
+    FAMILIARITY_REGULAR,
+    RecentReplies,
+    build_tone_block,
+    classify_familiarity,
+    compute_tone,
+    is_too_similar,
+    pick_non_repeating,
 )
 
 
@@ -65,9 +72,10 @@ def test_pick_non_repeating_never_repeats_last():
 
 # --- Integración con MemoryService y prompts ---------------------------------------------
 
-import pytest
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 from services.memory_service import MemoryService, _filter_fresh_history
 
@@ -97,9 +105,11 @@ def test_fresh_history_keeps_two_labelled_when_all_old():
 @pytest.mark.asyncio
 async def test_old_joke_not_in_context_and_stale_note_when_quiet():
     repo = MagicMock()
-    repo.get_channel_messages = AsyncMock(return_value=[
-        {"user_id": 1, "username": "jan", "content": "cuánto es 5+10", "timestamp": _ts(240)},
-    ])
+    repo.get_channel_messages = AsyncMock(
+        return_value=[
+            {"user_id": 1, "username": "jan", "content": "cuánto es 5+10", "timestamp": _ts(240)},
+        ]
+    )
     service = MemoryService(repo)
     ctx = await service.get_relevant_context(10, 1, "hola dalet", check_user_memory=False, user_name="jan")
     assert "más de 30 min" in ctx  # se marca como viejo
@@ -110,14 +120,23 @@ async def test_single_shared_word_no_longer_injects_memory():
     repo = MagicMock()
     repo.get_channel_messages = AsyncMock(return_value=[])
     repo.get_user_persona = AsyncMock(return_value=None)
-    repo.get_all_user_memories = AsyncMock(return_value=[
-        {"topic": "gustos", "user_message": "me encanta la pizza", "dalet_thought": "Le encanta la pizza.",
-         "content": "Le encanta la pizza.", "timestamp": _ts(10)},
-    ])
+    repo.get_all_user_memories = AsyncMock(
+        return_value=[
+            {
+                "topic": "gustos",
+                "user_message": "me encanta la pizza",
+                "dalet_thought": "Le encanta la pizza.",
+                "content": "Le encanta la pizza.",
+                "timestamp": _ts(10),
+            },
+        ]
+    )
     service = MemoryService(repo)
     ctx = await service.get_relevant_context(10, 1, "alguien quiere pizza?", check_user_memory=True, user_name="jan")
     assert "Le encanta la pizza" not in ctx
-    ctx = await service.get_relevant_context(10, 1, "me encanta la pizza hawaiana", check_user_memory=True, user_name="jan")
+    ctx = await service.get_relevant_context(
+        10, 1, "me encanta la pizza hawaiana", check_user_memory=True, user_name="jan"
+    )
     assert "Le encanta la pizza" in ctx
 
 
@@ -143,9 +162,16 @@ async def test_get_tone_profile_defaults_to_new_on_db_error():
 
 def test_prompt_includes_tone_dial_and_avoid_lines():
     from services.nlp.prompting import PromptMixin
+
     prompt = PromptMixin()._format_user_prompt_with_context(
-        "hola", "ctx", "jan", language="en", familiarity=FAMILIARITY_NEW, user_mood="casual",
-        tone_calibration="likes dry humor", avoid_lines=["saying it again won't make me answer faster."],
+        "hola",
+        "ctx",
+        "jan",
+        language="en",
+        familiarity=FAMILIARITY_NEW,
+        user_mood="casual",
+        tone_calibration="likes dry humor",
+        avoid_lines=["saying it again won't make me answer faster."],
     )
     assert "[TONE DIAL]" in prompt and "not at the person" in prompt
     assert "likes dry humor" in prompt
@@ -154,12 +180,14 @@ def test_prompt_includes_tone_dial_and_avoid_lines():
 
 def test_prompt_without_familiarity_has_no_dial():
     from services.nlp.prompting import PromptMixin
+
     prompt = PromptMixin()._format_user_prompt_with_context("hola", "ctx", "jan", language="en")
     assert "[TONE DIAL]" not in prompt
 
 
 def test_repeat_notice_strings_exist_in_both_languages():
     from ui.locales import t
+
     for lang in ("en", "es"):
         lines = {t(f"chat.repeat_{i}", lang) for i in (1, 2, 3)}
         assert len(lines) == 3 and not any(line.startswith("chat.") for line in lines)
@@ -170,6 +198,7 @@ def test_repeat_notice_strings_exist_in_both_languages():
 async def test_scoped_insights_never_cross_servers():
     """La consulta real (SQLite en memoria): lecciones del usuario > del server > semillas; nunca de otro server."""
     import sqlite3
+
     from database.repositories.user_repository import UserRepository
 
     db = sqlite3.connect(":memory:")
@@ -185,8 +214,10 @@ async def test_scoped_insights_never_cross_servers():
         (7, 100, "lección vieja que ya caducó por completo hace tiempo", "-40 days"),
     ]
     for uid, sid, rule, age in rows:
-        db.execute("INSERT INTO PersonaInsights (UserID, ServerID, StyleRule, CreatedAt) VALUES (?, ?, ?, datetime('now', ?))",
-                   (uid, sid, rule, "+0 days" if age == "now" else age))
+        db.execute(
+            "INSERT INTO PersonaInsights (UserID, ServerID, StyleRule, CreatedAt) VALUES (?, ?, ?, datetime('now', ?))",
+            (uid, sid, rule, "+0 days" if age == "now" else age),
+        )
 
     repo = UserRepository()
 

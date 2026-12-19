@@ -11,6 +11,7 @@ Spec-018: alertas de errores a un canal privado de Discord vía webhook (ALERT_W
 - Tope global de alertas por hora para no inundar el canal ni el webhook.
 - Envío en un hilo de fondo con `requests` para no bloquear el event loop ni el logging.
 """
+
 import logging
 import os
 import queue
@@ -32,8 +33,7 @@ _logger = logging.getLogger("dalet.alerts")
 
 
 class DiscordWebhookAlertHandler(logging.Handler):
-    def __init__(self, webhook_url: str, env_label: str = "PROD",
-                 dedup_seconds: float = 3600, max_per_hour: int = 12):
+    def __init__(self, webhook_url: str, env_label: str = "PROD", dedup_seconds: float = 3600, max_per_hour: int = 12):
         super().__init__(level=logging.WARNING)
         self.webhook_url = webhook_url
         self.env_label = env_label
@@ -120,11 +120,17 @@ class DiscordWebhookAlertHandler(logging.Handler):
 
     def notify(self, title: str, description: str, color: int = 0x5865F2) -> None:
         """Mensaje informativo (p. ej. resumen de arranque); sin deduplicación."""
-        self._enqueue({"embeds": [{
-            "title": f"[{self.env_label}] {title}"[:256],
-            "description": description[:3900],
-            "color": color,
-        }]})
+        self._enqueue(
+            {
+                "embeds": [
+                    {
+                        "title": f"[{self.env_label}] {title}"[:256],
+                        "description": description[:3900],
+                        "color": color,
+                    }
+                ]
+            }
+        )
 
     def _format(self, record: logging.LogRecord, repeats: int) -> dict:
         msg = record.getMessage()
@@ -137,11 +143,13 @@ class DiscordWebhookAlertHandler(logging.Handler):
         color = 0xED4245 if record.levelno >= logging.ERROR else 0xFEE75C
         return {
             "allowed_mentions": {"parse": []},
-            "embeds": [{
-                "title": f"[{self.env_label}] {record.levelname} · {record.name}"[:256],
-                "description": desc,
-                "color": color,
-            }],
+            "embeds": [
+                {
+                    "title": f"[{self.env_label}] {record.levelname} · {record.name}"[:256],
+                    "description": desc,
+                    "color": color,
+                }
+            ],
         }
 
     def _enqueue(self, payload: dict) -> None:
@@ -174,7 +182,9 @@ def install_alerts(env_label: str = "PROD") -> DiscordWebhookAlertHandler | None
     url = (os.getenv("ALERT_WEBHOOK_URL") or "").strip()
     if not url or _handler is not None:
         return _handler
-    if not url.startswith("https://discord.com/api/webhooks/") and not url.startswith("https://discordapp.com/api/webhooks/"):
+    if not url.startswith("https://discord.com/api/webhooks/") and not url.startswith(
+        "https://discordapp.com/api/webhooks/"
+    ):
         _logger.warning("ALERT_WEBHOOK_URL no parece un webhook de Discord; alertas desactivadas.")
         return None
     _handler = DiscordWebhookAlertHandler(url, env_label=env_label)

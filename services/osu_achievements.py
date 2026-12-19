@@ -16,6 +16,7 @@ Reglas de exactitud (13.2):
 
 Las funciones `evaluate_*` son puras (sin BD ni Discord) para poder probarlas solas.
 """
+
 import json
 import logging
 import os
@@ -25,7 +26,9 @@ from cachetools import TTLCache
 
 logger = logging.getLogger("dalet.services.osu_achievements")
 
-CATALOG_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "osu_achievements.json")
+CATALOG_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "osu_achievements.json"
+)
 RARITY_TTL_SEC = 3600
 # Por debajo de esta población (vinculados para osu!, usuarios para "Con Dalet") el % no dice nada:
 # la tarjeta muestra "El más difícil que tienes" sin porcentajes.
@@ -123,9 +126,13 @@ def pick_hardest(achievements: list[dict], catalog: dict | None = None) -> dict 
     achievements = [a for a in achievements if category_weight(a) == top]
     order = {a["code"]: i for i, a in enumerate((catalog or load_catalog())["achievements"])}
     keep = [
-        a for a in achievements
+        a
+        for a in achievements
         if not any(
-            b is not a and _chain(b) == _chain(a) and _tier(a) is not None and _tier(b) is not None
+            b is not a
+            and _chain(b) == _chain(a)
+            and _tier(a) is not None
+            and _tier(b) is not None
             and _tier(b) > _tier(a)
             for b in achievements
         )
@@ -282,7 +289,9 @@ def evaluate_play(play: dict, catalog: dict | None = None) -> list[dict]:
         elif t == "combo_exact" and _int(play.get("max_combo")) == int(r["value"]):
             out.append(_hit(a["code"], int(r["value"]), ev, when))
         elif (
-            t == "fail_completion" and not is_passed(play) and comp >= float(r["min_completion"])
+            t == "fail_completion"
+            and not is_passed(play)
+            and comp >= float(r["min_completion"])
             and (stars or 0.0) >= float(r.get("min_stars", 0))
         ):
             out.append(_hit(a["code"], round(comp, 1), {**ev, "completion": round(comp, 1)}, when))
@@ -334,7 +343,9 @@ def evaluate_history(history: list[dict], catalog: dict | None = None) -> list[d
     return earliest_per_code(hits)
 
 
-def fc_candidates_needing_sr(scores: list, catalog: dict | None = None, limit: int = RETRO_MAX_ATTR_CALLS) -> list[dict]:
+def fc_candidates_needing_sr(
+    scores: list, catalog: dict | None = None, limit: int = RETRO_MAX_ATTR_CALLS
+) -> list[dict]:
     """FCs con mods que cambian el SR y sin SR oficial: los que el retroactivo podría completar."""
     mins = [float(a["rule"]["min_stars"]) for a in active_achievements(catalog) if a["rule"]["type"] == "fc_stars"]
     if not mins:
@@ -345,8 +356,9 @@ def fc_candidates_needing_sr(scores: list, catalog: dict | None = None, limit: i
 
 
 # -- coach (sección 13.2): solo replays verificados ------------------------------------------
-def evaluate_coach(ev: dict, history: list[dict], evidence_data: dict, catalog: dict | None = None,
-                   when: str | None = None) -> list[dict]:
+def evaluate_coach(
+    ev: dict, history: list[dict], evidence_data: dict, catalog: dict | None = None, when: str | None = None
+) -> list[dict]:
     """Logros del coach. El que llama ya comprobó: nivel completo, replay propio y puntaje que existe en osu!.
 
     `history`: análisis previos del usuario (sin este), con `stars`, `ur_real` y `stats` (hits, misses...).
@@ -366,23 +378,35 @@ def evaluate_coach(ev: dict, history: list[dict], evidence_data: dict, catalog: 
         elif t == "coach_ur_record" and ur is not None and stars is not None and n >= int(r["min_hits"]):
             band = float(r["band_stars"])
             prev = [
-                float(h["ur_real"]) for h in history or []
-                if h.get("ur_real") is not None and h.get("stars") is not None and abs(float(h["stars"]) - stars) <= band
+                float(h["ur_real"])
+                for h in history or []
+                if h.get("ur_real") is not None
+                and h.get("stars") is not None
+                and abs(float(h["stars"]) - stars) <= band
                 and int((h.get("stats") or {}).get("hits") or 0) >= int(r["min_hits"])
             ]
             if len(prev) >= int(r["min_previous"]) and ur < min(prev):
-                out.append(_hit(a["code"], round(ur, 1), {**evidence_data, "ur": round(ur, 1), "previous": len(prev)}, when))
+                out.append(
+                    _hit(a["code"], round(ur, 1), {**evidence_data, "ur": round(ur, 1), "previous": len(prev)}, when)
+                )
         elif t == "coach_no_bias" and n >= int(r["min_hits"]) and st.get("ci95"):
             lo, hi = st["ci95"]
             lim = float(r["max_abs_ci_ms"])
             if -lim <= lo and hi <= lim:
                 worst = max(abs(lo), abs(hi))
-                out.append(_hit(a["code"], round(worst, 1), {**evidence_data, "ci95": [round(lo, 1), round(hi, 1)]}, when))
+                out.append(
+                    _hit(a["code"], round(worst, 1), {**evidence_data, "ci95": [round(lo, 1), round(hi, 1)]}, when)
+                )
         elif t == "coach_alternation":
             alt = m.get("stream_alternation") or {}
-            if alt.get("ratio") is not None and int(alt.get("notes") or 0) >= int(r["min_stream_notes"]) \
-                    and alt["ratio"] >= float(r["min_ratio"]):
-                out.append(_hit(a["code"], round(100 * alt["ratio"], 1), {**evidence_data, "stream_notes": alt["notes"]}, when))
+            if (
+                alt.get("ratio") is not None
+                and int(alt.get("notes") or 0) >= int(r["min_stream_notes"])
+                and alt["ratio"] >= float(r["min_ratio"])
+            ):
+                out.append(
+                    _hit(a["code"], round(100 * alt["ratio"], 1), {**evidence_data, "stream_notes": alt["notes"]}, when)
+                )
         elif t == "coach_aim_over_halved":
             window = int(r["window"])
             misses = m.get("misses") or []
@@ -394,18 +418,27 @@ def evaluate_coach(ev: dict, history: list[dict], evidence_data: dict, catalog: 
                 median = shares[len(shares) // 2]
                 share = sum(1 for x in misses if x["type"] == "aim_over") / len(misses)
                 if median > 0 and share <= median / 2:
-                    out.append(_hit(a["code"], round(100 * share, 1), {**evidence_data, "median_prev": round(100 * median, 1)}, when))
+                    out.append(
+                        _hit(
+                            a["code"],
+                            round(100 * share, 1),
+                            {**evidence_data, "median_prev": round(100 * median, 1)},
+                            when,
+                        )
+                    )
     return out
 
 
 # -- presentación (textos) --------------------------------------------------------
 def name(code: str, lang: str) -> str:
     from ui.locales import t
+
     return t(f"ach.{code}.name", lang)
 
 
 def description(code: str, lang: str) -> str:
     from ui.locales import t
+
     return t(f"ach.{code}.desc", lang)
 
 
@@ -414,6 +447,7 @@ def unlocked_line(codes: list[str], lang: str) -> str | None:
     if not codes:
         return None
     from ui.locales import t
+
     return t("ach.card_line", lang, names=", ".join(name(c, lang) for c in codes))
 
 
@@ -453,6 +487,7 @@ class OsuAchievementService:
         self._usage = None
         if repo is None:
             from database.repositories.osu_achievement_repository import osu_achievements
+
             repo = osu_achievements
         self.repo = repo
         self._milestone_repo = milestone_repo
@@ -463,6 +498,7 @@ class OsuAchievementService:
     def milestone_repo(self):
         if self._milestone_repo is None:
             from database.repositories.osu_milestone_repository import osu_milestones
+
             self._milestone_repo = osu_milestones
         return self._milestone_repo
 
@@ -471,9 +507,11 @@ class OsuAchievementService:
         """Logros "Con Dalet" (comparten tabla; con un repo inyectado, usan ese mismo repo)."""
         if self._usage is None:
             from services.dalet_usage import DaletUsageService, get_usage_service
+
             self._usage = (
                 DaletUsageService(repo=self.repo, milestone_repo=self._milestone_repo, catalog=self.catalog)
-                if self._custom_repo else get_usage_service()
+                if self._custom_repo
+                else get_usage_service()
             )
         return self._usage
 
@@ -481,12 +519,14 @@ class OsuAchievementService:
     async def _allowed(user_id: int, server_id) -> bool:
         try:
             from services.privacy_service import privacy
+
             return await privacy.can_store(user_id, server_id)
         except Exception:
             return False
 
     async def _gate(self, osu_repo, user_id, server_id, queried_username, server) -> bool:
         from services.osu_milestones import OsuMilestoneService
+
         if not await OsuMilestoneService.is_own_account(osu_repo, user_id, queried_username, server):
             return False
         return await self._allowed(user_id, server_id)
@@ -496,22 +536,36 @@ class OsuAchievementService:
         new_codes = []
         for h in hits:
             ok = await self.repo.unlock(
-                user_id, mode, h["code"], h.get("value"), h.get("evidence") or {}, source, server_id, h["unlocked_at"],
+                user_id,
+                mode,
+                h["code"],
+                h.get("value"),
+                h.get("evidence") or {},
+                source,
+                server_id,
+                h["unlocked_at"],
             )
             if ok:
                 new_codes.append(h["code"])
         if new_codes:
             total = await self.repo.count_for_user(user_id, mode)
             for h in evaluate_meta(total, self.catalog):
-                if await self.repo.unlock(user_id, mode, h["code"], h["value"], h["evidence"], source, server_id, h["unlocked_at"]):
+                if await self.repo.unlock(
+                    user_id, mode, h["code"], h["value"], h["evidence"], source, server_id, h["unlocked_at"]
+                ):
                     new_codes.append(h["code"])
         if remember:
             for code in new_codes:
                 try:
                     hit = next((h for h in hits if h["code"] == code), {})
                     await self.milestone_repo.add(
-                        user_id, server_id, mode, "achievement", hit.get("value"),
-                        f"achievement: unlocked '{name(code, 'en')}'", (hit.get("evidence") or {}).get("score_id"),
+                        user_id,
+                        server_id,
+                        mode,
+                        "achievement",
+                        hit.get("value"),
+                        f"achievement: unlocked '{name(code, 'en')}'",
+                        (hit.get("evidence") or {}).get("score_id"),
                     )
                 except Exception as e:
                     logger.debug(f"[Spec-032] no se pudo crear el hito del logro {code}: {e}")
@@ -539,7 +593,9 @@ class OsuAchievementService:
             return [_hit(a["code"], count, {**evidence(play), "count": count}, score_date(play))]
         return []
 
-    async def observe_play(self, osu_repo, user_id, server_id, queried_username, server, mode, play, user_data) -> list[str]:
+    async def observe_play(
+        self, osu_repo, user_id, server_id, queried_username, server, mode, play, user_data
+    ) -> list[str]:
         """/recent: la jugada mostrada + estadísticas del perfil que ya vinieron con la tarjeta."""
         if not await self._gate(osu_repo, user_id, server_id, queried_username, server):
             return []
@@ -547,7 +603,9 @@ class OsuAchievementService:
         hits += evaluate_stats((user_data or {}).get("statistics") or {}, self.catalog)
         return await self._unlock_all(user_id, server_id, mode, hits, "api", remember=True)
 
-    async def observe_top(self, osu_repo, user_id, server_id, queried_username, server, mode, scores, user_data) -> list[str]:
+    async def observe_top(
+        self, osu_repo, user_id, server_id, queried_username, server, mode, scores, user_data
+    ) -> list[str]:
         """/top: todo el top 100 que ya se pidió. Cada logro con la fecha de la jugada más antigua que lo cumple."""
         if not await self._gate(osu_repo, user_id, server_id, queried_username, server):
             return []
@@ -564,8 +622,9 @@ class OsuAchievementService:
         hits = evaluate_stats((user_data or {}).get("statistics") or {}, self.catalog)
         return await self._unlock_all(user_id, server_id, mode, hits, "api", remember=True)
 
-    async def observe_coach(self, user_id, server_id, ev: dict, history: list[dict], evidence_data: dict,
-                            when: str | None = None) -> list[str]:
+    async def observe_coach(
+        self, user_id, server_id, ev: dict, history: list[dict], evidence_data: dict, when: str | None = None
+    ) -> list[str]:
         """/coach: el servicio del coach ya verificó nivel completo, replay propio y puntaje en osu!."""
         if not await self._allowed(user_id, server_id):
             return []
@@ -575,7 +634,9 @@ class OsuAchievementService:
     async def needs_backfill(self, user_id: int, mode: str) -> bool:
         return not await self.repo.get_state(user_id, mode, "retro_done")
 
-    async def backfill(self, osu_service, analytics_repo, user_id, server_id, mode, osu_user_id, stats: dict | None = None) -> list[str]:
+    async def backfill(
+        self, osu_service, analytics_repo, user_id, server_id, mode, osu_user_id, stats: dict | None = None
+    ) -> list[str]:
         """Retroactivo, UNA vez por usuario y modo: top plays (1 llamada) + snapshots de OsuHistory.
 
         Lo llama /achievements solo cuando ves tus propios logros con tu cuenta de Bancho vinculada.
@@ -598,7 +659,9 @@ class OsuAchievementService:
             for s in candidates:
                 try:
                     attrs = await osu_service.get_beatmap_attributes(
-                        (s.get("beatmap") or {}).get("id"), ruleset_id=ruleset, mods=mod_acronyms(s.get("mods")),
+                        (s.get("beatmap") or {}).get("id"),
+                        ruleset_id=ruleset,
+                        mods=mod_acronyms(s.get("mods")),
                     )
                     if attrs and attrs.get("star_rating"):
                         s["official_sr"] = attrs["star_rating"]
@@ -640,6 +703,7 @@ class OsuAchievementService:
         `include_osu=False` (sin cuenta vinculada): solo la categoría "Con Dalet".
         """
         from services.dalet_usage import usage_achievements
+
         usage = self.usage
         rows = await self.repo.list_for_user(user_id, mode) if include_osu else []
         usage_rows = await usage.rows(user_id)

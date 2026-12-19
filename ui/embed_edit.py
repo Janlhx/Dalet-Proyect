@@ -8,6 +8,7 @@ veces: una dentro del embed (por la URL del CDN) y otra como archivo suelto deba
 `reattach_embed_images` vuelve a apuntar la imagen (y la miniatura) a `attachment://<archivo>`
 cuando esa URL es la de uno de los adjuntos del propio mensaje, así la edición conserva una sola.
 """
+
 from urllib.parse import urlparse
 
 

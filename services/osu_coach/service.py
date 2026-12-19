@@ -13,6 +13,7 @@ Orden (sección 4):
    permite: se guardan las métricas (nunca el replay) y, con nivel completo y el puntaje encontrado en
    osu!, se revisan los logros del coach (sección 13.2).
 """
+
 import asyncio
 import hashlib
 import logging
@@ -21,7 +22,8 @@ from dataclasses import dataclass, field
 
 from cachetools import TTLCache
 
-from services.osu_coach import commentary, engine, facts as fmod
+from services.osu_coach import commentary, engine
+from services.osu_coach import facts as fmod
 from services.osu_coach.engine import CoachInputError
 from services.osu_coach.osr import MAX_FILE_BYTES
 
@@ -80,10 +82,16 @@ def score_matches(score: dict, ev: dict) -> bool:
 
     c = ev["counts"]
     same_counts = (g("count_300", "great"), g("count_100", "ok"), g("count_50", "meh"), g("count_miss", "miss")) == (
-        c["300"], c["100"], c["50"], c["miss"]
+        c["300"],
+        c["100"],
+        c["50"],
+        c["miss"],
     )
-    return same_counts and int(score.get("max_combo") or 0) == int(ev["max_combo"]) and \
-        _mods_key(score.get("mods")) == _mods_key(ev.get("mods"))
+    return (
+        same_counts
+        and int(score.get("max_combo") or 0) == int(ev["max_combo"])
+        and _mods_key(score.get("mods")) == _mods_key(ev.get("mods"))
+    )
 
 
 def history_stats(ev: dict) -> dict:
@@ -101,7 +109,9 @@ def history_stats(ev: dict) -> dict:
         "aim_over": sum(1 for x in misses if x["type"] == "aim_over"),
         "miss_types": fmod.miss_type_counts(misses),
         "stream_alternation": round(alt["ratio"], 3) if alt.get("ratio") is not None else None,
-        "alternation": round(m["keys"]["alternation"], 3) if (m.get("keys") or {}).get("alternation") is not None else None,
+        "alternation": round(m["keys"]["alternation"], 3)
+        if (m.get("keys") or {}).get("alternation") is not None
+        else None,
         "engine": ev.get("engine"),
     }
 
@@ -114,15 +124,16 @@ class CoachService:
         self._achievements = achievements
         self._sem = asyncio.Semaphore(1)
         self._waiting = 0
-        self._ev_cache: TTLCache = TTLCache(maxsize=256, ttl=CACHE_TTL)       # hash -> (ev, beatmap)
-        self._report_cache: TTLCache = TTLCache(maxsize=512, ttl=CACHE_TTL)   # (hash, user, lang) -> report
-        self._map_cache: TTLCache = TTLCache(maxsize=128, ttl=CACHE_TTL)      # md5 -> (beatmap, text)
+        self._ev_cache: TTLCache = TTLCache(maxsize=256, ttl=CACHE_TTL)  # hash -> (ev, beatmap)
+        self._report_cache: TTLCache = TTLCache(maxsize=512, ttl=CACHE_TTL)  # (hash, user, lang) -> report
+        self._map_cache: TTLCache = TTLCache(maxsize=128, ttl=CACHE_TTL)  # md5 -> (beatmap, text)
         self.stats = {"analyses": 0, "full": 0, "timing": 0, "global": 0, "ms": []}
 
     @property
     def repo(self):
         if self._repo is None:
             from database.repositories.osu_coach_repository import osu_coach_repo
+
             self._repo = osu_coach_repo
         return self._repo
 
@@ -130,6 +141,7 @@ class CoachService:
     def achievements(self):
         if self._achievements is None:
             from services.osu_achievements import get_achievement_service
+
             self._achievements = get_achievement_service()
         return self._achievements
 
@@ -185,8 +197,9 @@ class CoachService:
         return bool(osu_id and int(ev["lazer_user_id"]) == osu_id), osu_id
 
     # -- principal ---------------------------------------------------------------------
-    async def analyze(self, data: bytes, *, user_id: int, server_id: int | None, lang: str, osu_repo=None,
-                      exempt: bool = False) -> CoachReport:
+    async def analyze(
+        self, data: bytes, *, user_id: int, server_id: int | None, lang: str, osu_repo=None, exempt: bool = False
+    ) -> CoachReport:
         if len(data) > MAX_FILE_BYTES:
             raise CoachInputError("too_big")
         h = hashlib.sha256(data).hexdigest()
@@ -198,6 +211,7 @@ class CoachService:
         cached = self._ev_cache.get(h)
         if cached is None:
             from services.ai_budget import ai_budget
+
             block = ai_budget.coach_block(exempt=exempt)
             if block:
                 raise CoachLimit(block)
@@ -258,25 +272,53 @@ class CoachService:
         payload = fmod.build(ev, hist, history_rows)
         text, source = await commentary.comment(self.nlp, payload, lang, ev.get("player") or "player")
         report = CoachReport(
-            ev=ev, payload=payload, beatmap=bm or {}, replay_hash=h, comment=text, comment_source=source,
-            strengths=fmod.strengths(ev, hist), history=hist, own=own,
+            ev=ev,
+            payload=payload,
+            beatmap=bm or {},
+            replay_hash=h,
+            comment=text,
+            comment_source=source,
+            strengths=fmod.strengths(ev, hist),
+            history=hist,
+            own=own,
         )
         if own and can_store and ev["level"] != "global":
             try:
-                report.saved = await self.repo.save({
-                    "user_id": user_id, "osu_user_id": osu_id, "beatmap_id": (bm or {}).get("id"),
-                    "beatmap_md5": ev["beatmap_md5"], "replay_hash": h, "mods": "".join(ev.get("mods") or []) or "NM",
-                    "clock_rate": ev.get("rate"), "stars": ev.get("stars"), "played_at": None, "level": ev["level"],
-                    "acc": ev.get("accuracy"), "misses": ev["counts"]["miss"],
-                    "ur_real": round(ev["metrics"]["timing"]["ur"], 2) if (ev["metrics"].get("timing") or {}).get("ur") is not None else None,
-                    "mean_error": round(ev["metrics"]["timing"]["mean"], 2) if (ev["metrics"].get("timing") or {}).get("mean") is not None else None,
-                    "stats": history_stats(ev), "engine_version": ev.get("engine_version"),
-                })
+                report.saved = await self.repo.save(
+                    {
+                        "user_id": user_id,
+                        "osu_user_id": osu_id,
+                        "beatmap_id": (bm or {}).get("id"),
+                        "beatmap_md5": ev["beatmap_md5"],
+                        "replay_hash": h,
+                        "mods": "".join(ev.get("mods") or []) or "NM",
+                        "clock_rate": ev.get("rate"),
+                        "stars": ev.get("stars"),
+                        "played_at": None,
+                        "level": ev["level"],
+                        "acc": ev.get("accuracy"),
+                        "misses": ev["counts"]["miss"],
+                        "ur_real": round(ev["metrics"]["timing"]["ur"], 2)
+                        if (ev["metrics"].get("timing") or {}).get("ur") is not None
+                        else None,
+                        "mean_error": round(ev["metrics"]["timing"]["mean"], 2)
+                        if (ev["metrics"].get("timing") or {}).get("mean") is not None
+                        else None,
+                        "stats": history_stats(ev),
+                        "engine_version": ev.get("engine_version"),
+                    }
+                )
             except Exception as e:
                 logger.error(f"[Spec-032] no se pudo guardar el análisis del coach: {e}", exc_info=e)
         if own and can_store and ev["level"] == "full" and osu_id and (bm or {}).get("id") and report.saved:
             report.achievements, report.score_verified = await self._coach_achievements(
-                ev, bm, h, user_id, server_id, osu_id, history_rows,
+                ev,
+                bm,
+                h,
+                user_id,
+                server_id,
+                osu_id,
+                history_rows,
             )
         return report
 
@@ -291,13 +333,21 @@ class CoachService:
         if match is None:
             return [], False
         from services.osu_achievements import score_date
+
         evidence_data = {
-            "score_id": match.get("id") or match.get("best_id"), "beatmap_id": bm["id"],
-            "mods": "".join(ev.get("mods") or []) or "NM", "replay_hash": h[:16],
+            "score_id": match.get("id") or match.get("best_id"),
+            "beatmap_id": bm["id"],
+            "mods": "".join(ev.get("mods") or []) or "NM",
+            "replay_hash": h[:16],
         }
         try:
             codes = await self.achievements.observe_coach(
-                user_id, server_id, ev, history_rows, evidence_data, when=score_date(match),
+                user_id,
+                server_id,
+                ev,
+                history_rows,
+                evidence_data,
+                when=score_date(match),
             )
         except Exception as e:
             logger.error(f"[Spec-032] coach: fallo al revisar logros: {e}", exc_info=e)

@@ -1,9 +1,12 @@
 """Construcción de system prompts y del prompt de usuario (Spec-020: extraído de nlp_service.py sin cambios de lógica)."""
+
 from services.nlp._base import *  # noqa: F401,F403
 
 
 class PromptMixin:
-    def _get_system_prompt(self, bot_name: str, language: str = "en", active_room_users: str = "", override: str = None) -> str:
+    def _get_system_prompt(
+        self, bot_name: str, language: str = "en", active_room_users: str = "", override: str = None
+    ) -> str:
         """Obtiene el prompt de sistema adecuado según el idioma configurado ('en' o 'es') e inyecta la consciencia de identidad y alias."""
         if override:
             return override
@@ -22,9 +25,7 @@ class PromptMixin:
                     f"No te obsesiones con dar explicaciones técnicas de tu nombre ni te tomes literal cuando mencionen a otros usuarios parecidos (como Yukipo): ellos son gente del server, tú eres {clean_bot_name}."
                 )
             else:
-                name_clause = (
-                    "Te llamas Dalet. Eres una chica, habla siempre en primera persona femenina (\"yo\", \"mi\", \"estoy lista\", \"yo misma\")."
-                )
+                name_clause = "Te llamas Dalet. Eres una chica, habla siempre en primera persona femenina (\"yo\", \"mi\", \"estoy lista\", \"yo misma\")."
         else:
             if is_custom:
                 name_clause = (
@@ -63,8 +64,8 @@ class PromptMixin:
                 "   • OPCIÓN A — SOLO REACCIONAR CON EMOJI (ideal para bromas, fails, chokes o anécdotas): Responde ÚNICAMENTE con `[REACTION: <emoji>]` usando un emoji Unicode (ej. `[REACTION: 😆]`, `[REACTION: 💀]`, `[REACTION: 🤨]`, `[REACTION: 😭]`, `[REACTION: 🔥]`, `[REACTION: 🤡]`) sin texto.\n"
                 "   • OPCIÓN B — METER BAZA POR TU CUENTA (1 línea): Si el tema da para soltar un comentario espontáneo, ácido o gracioso sobre LO QUE ESTÁN HABLANDO (como una amiga más que escuchó la charla y opina del tema), escribe 1 línea natural (opcionalmente con `[REACTION: <emoji>]` al final).\n"
                 "   • OPCIÓN C — PASAR EN SILENCIO: Si es una frase suelta sin contexto, charla ajena o no tienes un comentario natural sobre el tema, responde ÚNICAMENTE con `[PASS]`."
-                if is_es else
-                "\n[PROACTIVE MODE — AUTONOMOUS INTERVENTION]:\n"
+                if is_es
+                else "\n[PROACTIVE MODE — AUTONOMOUS INTERVENTION]:\n"
                 f"1. ATTENTION: **{username} is NOT talking to you and did NOT mention you**. Server members are chatting among themselves and you are reading the channel on your own.\n"
                 "2. FORBIDDEN to speak as if the message was addressed to you: NEVER say 'you sent me', 'you asked me', 'you summoned me', or complain about lack of context. You are jumping into their conversation on your own.\n"
                 "3. If they are talking to another bot or about something where you don't belong, choose `[PASS]`.\n"
@@ -73,11 +74,13 @@ class PromptMixin:
                 "   • OPTION B — CHIME IN ON YOUR OWN (1 line): If the topic naturally invites a witty, dry, or funny remark ABOUT WHAT THEY ARE DISCUSSING (like a friend overhearing and chiming in on the topic), write 1 natural line (optionally with `[REACTION: <emoji>]` at the end).\n"
                 "   • OPTION C — SILENT PASS: If it's an out-of-context fragment, private banter, or you have nothing natural to add, reply ONLY with `[PASS]`."
             )
-            vision_context = f"\n[IMAGEN EN EL MENSAJE DE {username}: {image_description}]\n" if image_description else ""
+            vision_context = (
+                f"\n[IMAGEN EN EL MENSAJE DE {username}: {image_description}]\n" if image_description else ""
+            )
             closing_line = (
                 f"Último mensaje en el canal (de {username} hablando con el chat, NO dirigido a ti): {trigger}"
-                if is_es else
-                f"Latest message in the channel (from {username} talking to the chat, NOT addressed to you): {trigger}"
+                if is_es
+                else f"Latest message in the channel (from {username} talking to the chat, NOT addressed to you): {trigger}"
             )
             return f"{meta_header}{proactive_instructions}\n\n<contexto_chat>\n{context}\n</contexto_chat>{vision_context}\n\n{closing_line}"
 
@@ -92,6 +95,7 @@ class PromptMixin:
             familiarity = kwargs.get("familiarity")
             if familiarity:
                 from services.persona.tone import build_tone_block, compute_tone
+
                 dial = compute_tone(familiarity, mood)
                 system_hints.append(build_tone_block(dial, lang, kwargs.get("tone_calibration") or ""))
 
@@ -100,44 +104,52 @@ class PromptMixin:
                 quoted = " | ".join(f'"{ln[:120]}"' for ln in avoid_lines[-4:])
                 system_hints.append(
                     f"[NO TE REPITAS]: Ya dijiste esto hace poco en este canal: {quoted}. Responde con otra idea y otras palabras."
-                    if is_es else
-                    f"[DON'T REPEAT YOURSELF]: You recently said this in this channel: {quoted}. Answer with a different idea and different words."
+                    if is_es
+                    else f"[DON'T REPEAT YOURSELF]: You recently said this in this channel: {quoted}. Answer with a different idea and different words."
                 )
 
             if topic == "other_game":
-                system_hints.append("[DIRECTRIZ ESTRICTA: La consulta es sobre otro juego. Prohibido mencionar o recomendar osu! o puntería de círculos. Responde con mecánicas técnicas de ese juego específico.]")
+                system_hints.append(
+                    "[DIRECTRIZ ESTRICTA: La consulta es sobre otro juego. Prohibido mencionar o recomendar osu! o puntería de círculos. Responde con mecánicas técnicas de ese juego específico.]"
+                )
             elif topic == "comparison":
-                system_hints.append("[DIRECTRIZ ESTRICTA: El usuario pide comparar o elegir entre opciones. Prohibido ser neutral o decir 'ambos tienen pros y contras'. Elige un favorito con argumentos o critica ambos con humor ácido.]")
+                system_hints.append(
+                    "[DIRECTRIZ ESTRICTA: El usuario pide comparar o elegir entre opciones. Prohibido ser neutral o decir 'ambos tienen pros y contras'. Elige un favorito con argumentos o critica ambos con humor ácido.]"
+                )
             elif kwargs.get("is_opinion_req") or kwargs.get("needs_tools"):
                 if linked_user:
-                    system_hints.append(f"[DIRECTRIZ: {username} tiene la cuenta '{linked_user}' vinculada. Si pide tu opinión de su juego o skills, usa tus herramientas para consultar sus datos en silencio y dale tu veredicto. ¡NO le pidas que ejecute comandos como /skills o /top!]")
+                    system_hints.append(
+                        f"[DIRECTRIZ: {username} tiene la cuenta '{linked_user}' vinculada. Si pide tu opinión de su juego o skills, usa tus herramientas para consultar sus datos en silencio y dale tu veredicto. ¡NO le pidas que ejecute comandos como /skills o /top!]"
+                    )
                 else:
-                    system_hints.append(f"[DIRECTRIZ: {username} no tiene cuenta vinculada. Si pide que opines de él, insúltalo suavemente por no vincular su cuenta (dile que use '/link <usuario>') si quiere que analices sus stats. Hazlo de forma cínica y muy casual, sin parecer un tutorial genérico.]")
+                    system_hints.append(
+                        f"[DIRECTRIZ: {username} no tiene cuenta vinculada. Si pide que opines de él, insúltalo suavemente por no vincular su cuenta (dile que use '/link <usuario>') si quiere que analices sus stats. Hazlo de forma cínica y muy casual, sin parecer un tutorial genérico.]"
+                    )
 
             if mood == "banter":
                 system_hints.append(
                     "[DIRECTRIZ DE ÁNIMO: El usuario está en modo banter o retándote. Responde con humor seco, más afilada e irónica de lo habitual y devuélvele el golpe.]"
-                    if is_es else
-                    "[MOOD DIRECTIVE: User is in banter or teasing mode. Be sharper, wittier, and more sarcastic than usual, give it right back to them.]"
+                    if is_es
+                    else "[MOOD DIRECTIVE: User is in banter or teasing mode. Be sharper, wittier, and more sarcastic than usual, give it right back to them.]"
                 )
             elif mood == "frustrated":
                 system_hints.append(
                     "[DIRECTRIZ DE ÁNIMO: El usuario está frustrado o tilteado por fallos/chokes/juego. No seas condescendiente ni le digas que se calme. Valida su frustración con humor seco y un consejo técnico o práctico si aplica.]"
-                    if is_es else
-                    "[MOOD DIRECTIVE: User is frustrated or tilted from gameplay/chokes. Don't patronize them or tell them to calm down. Validate the frustration with dry humor and a practical note if applicable.]"
+                    if is_es
+                    else "[MOOD DIRECTIVE: User is frustrated or tilted from gameplay/chokes. Don't patronize them or tell them to calm down. Validate the frustration with dry humor and a practical note if applicable.]"
                 )
             elif mood == "serious":
                 system_hints.append(
                     "[DIRECTRIZ DE ÁNIMO: El usuario pide consejo técnico o ayuda seria. Sé directa, concisa, precisa y de alto valor técnico sin rodeos.]"
-                    if is_es else
-                    "[MOOD DIRECTIVE: User wants genuine technical advice or serious help. Be direct, concise, precise, and high-value with zero fluff.]"
+                    if is_es
+                    else "[MOOD DIRECTIVE: User wants genuine technical advice or serious help. Be direct, concise, precise, and high-value with zero fluff.]"
                 )
 
             if kwargs.get("allow_reactions"):
                 system_hints.append(
                     "[REACCIONES CON EMOJI EN DISCORD]: Puedes reaccionar físicamente al mensaje del usuario en Discord añadiendo al final de tu respuesta `[REACTION: <emoji>]` con un emoji Unicode (ej. `[REACTION: 😆]`, `[REACTION: 💀]`, `[REACTION: 🤨]`, `[REACTION: 😭]`, `[REACTION: 🔥]`, `[REACTION: 🤡]`). Úsalo cuando el mensaje cuente algo gracioso, irónico, un fail (ej. se fue la luz, chokeó un mapa), o si te piden reaccionar con un emoji. También puedes responder ÚNICAMENTE con `[REACTION: <emoji>]` sin texto si una reacción muda queda mejor. No reacciones en todos los mensajes, solo cuando encaje con naturalidad."
-                    if is_es else
-                    "[DISCORD EMOJI REACTIONS]: You can physically react to the user's message on Discord by appending `[REACTION: <emoji>]` at the end of your reply with a Unicode emoji (e.g. `[REACTION: 😆]`, `[REACTION: 💀]`, `[REACTION: 🤨]`, `[REACTION: 😭]`, `[REACTION: 🔥]`, `[REACTION: 🤡]`). Use it when the message is funny, ironic, a fail/choke, or when asked to react. You can even reply ONLY with `[REACTION: <emoji>]` with no text if a silent reaction is funnier. Use it selectively when it fits naturally."
+                    if is_es
+                    else "[DISCORD EMOJI REACTIONS]: You can physically react to the user's message on Discord by appending `[REACTION: <emoji>]` at the end of your reply with a Unicode emoji (e.g. `[REACTION: 😆]`, `[REACTION: 💀]`, `[REACTION: 🤨]`, `[REACTION: 😭]`, `[REACTION: 🔥]`, `[REACTION: 🤡]`). Use it when the message is funny, ironic, a fail/choke, or when asked to react. You can even reply ONLY with `[REACTION: <emoji>]` with no text if a silent reaction is funnier. Use it selectively when it fits naturally."
                 )
 
             dalet_custom_emojis = DaletAtoms.get_dalet_reaction_emojis()
@@ -151,8 +163,8 @@ class PromptMixin:
                     "¡NO tienes que hablar siempre! Ante un mensaje corto, random, muy sus o una barbaridad en el chat, "
                     "es mucho más gracioso responder ÚNICAMENTE con `[CUSTOM_EMOJI: nombre]` y CERO texto (Discord lo muestra gigante como sticker). "
                     "También puedes ponerlo al final de una frase corta. Usa solo nombres exactos de la lista y sin spamearlos en cada turno."
-                    if is_es else
-                    f"[DALET CUSTOM EMOJIS]: You have your own custom Discord emojis ({emoji_list_str}). "
+                    if is_es
+                    else f"[DALET CUSTOM EMOJIS]: You have your own custom Discord emojis ({emoji_list_str}). "
                     "Insert them with the exact tag `[CUSTOM_EMOJI: name]` (e.g. `[CUSTOM_EMOJI: dalet_stare]`). "
                     "Spontaneous vibe guide: `dalet_stare` for silent deadpan judgment on something absurd/sus; "
                     "`dalet_meh` for apathy/boredom; `dalet_freaky` for unhinged/freaky remarks. "
@@ -168,7 +180,7 @@ class PromptMixin:
         if kwargs.get("image_note"):
             # Spec-028: aviso de imágenes adjuntas (vistas por DeepSeek) o no vistas (límite / proveedor sin visión)
             vision_context += f"\n{kwargs['image_note']}\n"
-        
+
         context_guardrail = (
             "\n[PRIORIDAD AL PRESENTE Y REGLAS DE CONTEXTO]:\n"
             f"1. Lo prioritario y principal es el 'Mensaje actual de {username}' que está al final. Responde a lo que te dicen AHORA.\n"
@@ -181,5 +193,5 @@ class PromptMixin:
             f"8. CONCORDANCIA DE GÉNERO CON {username}: Presta atención a cómo habla {username} de sí en primera persona en su mensaje actual o en el chat ('sola', 'cansada', 'aburrida', 'yo misma', 'amiga'). Si usa marcadores femeninos, trátala siempre en femenino ('dramática', 'pesada', 'amiga', 'tranquila'). NUNCA asumas masculino por defecto ('dramático', 'amigo') si ella misma habla en femenino.\n"
             "9. ANTI-BUCLE DE CHISTES Y MEMES: Si ya hiciste un remate o broma sobre algo (ej. una frase recurrente, un apodo o un meme de la memoria del servidor), NO lo repitas en tres mensajes consecutivos ni lo metas a la fuerza si la conversación ya avanzó. Puedes volver a aludir a él si el hilo lo pide de verdad, pero varía tus remates y no suenes como un disco rayado."
         )
-        
+
         return f"{meta_header}{hint_str}{context_guardrail}\n\n<contexto_chat>\n{context}\n</contexto_chat>{shortcut_section}{vision_context}\n\nMensaje actual de {username}: {trigger}"

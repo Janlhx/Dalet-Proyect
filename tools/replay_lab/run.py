@@ -9,6 +9,7 @@ mismo cliente compartido que el bot), baja el .osu, verifica el MD5, juzga con e
 compara con los conteos del replay. Escribe report.md y report.csv en la carpeta de salida.
 Los replays nunca se copian ni se suben a ningún lado; los .osu bajados se guardan en <salida>/.cache.
 """
+
 import argparse
 import asyncio
 import csv
@@ -26,10 +27,43 @@ from tools.replay_lab import judge_stable as jsmod
 from tools.replay_lab import osr as osrmod
 
 CSV_FIELDS = [
-    "file", "client", "passed", "mods", "rate", "size_kb", "frames", "objects", "parse_ms", "judge_ms",
-    "ref_300", "ref_100", "ref_50", "ref_miss", "sim_300", "sim_100", "sim_50", "sim_miss",
-    "match", "miss_match", "abs_diff", "ref_combo", "sim_combo", "combo_match", "engine", "ur_real", "mean_error_ms", "ci95_low", "ci95_high", "hits", "notelocks",
-    "ext_judge", "ext_match", "ext_abs_diff", "ext_combo", "ext_ms", "note",
+    "file",
+    "client",
+    "passed",
+    "mods",
+    "rate",
+    "size_kb",
+    "frames",
+    "objects",
+    "parse_ms",
+    "judge_ms",
+    "ref_300",
+    "ref_100",
+    "ref_50",
+    "ref_miss",
+    "sim_300",
+    "sim_100",
+    "sim_50",
+    "sim_miss",
+    "match",
+    "miss_match",
+    "abs_diff",
+    "ref_combo",
+    "sim_combo",
+    "combo_match",
+    "engine",
+    "ur_real",
+    "mean_error_ms",
+    "ci95_low",
+    "ci95_high",
+    "hits",
+    "notelocks",
+    "ext_judge",
+    "ext_match",
+    "ext_abs_diff",
+    "ext_combo",
+    "ext_ms",
+    "note",
 ]
 
 
@@ -97,10 +131,19 @@ def _find_counts(data) -> tuple[dict | None, int | None]:
         if isinstance(data.get(key), (int, float)):
             combo = int(data[key])
     if all(k in data for k in ("great", "ok", "meh", "miss")):
-        return {"300": int(data["great"]), "100": int(data["ok"]), "50": int(data["meh"]), "miss": int(data["miss"])}, combo
+        return {
+            "300": int(data["great"]),
+            "100": int(data["ok"]),
+            "50": int(data["meh"]),
+            "miss": int(data["miss"]),
+        }, combo
     if all(k in data for k in ("count_300", "count_100", "count_50", "count_miss")):
-        return {"300": int(data["count_300"]), "100": int(data["count_100"]),
-                "50": int(data["count_50"]), "miss": int(data["count_miss"])}, combo
+        return {
+            "300": int(data["count_300"]),
+            "100": int(data["count_100"]),
+            "50": int(data["count_50"]),
+            "miss": int(data["count_miss"]),
+        }, combo
     for v in data.values():
         counts, c2 = _find_counts(v)
         if counts is not None:
@@ -128,7 +171,12 @@ def run_external(osr_path: str, osu_path: str, classic: bool) -> dict:
         counts, combo = _find_counts(data)
         if counts is None:
             return {"text": "json sin conteos", "ms": ms}
-        return {"counts": counts, "combo": combo, "ms": ms, "text": "/".join(str(counts[k]) for k in ("300", "100", "50", "miss"))}
+        return {
+            "counts": counts,
+            "combo": combo,
+            "ms": ms,
+            "text": "/".join(str(counts[k]) for k in ("300", "100", "50", "miss")),
+        }
     except Exception as e:
         return {"text": f"error: {type(e).__name__}"}
 
@@ -215,7 +263,9 @@ def write_reports(rows: list[dict], out_dir: str) -> str:
     lines = ["# Laboratorio de replays (Spec-032, fase 0)", ""]
     lines.append(f"Replays leídos: **{len(rows)}** · juzgados: **{len(judged)}**")
     lines.append("")
-    lines.append("| Motor | Cliente | Juzgados | Exacto (300/100/50/miss) | Misses iguales | Combo igual | Diferencia media | p95 ms |")
+    lines.append(
+        "| Motor | Cliente | Juzgados | Exacto (300/100/50/miss) | Misses iguales | Combo igual | Diferencia media | p95 ms |"
+    )
     lines.append("| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |")
     for client in ("stable", "lazer"):
         sub = [r for r in judged if r["client"] == client]
@@ -259,8 +309,12 @@ def write_reports(rows: list[dict], out_dir: str) -> str:
     if sizes:
         lines.append(f"Tamaño de archivo: mediana {statistics.median(sizes):.0f} KB, máximo {max(sizes):.0f} KB.")
     lines.append("")
-    lines.append("| Archivo | Cliente | Mods | Frames | Objetos | Parse ms | Juez ms | Replay 300/100/50/X | Simulado | Exacto | Combo replay/sim | osu-replay-judge | UR real | Error medio (IC95) | Nota |")
-    lines.append("| :--- | :--- | :--- | ---: | ---: | ---: | ---: | :--- | :--- | :---: | :--- | :--- | ---: | :--- | :--- |")
+    lines.append(
+        "| Archivo | Cliente | Mods | Frames | Objetos | Parse ms | Juez ms | Replay 300/100/50/X | Simulado | Exacto | Combo replay/sim | osu-replay-judge | UR real | Error medio (IC95) | Nota |"
+    )
+    lines.append(
+        "| :--- | :--- | :--- | ---: | ---: | ---: | ---: | :--- | :--- | :---: | :--- | :--- | ---: | :--- | :--- |"
+    )
     for r in rows:
         ref = "/".join(str(r[f"ref_{k}"]) for k in ("300", "100", "50", "miss")) if r["ref_300"] != "" else ""
         sim = "/".join(str(r[f"sim_{k}"]) for k in ("300", "100", "50", "miss")) if r["sim_300"] != "" else ""
@@ -295,7 +349,9 @@ async def main_async(folders: list[str], out_dir: str) -> int:
         for i, path in enumerate(files, 1):
             row = await analyze(path, maps)
             rows.append(row)
-            print(f"[{i}/{len(files)}] {row['client'] or '?':6} {row['match'] or '-':3} {row['file'][:70]} {row['note']}")
+            print(
+                f"[{i}/{len(files)}] {row['client'] or '?':6} {row['match'] or '-':3} {row['file'][:70]} {row['note']}"
+            )
     finally:
         await maps.close()
     md = write_reports(rows, out_dir)

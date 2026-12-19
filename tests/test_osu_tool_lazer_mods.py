@@ -2,6 +2,7 @@
 
 Antes: "sequence item 0: expected str instance, dict found" en get_recent_osu_play / get_top_osu_play.
 """
+
 import asyncio
 import json
 from unittest.mock import AsyncMock, MagicMock
@@ -29,23 +30,28 @@ def _score(mods):
 
 def _nlp(scores):
     nlp = NLPService(osu_service=MagicMock())
-    nlp.osu_service.get_user = AsyncMock(return_value={"id": 1, "username": "kuro", "statistics": {"pp": 9000, "global_rank": 1500}})
+    nlp.osu_service.get_user = AsyncMock(
+        return_value={"id": 1, "username": "kuro", "statistics": {"pp": 9000, "global_rank": 1500}}
+    )
     nlp.osu_service.get_user_recent_scores = AsyncMock(return_value=scores)
     nlp.osu_service.get_user_best_scores = AsyncMock(return_value=scores)
     return nlp
 
 
-@pytest.mark.parametrize("mods,expected", [
-    ([{"acronym": "HD"}, {"acronym": "DT"}], "HDDT"),
-    ([{"acronym": "DT", "settings": {"speed_change": 1.5}}], "DT"),
-    ([{"acronym": "DT", "settings": {"speed_change": 1.2}}, {"acronym": "HD"}], "DT(1.2x)HD"),
-    ([{"acronym": "HT", "settings": {"speed_change": 0.8}}], "HT(0.8x)"),
-    ([{"acronym": "CL"}], "None"),
-    (["HD", "HR"], "HDHR"),
-    (72, "HDDT"),
-    ([], "None"),
-    (None, "None"),
-])
+@pytest.mark.parametrize(
+    "mods,expected",
+    [
+        ([{"acronym": "HD"}, {"acronym": "DT"}], "HDDT"),
+        ([{"acronym": "DT", "settings": {"speed_change": 1.5}}], "DT"),
+        ([{"acronym": "DT", "settings": {"speed_change": 1.2}}, {"acronym": "HD"}], "DT(1.2x)HD"),
+        ([{"acronym": "HT", "settings": {"speed_change": 0.8}}], "HT(0.8x)"),
+        ([{"acronym": "CL"}], "None"),
+        (["HD", "HR"], "HDHR"),
+        (72, "HDDT"),
+        ([], "None"),
+        (None, "None"),
+    ],
+)
 def test_mods_text(mods, expected):
     assert mods_text(mods) == expected
 

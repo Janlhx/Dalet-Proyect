@@ -1,8 +1,8 @@
+import json
 import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
-import json
-import os
-from services.nlp_service import NLPService, ACTION_TO_TOOL_MAP, BEATMAP_VIBE_KEYWORDS
+
+from services.nlp_service import ACTION_TO_TOOL_MAP, BEATMAP_VIBE_KEYWORDS, NLPService
 
 
 class TestJevExpansion(unittest.IsolatedAsyncioTestCase):
@@ -84,11 +84,7 @@ class TestJevExpansion(unittest.IsolatedAsyncioTestCase):
         mock_shortcut.return_value = "Acabas de hacer 1-miss en 6.2★ con 97.4% de acc."
 
         reply = await self.nlp.generate_reply(
-            trigger="pásame mi última play",
-            context="",
-            username="TestUser",
-            user_id=12345,
-            language="es"
+            trigger="pásame mi última play", context="", username="TestUser", user_id=12345, language="es"
         )
 
         mock_shortcut.assert_called_once()
@@ -110,11 +106,7 @@ class TestJevExpansion(unittest.IsolatedAsyncioTestCase):
         mock_deepseek.return_value = "No tienes cuenta enlazada, usa /link primero."
 
         reply = await self.nlp.generate_reply(
-            trigger="pásame mi última play",
-            context="",
-            username="UnlinkedUser",
-            user_id=99999,
-            language="es"
+            trigger="pásame mi última play", context="", username="UnlinkedUser", user_id=99999, language="es"
         )
 
         mock_shortcut.assert_not_called()
@@ -124,11 +116,7 @@ class TestJevExpansion(unittest.IsolatedAsyncioTestCase):
         """Verifica que cada user_mood inyecte la directiva adecuada al prompt formateado."""
         # Banter en español
         prompt_banter_es = self.nlp._format_user_prompt_with_context(
-            trigger="eres malísima",
-            context="",
-            username="UserA",
-            user_mood="banter",
-            language="es"
+            trigger="eres malísima", context="", username="UserA", user_mood="banter", language="es"
         )
         self.assertIn("DIRECTRIZ DE ÁNIMO: El usuario está en modo banter", prompt_banter_es)
 
@@ -138,7 +126,7 @@ class TestJevExpansion(unittest.IsolatedAsyncioTestCase):
             context="",
             username="UserB",
             user_mood="frustrated",
-            language="en"
+            language="en",
         )
         self.assertIn("MOOD DIRECTIVE: User is frustrated or tilted", prompt_frust_en)
 
@@ -148,7 +136,7 @@ class TestJevExpansion(unittest.IsolatedAsyncioTestCase):
             context="",
             username="UserC",
             user_mood="serious",
-            language="es"
+            language="es",
         )
         self.assertIn("DIRECTRIZ DE ÁNIMO: El usuario pide consejo técnico", prompt_serious_es)
 
@@ -156,40 +144,37 @@ class TestJevExpansion(unittest.IsolatedAsyncioTestCase):
         """Verifica que shortcut_tool_data se incluya en el cuerpo del prompt."""
         data_json = '{"player": "Litxe", "top": "500pp"}'
         prompt = self.nlp._format_user_prompt_with_context(
-            trigger="mi top",
-            context="",
-            username="Litxe",
-            shortcut_tool_data=data_json,
-            language="es"
+            trigger="mi top", context="", username="Litxe", shortcut_tool_data=data_json, language="es"
         )
         self.assertIn("[DATOS TÉCNICOS CONSULTADOS AUTÓNOMAMENTE]:", prompt)
         self.assertIn(data_json, prompt)
 
     async def test_recommend_beatmaps_tool_execution(self):
         """Verifica la ejecución técnica de la herramienta recommend_beatmaps (modo lite)."""
-        self.mock_osu_service.recommend_beatmaps_smart = AsyncMock(return_value={
-            "vibe": "streams",
-            "mode": "osu",
-            "mods": [],
-            "target_sr": (6.5, 8.0),
-            "profile_summary": None,
-            "recommendations": [
-                {
-                    "beatmap_id": 123456,
-                    "title": "Modern Stream Map",
-                    "artist": "Kurokotei",
-                    "version": "Extra",
-                    "stars": 7.3,
-                    "bpm": 200,
-                    "pp_98": 480,
-                    "url": "https://osu.ppy.sh/b/123456",
-                }
-            ],
-        })
+        self.mock_osu_service.recommend_beatmaps_smart = AsyncMock(
+            return_value={
+                "vibe": "streams",
+                "mode": "osu",
+                "mods": [],
+                "target_sr": (6.5, 8.0),
+                "profile_summary": None,
+                "recommendations": [
+                    {
+                        "beatmap_id": 123456,
+                        "title": "Modern Stream Map",
+                        "artist": "Kurokotei",
+                        "version": "Extra",
+                        "stars": 7.3,
+                        "bpm": 200,
+                        "pp_98": 480,
+                        "url": "https://osu.ppy.sh/b/123456",
+                    }
+                ],
+            }
+        )
 
         result_raw = await self.nlp._execute_osu_tool(
-            "recommend_beatmaps",
-            {"vibe": "streams", "star_min": 6.5, "star_max": 8.0, "mode": "osu"}
+            "recommend_beatmaps", {"vibe": "streams", "star_min": 6.5, "star_max": 8.0, "mode": "osu"}
         )
         data = json.loads(result_raw)
         self.assertEqual(data.get("vibe"), "streams")

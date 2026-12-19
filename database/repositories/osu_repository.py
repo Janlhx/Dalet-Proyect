@@ -1,5 +1,6 @@
 from database.repositories.base_repository import BaseRepository
 
+
 class OsuRepository(BaseRepository):
     _server_links_cache: dict[tuple[int, str], str] = {}
     _schema_ensured: bool = False
@@ -100,15 +101,14 @@ class OsuRepository(BaseRepository):
 
         if srv != "bancho":
             row = await self.fetch_one(
-                "SELECT OsuUsername FROM OsuServerLinks WHERE UserID = ? AND OsuServer = ? LIMIT 1",
-                user_id, srv
+                "SELECT OsuUsername FROM OsuServerLinks WHERE UserID = ? AND OsuServer = ? LIMIT 1", user_id, srv
             )
             uname = self._extract_col(row, "OsuUsername", 0)
             if not uname and srv.startswith("akatsuki"):
                 # Vanilla, Relax y Autopilot comparten cuenta en Akatsuki
                 row = await self.fetch_one(
                     "SELECT OsuUsername FROM OsuServerLinks WHERE UserID = ? AND OsuServer LIKE 'akatsuki%' ORDER BY UpdatedAt DESC LIMIT 1",
-                    user_id
+                    user_id,
                 )
                 uname = self._extract_col(row, "OsuUsername", 0)
             if uname:
@@ -118,15 +118,11 @@ class OsuRepository(BaseRepository):
 
         # Bancho: consultar OsuServerLinks y hacer fallback a la tabla legacy OsuAccounts
         bancho_row = await self.fetch_one(
-            "SELECT OsuUsername FROM OsuServerLinks WHERE UserID = ? AND OsuServer = 'bancho' LIMIT 1",
-            user_id
+            "SELECT OsuUsername FROM OsuServerLinks WHERE UserID = ? AND OsuServer = 'bancho' LIMIT 1", user_id
         )
         uname = self._extract_col(bancho_row, "OsuUsername", 0)
         if not uname:
-            legacy_row = await self.fetch_one(
-                "SELECT OsuUsername FROM OsuAccounts WHERE UserID = ? LIMIT 1",
-                user_id
-            )
+            legacy_row = await self.fetch_one("SELECT OsuUsername FROM OsuAccounts WHERE UserID = ? LIMIT 1", user_id)
             uname = self._extract_col(legacy_row, "OsuUsername", 0)
         if uname:
             self._server_links_cache[cache_key] = uname
@@ -149,8 +145,7 @@ class OsuRepository(BaseRepository):
         await self._ensure_server_links_schema()
         # Asegurar fila en Users sin sobreescribir el nombre de Discord si ya existe
         await self.execute(
-            "INSERT INTO Users (UserID, UserName) VALUES (?, ?) ON CONFLICT(UserID) DO NOTHING",
-            user_id, username
+            "INSERT INTO Users (UserID, UserName) VALUES (?, ?) ON CONFLICT(UserID) DO NOTHING", user_id, username
         )
         res = await self.execute(
             """
@@ -166,7 +161,15 @@ class OsuRepository(BaseRepository):
                 Accuracy = excluded.Accuracy,
                 UpdatedAt = CURRENT_TIMESTAMP
             """,
-            user_id, srv, username, osu_id, mode, pp, global_rank, country_rank, accuracy
+            user_id,
+            srv,
+            username,
+            osu_id,
+            mode,
+            pp,
+            global_rank,
+            country_rank,
+            accuracy,
         )
         if res is None:
             raise RuntimeError(f"Failed to persist osu! link for user_id={user_id} server={srv}")
@@ -191,7 +194,9 @@ class OsuRepository(BaseRepository):
                     CountryRank = excluded.CountryRank,
                     Accuracy = excluded.Accuracy
             """
-            bancho_res = await self.execute(query, user_id, username, osu_id, mode, pp, global_rank, country_rank, accuracy)
+            bancho_res = await self.execute(
+                query, user_id, username, osu_id, mode, pp, global_rank, country_rank, accuracy
+            )
             if bancho_res is None:
                 raise RuntimeError(f"Failed to persist Bancho account for user_id={user_id}")
             return bancho_res
@@ -218,7 +223,16 @@ class OsuRepository(BaseRepository):
         query = "DELETE FROM OsuAccounts WHERE UserID = ?"
         return await self.execute(query, user_id)
 
-    async def update_cached_stats(self, user_id: int, osu_username: str, pp: float, global_rank: int, country_rank: int, accuracy: float, mode: str = "osu"):
+    async def update_cached_stats(
+        self,
+        user_id: int,
+        osu_username: str,
+        pp: float,
+        global_rank: int,
+        country_rank: int,
+        accuracy: float,
+        mode: str = "osu",
+    ):
         """Actualiza las estadísticas cacheadas de un usuario en OsuAccounts sin alterar su PlayMode preferido si no coincide."""
         query = """
             UPDATE OsuAccounts
@@ -235,7 +249,8 @@ class OsuRepository(BaseRepository):
         """Spec-029: pp y rank cacheados (del último /op) para detectar saltos de rank y marcas de pp."""
         row = await self.fetch_one(
             "SELECT PP, GlobalRank FROM OsuAccounts WHERE UserID = ? AND (PlayMode = ? OR PlayMode IS NULL)",
-            user_id, mode,
+            user_id,
+            mode,
         )
         if not row:
             return None
@@ -277,19 +292,20 @@ class OsuRepository(BaseRepository):
                 try:
                     results.append(dict(r))
                 except Exception:
-                    results.append({
-                        "UserID": r[0] if len(r) > 0 else None,
-                        "UserName": r[1] if len(r) > 1 else None,
-                        "OsuUsername": r[2] if len(r) > 2 else (r[1] if len(r) > 1 else None),
-                        "OsuUserID": r[3] if len(r) > 3 else None,
-                        "PlayMode": r[4] if len(r) > 4 else mode_clean,
-                        "PP": r[5] if len(r) > 5 else 0,
-                        "GlobalRank": r[6] if len(r) > 6 else None,
-                        "CountryRank": r[7] if len(r) > 7 else None,
-                        "Accuracy": r[8] if len(r) > 8 else 0,
-                    })
+                    results.append(
+                        {
+                            "UserID": r[0] if len(r) > 0 else None,
+                            "UserName": r[1] if len(r) > 1 else None,
+                            "OsuUsername": r[2] if len(r) > 2 else (r[1] if len(r) > 1 else None),
+                            "OsuUserID": r[3] if len(r) > 3 else None,
+                            "PlayMode": r[4] if len(r) > 4 else mode_clean,
+                            "PP": r[5] if len(r) > 5 else 0,
+                            "GlobalRank": r[6] if len(r) > 6 else None,
+                            "CountryRank": r[7] if len(r) > 7 else None,
+                            "Accuracy": r[8] if len(r) > 8 else 0,
+                        }
+                    )
         return results
-
 
     async def get_recommended_maps(self, min_stars: float, max_stars: float, focus: str, limit: int = 5) -> list:
         """Obtiene mapas recomendados según rango de estrellas y habilidad técnica."""
@@ -307,7 +323,9 @@ class OsuRepository(BaseRepository):
 
         # Fallback 1: Si no hay mapas con esa debilidad específica, buscar con 'consistencia general'
         if focus != "consistencia general":
-            results = await self.fetch_all(query, min_stars, max_stars, "consistencia general", "consistencia general", limit)
+            results = await self.fetch_all(
+                query, min_stars, max_stars, "consistencia general", "consistencia general", limit
+            )
             if results:
                 return [dict(r) for r in results]
 
@@ -321,4 +339,3 @@ class OsuRepository(BaseRepository):
         """
         results = await self.fetch_all(query_any, min_stars, max_stars, limit)
         return [dict(r) for r in results]
-

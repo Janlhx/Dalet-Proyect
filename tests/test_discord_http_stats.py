@@ -1,4 +1,5 @@
 """Contador de peticiones HTTP a Discord (por ruta y resultado) y 429 reintentados en silencio."""
+
 import asyncio
 import logging
 from types import SimpleNamespace
@@ -65,12 +66,14 @@ def test_wrapper_is_idempotent():
 
 
 def test_normalize_url_removes_ids_tokens_and_emoji():
-    assert dhs.normalize_url(
-        "https://discord.com/api/v10/channels/123456789/messages/987/reactions/%E2%9C%85/@me"
-    ) == "/channels/{id}/messages/{id}/reactions/{emoji}/@me"
-    assert dhs.normalize_url(
-        "https://discord.com/api/v10/interactions/111/aW50ZXJhY3Rpb24/callback?with_response=true"
-    ) == "/interactions/{id}/{token}/callback"
+    assert (
+        dhs.normalize_url("https://discord.com/api/v10/channels/123456789/messages/987/reactions/%E2%9C%85/@me")
+        == "/channels/{id}/messages/{id}/reactions/{emoji}/@me"
+    )
+    assert (
+        dhs.normalize_url("https://discord.com/api/v10/interactions/111/aW50ZXJhY3Rpb24/callback?with_response=true")
+        == "/interactions/{id}/{token}/callback"
+    )
 
 
 def test_log_handler_counts_silently_retried_429_from_discord_record():
@@ -78,15 +81,26 @@ def test_log_handler_counts_silently_retried_429_from_discord_record():
     handler = dhs._RateLimitLogHandler(target=stats)
     # Exactamente como lo emite discord/http.py (2.x)
     record = logging.LogRecord(
-        "discord.http", logging.WARNING, "http.py", 1,
+        "discord.http",
+        logging.WARNING,
+        "http.py",
+        1,
         "We are being rate limited. %s %s responded with 429. Retrying in %.2f seconds.",
-        ("POST", "https://discord.com/api/v10/channels/42/messages", 1.25), None,
+        ("POST", "https://discord.com/api/v10/channels/42/messages", 1.25),
+        None,
     )
     handler.emit(record)
-    handler.emit(logging.LogRecord(
-        "discord.http", logging.WARNING, "http.py", 1,
-        "Global rate limit has been hit. Retrying in %.2f seconds.", (2.0,), None,
-    ))
+    handler.emit(
+        logging.LogRecord(
+            "discord.http",
+            logging.WARNING,
+            "http.py",
+            1,
+            "Global rate limit has been hit. Retrying in %.2f seconds.",
+            (2.0,),
+            None,
+        )
+    )
     # Otro WARNING cualquiera no cuenta
     handler.emit(logging.LogRecord("discord.http", logging.WARNING, "http.py", 1, "otra cosa %s", ("x",), None))
 

@@ -1,4 +1,5 @@
 """Imports y constantes compartidas por los módulos de services/nlp (Spec-020)."""
+
 try:
     from google import genai
     from google.genai import types
@@ -14,17 +15,19 @@ except ImportError:
     Noul = None
     Score = None
 
-import os
-import re
-import httpx
-import logging
 import asyncio
 import hashlib
 import ipaddress
 import json
+import logging
+import os
+import re
 import time
 from urllib.parse import urlparse
+
+import httpx
 from dotenv import load_dotenv
+
 from database.repositories.user_repository import UserRepository
 from database.sqlite_manager import SQLiteManager
 from handlers.modules.dalet_osuanalyzer import OsuAnalyzer

@@ -1,4 +1,5 @@
 """Guardia anti-SSRF para URLs que el modelo pide abrir (Spec-020)."""
+
 from services.nlp._imports import *  # noqa: F401,F403
 
 _BLOCKED_HOSTNAMES = {
@@ -61,5 +62,6 @@ def is_safe_public_url(target_url: str) -> tuple[bool, str]:
             return False, "Dominio sin TLD público válido (protección SSRF)."
 
     return True, raw
+
 
 __all__ = ["is_safe_public_url", "_BLOCKED_HOSTNAMES"]

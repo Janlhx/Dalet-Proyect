@@ -1,12 +1,20 @@
 """Proveedor Google Gemini (Spec-020: extraído de nlp_service.py sin cambios de lógica)."""
+
 from services.nlp._base import *  # noqa: F401,F403
 
 
 class GeminiMixin:
     async def _generate_gemini_reply(
-        self, trigger: str, context: str, username: str,
-        bot_name: str, image_description: str = "", needs_web_search: bool = False,
-        is_reactive: bool = False, is_fallback: bool = False, **kwargs
+        self,
+        trigger: str,
+        context: str,
+        username: str,
+        bot_name: str,
+        image_description: str = "",
+        needs_web_search: bool = False,
+        is_reactive: bool = False,
+        is_fallback: bool = False,
+        **kwargs,
     ):
         if not self.client:
             return None
@@ -32,10 +40,7 @@ class GeminiMixin:
         max_tokens = kwargs.get("max_tokens") or kwargs.get("max_tokens_override") or 1500
 
         config = types.GenerateContentConfig(
-            system_instruction=system_prompt,
-            temperature=0.8,
-            max_output_tokens=max_tokens,
-            tools=tools
+            system_instruction=system_prompt, temperature=0.8, max_output_tokens=max_tokens, tools=tools
         )
 
         for model_name in models_to_try:
@@ -43,12 +48,8 @@ class GeminiMixin:
             try:
                 logger.info(f"Llamando Gemini: {model_name} (fallback={is_fallback}, search={needs_web_search})")
                 response = await asyncio.wait_for(
-                    self.client.aio.models.generate_content(
-                        model=model_name,
-                        contents=prompt,
-                        config=config
-                    ),
-                    timeout=6.0
+                    self.client.aio.models.generate_content(model=model_name, contents=prompt, config=config),
+                    timeout=6.0,
                 )
 
                 if response and response.text:
@@ -69,17 +70,19 @@ class GeminiMixin:
 
                     asyncio.create_task(self._record_telemetry_delta("gemini", 1, p_tokens, c_tokens, 0.0))
 
-                    self.telemetry["recent_interactions"].append({
-                        "provider": "Gemini",
-                        "model": model_name,
-                        "user": username,
-                        "trigger": trigger[:50] + ("..." if len(trigger) > 50 else ""),
-                        **self._feed_extras(reply_text),
-                        "latency_ms": latency_ms,
-                        "prompt_tokens": p_tokens,
-                        "completion_tokens": c_tokens,
-                        "timestamp": time.strftime("%H:%M:%S")
-                    })
+                    self.telemetry["recent_interactions"].append(
+                        {
+                            "provider": "Gemini",
+                            "model": model_name,
+                            "user": username,
+                            "trigger": trigger[:50] + ("..." if len(trigger) > 50 else ""),
+                            **self._feed_extras(reply_text),
+                            "latency_ms": latency_ms,
+                            "prompt_tokens": p_tokens,
+                            "completion_tokens": c_tokens,
+                            "timestamp": time.strftime("%H:%M:%S"),
+                        }
+                    )
                     if len(self.telemetry["recent_interactions"]) > 30:
                         self.telemetry["recent_interactions"].pop(0)
 

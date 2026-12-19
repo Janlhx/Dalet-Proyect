@@ -13,24 +13,25 @@ Regla de jan: **no desinformar.** Por eso cada número dice de qué nivel sale:
 Un número siempre se puede mostrar; una AFIRMACIÓN ("tocas tarde", "peor en saltos") necesita pasar
 las reglas de la sección 6.3 (`claim`). Si no pasa, el hecho viaja con `claim: "none"`.
 """
+
 import bisect
 import math
 import statistics
 
 # -- umbrales (sección 6) ------------------------------------------------------------
-STREAM_GAP_MS = 125.0        # 1/4 a >= 120 BPM, en tiempo real
+STREAM_GAP_MS = 125.0  # 1/4 a >= 120 BPM, en tiempo real
 STREAM_MIN, BURST_MIN = 5, 3
 JUMP_DIAMETERS = 2.5
 JUMP_MAX_GAP_MS = 250.0
-BREAK_GAP_MS = 2000.0        # hueco que cuenta como "después de un break" si el .osu no lo marca
+BREAK_GAP_MS = 2000.0  # hueco que cuenta como "después de un break" si el .osu no lo marca
 PEAK_FRACTION = 0.20
-SECTION_BEATS = 32           # ~8 compases de 4/4
-MIN_TIMING_HITS = 50         # temprano/tarde y UR "con confianza"
-MIN_GROUP_HITS = 20          # comparar grupos (patrón, tercio, sección)
+SECTION_BEATS = 32  # ~8 compases de 4/4
+MIN_TIMING_HITS = 50  # temprano/tarde y UR "con confianza"
+MIN_GROUP_HITS = 20  # comparar grupos (patrón, tercio, sección)
 MIN_JUMPS = 15
 MIN_BIAS_MS = 3.0
 UR_DIFF = 0.15
-FAST_PRESS_MS = 125.0        # dos toques así de seguidos = ritmo de stream
+FAST_PRESS_MS = 125.0  # dos toques así de seguidos = ritmo de stream
 BPM_BUCKET = 20
 MIN_BPM_SIDE = 20
 LIFE_DROP = 0.25
@@ -103,8 +104,15 @@ def _end_pos(objs, positions, i, hr: bool = False):
     return positions[i]
 
 
-def tag_objects(objs: list, positions: list, radius: float, rate: float, breaks: list | None = None,
-                peak_flags: list | None = None, hr: bool = False) -> list[set]:
+def tag_objects(
+    objs: list,
+    positions: list,
+    radius: float,
+    rate: float,
+    breaks: list | None = None,
+    peak_flags: list | None = None,
+    hr: bool = False,
+) -> list[set]:
     """Etiquetas por objeto: stream, burst, jump, slider, after_break, peak, third0/1/2."""
     tags = [set() for _ in objs]
     n = len(objs)
@@ -115,7 +123,9 @@ def tag_objects(objs: list, positions: list, radius: float, rate: float, breaks:
     run = [0]
     for i in range(1, n + 1):
         cont = (
-            i < n and objs[i].kind == "circle" and objs[i - 1].kind == "circle"
+            i < n
+            and objs[i].kind == "circle"
+            and objs[i - 1].kind == "circle"
             and (objs[i].time - objs[i - 1].time) / rate <= STREAM_GAP_MS
         )
         if cont:
@@ -139,15 +149,21 @@ def tag_objects(objs: list, positions: list, radius: float, rate: float, breaks:
         if i == 0 or o.kind == "spinner":
             continue
         prev = objs[i - 1]
-        if prev.kind == "spinner" or any(prev.time < b0 and o.time >= b1 for b0, b1 in breaks) or (
-            (o.time - prev.end_time) / rate >= BREAK_GAP_MS
+        if (
+            prev.kind == "spinner"
+            or any(prev.time < b0 and o.time >= b1 for b0, b1 in breaks)
+            or ((o.time - prev.end_time) / rate >= BREAK_GAP_MS)
         ):
             tags[i].add("after_break")
             continue
         px, py = _end_pos(objs, positions, i - 1, hr)
         cx, cy = positions[i]
         gap = (o.time - prev.end_time) / rate
-        if o.kind != "spinner" and math.hypot(cx - px, cy - py) >= JUMP_DIAMETERS * 2 * radius and gap <= JUMP_MAX_GAP_MS:
+        if (
+            o.kind != "spinner"
+            and math.hypot(cx - px, cy - py) >= JUMP_DIAMETERS * 2 * radius
+            and gap <= JUMP_MAX_GAP_MS
+        ):
             tags[i].add("jump")
     return tags
 
@@ -235,7 +251,11 @@ def key_usage(presses: list, rate: float) -> dict:
         above = [a for kk in keys if kk >= k for a in buckets[kk]]
         if len(below) < MIN_BPM_SIDE or len(above) < MIN_BPM_SIDE:
             continue
-        if sum(above) / len(above) >= 0.5 and sum(below) / len(below) < 0.5 and sum(buckets[k]) / len(buckets[k]) >= 0.5:
+        if (
+            sum(above) / len(above) >= 0.5
+            and sum(below) / len(below) < 0.5
+            and sum(buckets[k]) / len(buckets[k]) >= 0.5
+        ):
             out["switch_bpm"] = k
             break
     return out
@@ -251,7 +271,7 @@ def life_drops(life: list) -> dict:
     for i, (t, v) in enumerate(life):
         while life[j][0] < t - LIFE_DROP_WINDOW_MS:
             j += 1
-        peak_t, peak_v = max(life[j:i + 1], key=lambda p: p[1])
+        peak_t, peak_v = max(life[j : i + 1], key=lambda p: p[1])
         if peak_v - v >= LIFE_DROP and (not drops or t - drops[-1]["t"] > LIFE_DROP_WINDOW_MS):
             drops.append({"t": t, "from": peak_v, "to": v})
     # Las 3 caídas más grandes, mostradas en orden cronológico.
@@ -329,14 +349,22 @@ def group_stats(res, tags: list[set], name: str, full: bool) -> dict:
     members = [i for i, tg in enumerate(tags) if name in tg and res.objs[i].kind != "spinner"]
     errors = [res.records[i]["error"] for i in members if i in res.records and res.results.get(i) != "miss"]
     st = timing_stats(errors)
-    out = {"group": name, "objects": len(members), "hits": len(errors), "ur": st["ur"] if st else None,
-           "mean": st["mean"] if st else None}
+    out = {
+        "group": name,
+        "objects": len(members),
+        "hits": len(errors),
+        "ur": st["ur"] if st else None,
+        "mean": st["mean"] if st else None,
+    }
     if full:
         bad = sum(1 for i in members if res.results.get(i) in ("100", "50", "miss"))
-        out.update({
-            "miss": sum(1 for i in members if res.results.get(i) == "miss"),
-            "bad": bad, "error_rate": bad / len(members) if members else None,
-        })
+        out.update(
+            {
+                "miss": sum(1 for i in members if res.results.get(i) == "miss"),
+                "bad": bad,
+                "error_rate": bad / len(members) if members else None,
+            }
+        )
     return out
 
 
@@ -361,14 +389,24 @@ def mean_strain(objs, tags, strains, section_ms, rate, third: int) -> float | No
     t0 = objs[0].time
     vals = [
         strains[min(len(strains) - 1, max(0, int((o.time - t0) / rate / section_ms)))]
-        for i, o in enumerate(objs) if f"third{third}" in tags[i]
+        for i, o in enumerate(objs)
+        if f"third{third}" in tags[i]
     ]
     return statistics.fmean(vals) if vals else None
 
 
 # -- todo junto -------------------------------------------------------------------------
-def analyze(*, info, res, level: str, rate: float, beatmap=None, strains: list | None = None,
-            section_ms: float = 400.0, hr: bool = False) -> dict:
+def analyze(
+    *,
+    info,
+    res,
+    level: str,
+    rate: float,
+    beatmap=None,
+    strains: list | None = None,
+    section_ms: float = 400.0,
+    hr: bool = False,
+) -> dict:
     """Calcula todo lo que el nivel permite. `res` puede ser None (nivel global)."""
     out: dict = {"level": level}
     presses = key_presses(info.frames)
@@ -377,8 +415,11 @@ def analyze(*, info, res, level: str, rate: float, beatmap=None, strains: list |
     if res is None or level == "global":
         return out
 
-    errors = [res.records[i]["error"] for i in res.records if res.results.get(i) != "miss"
-              and res.objs[i].kind != "spinner"] if res.records else list(res.errors_real)
+    errors = (
+        [res.records[i]["error"] for i in res.records if res.results.get(i) != "miss" and res.objs[i].kind != "spinner"]
+        if res.records
+        else list(res.errors_real)
+    )
     st = timing_stats(errors)
     out["timing"] = st
     out["bias"] = bias_claim(st)
@@ -405,8 +446,11 @@ def analyze(*, info, res, level: str, rate: float, beatmap=None, strains: list |
     # Tramos de ~8 compases: el de más UR (solo los que tienen >= 20 golpes)
     secs = []
     for a, b in sections(res.objs, getattr(beatmap, "beats", None)):
-        errs = [res.records[i]["error"] for i, o in enumerate(res.objs)
-                if a <= o.time < b and i in res.records and res.results.get(i) != "miss" and o.kind != "spinner"]
+        errs = [
+            res.records[i]["error"]
+            for i, o in enumerate(res.objs)
+            if a <= o.time < b and i in res.records and res.results.get(i) != "miss" and o.kind != "spinner"
+        ]
         s2 = timing_stats(errs)
         if s2 and s2["n"] >= MIN_GROUP_HITS:
             secs.append({"start": a, "end": b, "ur": s2["ur"], "n": s2["n"]})
@@ -420,8 +464,11 @@ def analyze(*, info, res, level: str, rate: float, beatmap=None, strains: list |
                 tg.add("calm")
         peak_g, calm_g = group_stats(res, tags, "peak", full), group_stats(res, tags, "calm", full)
         c = compare(peak_g, calm_g, full)
-        out["peak"] = {"peak": peak_g, "calm": calm_g,
-                       "claim": {"worse_in_a": "skill_wall", "worse_in_b": "calm_worse"}.get(c, "none")}
+        out["peak"] = {
+            "peak": peak_g,
+            "calm": calm_g,
+            "claim": {"worse_in_a": "skill_wall", "worse_in_b": "calm_worse"}.get(c, "none"),
+        }
 
     if not full:
         return out
@@ -434,13 +481,17 @@ def analyze(*, info, res, level: str, rate: float, beatmap=None, strains: list |
         g = group_stats(res, tags, name, True)
         if g["objects"]:
             patterns[name] = g
-    others = [i for i, tg in enumerate(tags) if not ({"stream", "burst", "jump"} & tg) and res.objs[i].kind != "spinner"]
+    others = [
+        i for i, tg in enumerate(tags) if not ({"stream", "burst", "jump"} & tg) and res.objs[i].kind != "spinner"
+    ]
     for i in others:
         tags[i].add("rest")
     patterns["rest"] = group_stats(res, tags, "rest", True)
     out["patterns"] = patterns
     out["pattern_claims"] = {
-        name: compare(patterns[name], patterns["rest"], True, rate_only=True) for name in ("stream", "jump") if name in patterns
+        name: compare(patterns[name], patterns["rest"], True, rate_only=True)
+        for name in ("stream", "jump")
+        if name in patterns
     }
     for m in out["misses"]:
         m["tags"] = sorted(t for t in tags[m["i"]] if not t.startswith("third") and t not in ("calm", "rest"))

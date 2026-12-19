@@ -1,4 +1,5 @@
 """Pausa global y permisos: ningún módulo escribe en Discord durante un bloqueo de IP o sin permiso."""
+
 import asyncio
 import time
 from unittest.mock import AsyncMock, MagicMock

@@ -1,4 +1,5 @@
 """Ayudas para las pruebas del coach (Spec-032): arman .osr y .osu sintéticos (ningún replay real en el repo)."""
+
 import json
 import lzma
 import struct
@@ -29,14 +30,28 @@ def frames_text(frames: list[tuple[float, float, float, int]]) -> str:
     return ",".join(parts) + ","
 
 
-def make_osr(frames, *, md5="0" * 32, player="tester", counts=(0, 0, 0, 0), combo=0, mods=0, mode=0,
-             version=20240101, life="", lazer: dict | None = None, raw_frames: bytes | None = None) -> bytes:
+def make_osr(
+    frames,
+    *,
+    md5="0" * 32,
+    player="tester",
+    counts=(0, 0, 0, 0),
+    combo=0,
+    mods=0,
+    mode=0,
+    version=20240101,
+    life="",
+    lazer: dict | None = None,
+    raw_frames: bytes | None = None,
+) -> bytes:
     c300, c100, c50, miss = counts
     body = bytes([mode]) + struct.pack("<i", version) + _string(md5) + _string(player) + _string("r" * 32)
     body += struct.pack("<hhhhhh", c300, c100, c50, 0, 0, miss)
     body += struct.pack("<i", 123456) + struct.pack("<h", combo) + b"\x00" + struct.pack("<i", mods)
     body += _string(life) + struct.pack("<q", 638000000000000000)
-    data = raw_frames if raw_frames is not None else lzma.compress(frames_text(frames).encode(), format=lzma.FORMAT_ALONE)
+    data = (
+        raw_frames if raw_frames is not None else lzma.compress(frames_text(frames).encode(), format=lzma.FORMAT_ALONE)
+    )
     body += struct.pack("<i", len(data)) + data + struct.pack("<q", 0)
     if lazer is not None:
         block = lzma.compress(json.dumps(lazer).encode(), format=lzma.FORMAT_ALONE)

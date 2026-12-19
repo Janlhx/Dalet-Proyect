@@ -1,5 +1,6 @@
 import json
 import re
+
 from database.repositories.base_repository import BaseRepository
 
 
@@ -18,17 +19,13 @@ class AdminRepository(BaseRepository):
         return bool(result[0]) if result and result[0] is not None else False
 
     async def set_channel_lock(
-        self,
-        channel_id: int,
-        channel_name: str,
-        server_id: int,
-        server_name: str,
-        is_locked: bool
+        self, channel_id: int, channel_name: str, server_id: int, server_name: str, is_locked: bool
     ):
         """Activa o desactiva el bloqueo de comandos en un canal."""
         await self.execute(
             "INSERT INTO Servers (ServerID, ServerName, IsReactive) VALUES (?, ?, 1) ON CONFLICT(ServerID) DO UPDATE SET ServerName = excluded.ServerName",
-            server_id, server_name
+            server_id,
+            server_name,
         )
         query = """
             INSERT INTO Channels (ChannelID, ChannelName, ServerID, CommandsLocked)
@@ -160,7 +157,9 @@ class AdminRepository(BaseRepository):
         """
         return await self.execute(query, user_id, username or "User", lang)
 
-    async def resolve_language(self, user_id: int | None = None, server_id: int | None = None, default: str = "en") -> str:
+    async def resolve_language(
+        self, user_id: int | None = None, server_id: int | None = None, default: str = "en"
+    ) -> str:
         """
         Cascada híbrida O(1) para resolver el idioma activo:
         1. Preferencia personal del usuario (si configuró /language personal).
@@ -464,7 +463,9 @@ class AdminRepository(BaseRepository):
             INSERT INTO ModActions (ServerID, ChannelID, UserID, UserName, Severity, Method, Reason, ActionTaken)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """
-        return await self.execute(query, server_id, channel_id, user_id, user_name, severity, method, reason, action_taken)
+        return await self.execute(
+            query, server_id, channel_id, user_id, user_name, severity, method, reason, action_taken
+        )
 
     async def get_recent_mod_actions(self, server_id: int, limit: int = 10) -> list:
         query = """
@@ -475,4 +476,3 @@ class AdminRepository(BaseRepository):
             LIMIT ?
         """
         return await self.fetch_all(query, server_id, limit)
-

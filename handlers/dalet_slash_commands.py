@@ -2,39 +2,44 @@
 Slash Commands (Application Commands) de Dalet.
 Unifica y expone los comandos principales como comandos de barra / para Discord.
 """
+
 import asyncio
 import logging
 import time
 from typing import Literal
+
 import discord
 from discord import app_commands
 from discord.ext import commands
 from discord.utils import format_dt
 
-from ui.organisms import DaletOrganisms
-from ui.atoms import DaletAtoms
-from ui.molecules import DaletMolecules
-from ui.locales import t
+from handlers.dalet_helpcommands_handlers import HelpPaginator, build_donate_embed, build_donate_view, build_help_pages
+from handlers.dalet_osu_presenter import OsuPresenter
+from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
+from handlers.modules.osu_achievements_view import (
+    achievements_response,
+    add_teaser_field,
+    teaser_rows,
+)
+from handlers.modules.osu_achievements_view import clean_mode as clean_achievement_mode
+from handlers.modules.osu_achievements_view import parse_category as parse_achievement_category
+from handlers.modules.osu_card_voice import finish_profile_card, finish_recent_card, finish_top_card
+from handlers.modules.osu_coach_view import run_coach
 from services.feedback_service import FeedbackService
 from services.osu_service import OsuService, OsuUserNotFoundError
-from handlers.dalet_osu_presenter import OsuPresenter
-from handlers.modules.osu_achievements_view import (
-    achievements_response, add_teaser_field, clean_mode as clean_achievement_mode, teaser_rows,
-    parse_category as parse_achievement_category,
-)
-from handlers.modules.osu_coach_view import run_coach
-from handlers.modules.osu_card_voice import finish_profile_card, finish_recent_card, finish_top_card
-from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
-from handlers.dalet_helpcommands_handlers import build_help_pages, HelpPaginator, build_donate_embed, build_donate_view
+from ui.atoms import DaletAtoms
+from ui.locales import t
+from ui.molecules import DaletMolecules
+from ui.organisms import DaletOrganisms
 
 logger = logging.getLogger("dalet.handlers.slash")
 
 OSU_SERVER_CHOICES = [
-    app_commands.Choice(name="Bancho (Official)",    value="bancho"),
-    app_commands.Choice(name="Akatsuki (Vanilla)",   value="akatsuki"),
-    app_commands.Choice(name="Akatsuki (Relax)",     value="akatsuki_rx"),
+    app_commands.Choice(name="Bancho (Official)", value="bancho"),
+    app_commands.Choice(name="Akatsuki (Vanilla)", value="akatsuki"),
+    app_commands.Choice(name="Akatsuki (Relax)", value="akatsuki_rx"),
     app_commands.Choice(name="Akatsuki (Autopilot)", value="akatsuki_ap"),
-    app_commands.Choice(name="Gatari",               value="gatari"),
+    app_commands.Choice(name="Gatari", value="gatari"),
 ]
 
 
@@ -48,17 +53,17 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
     async def _resolve_lang(self, interaction: discord.Interaction) -> str:
         """Resuelve el idioma efectivo en O(1) con cascada Usuario > Servidor > Default."""
         try:
-            return await self.bot.admin_repo.resolve_language(
-                interaction.user.id, interaction.guild_id, default="en"
-            )
+            return await self.bot.admin_repo.resolve_language(interaction.user.id, interaction.guild_id, default="en")
         except Exception:
             return "en"
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         """Spec-016: cooldown por usuario en comandos de osu! (compartido con los comandos d.)."""
         from services.ai_budget import set_ai_scope
+
         set_ai_scope(interaction.guild_id, interaction.user.id, interaction.channel_id)  # Spec-017
-        from services.cooldowns import osu_cooldowns, SLASH_COMMAND_BUCKETS
+        from services.cooldowns import SLASH_COMMAND_BUCKETS, osu_cooldowns
+
         cmd = interaction.command
         bucket = SLASH_COMMAND_BUCKETS.get(cmd.name if cmd else "")
         if not bucket:
@@ -68,6 +73,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             return True
         try:
             from ui.locales import t
+
             lang = await self._resolve_lang(interaction)
             await interaction.response.send_message(
                 t("osu.cooldown", lang, seconds=max(1, int(remaining + 0.99))), ephemeral=True
@@ -165,19 +171,22 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                 f"{DaletAtoms.GLYPH_SUB} {hint_changelog}\n"
                 f"{DaletAtoms.GLYPH_SUB} {hint_help}"
             ),
-            color=DaletAtoms.COLOR_PRIMARY
+            color=DaletAtoms.COLOR_PRIMARY,
         )
         if self.bot.user and self.bot.user.display_avatar:
             embed.set_thumbnail(url=self.bot.user.display_avatar.url)
         DaletMolecules.add_standard_footer(embed, context_text=f"{DaletAtoms.VERSION} │ Litxe")
         await interaction.response.send_message(embed=embed)
 
-    @app_commands.command(name="changelog", description="Displays version release notes, the major milestone, and recently merged PRs.")
+    @app_commands.command(
+        name="changelog", description="Displays version release notes, the major milestone, and recently merged PRs."
+    )
     async def slash_changelog(self, interaction: discord.Interaction):
         server_lang = await self._resolve_lang(interaction)
 
         custom = getattr(self.bot, "custom_changelog", None)
         from services.changelog_service import ChangelogService
+
         # defer: leer GitHub puede tardar más que los 3 s que Discord da para responder.
         await interaction.response.defer()
         await ChangelogService.refresh_from_github()
@@ -195,7 +204,9 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         view = HelpPaginator(pages, category_names, lang=server_lang)
         await interaction.response.send_message(embed=pages[0], view=view, ephemeral=True)
 
-    @app_commands.command(name="donate", description="Shows Dalet's Ko-fi link, in case you want to support her. Everything stays free.")
+    @app_commands.command(
+        name="donate", description="Shows Dalet's Ko-fi link, in case you want to support her. Everything stays free."
+    )
     async def slash_donate(self, interaction: discord.Interaction):
         server_lang = await self._resolve_lang(interaction)
         await interaction.response.send_message(
@@ -204,7 +215,9 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             ephemeral=True,
         )
 
-    @app_commands.command(name="feedback", description="Sends feedback, suggestions, or bug reports directly to the developer.")
+    @app_commands.command(
+        name="feedback", description="Sends feedback, suggestions, or bug reports directly to the developer."
+    )
     @app_commands.describe(message="Feedback, suggestion, or bug report to deliver")
     async def slash_feedback(self, interaction: discord.Interaction, message: str):
         await interaction.response.defer(ephemeral=True)
@@ -223,11 +236,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             return
 
         sent = await FeedbackService.send_feedback(
-            bot=self.bot,
-            author=interaction.user,
-            content=message,
-            guild=interaction.guild,
-            channel=interaction.channel
+            bot=self.bot, author=interaction.user, content=message, guild=interaction.guild, channel=interaction.channel
         )
         if sent:
             await interaction.followup.send(t("feedback.success", server_lang), ephemeral=True)
@@ -238,7 +247,9 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
     # osu!
     # ------------------------------------------------------------------
 
-    async def _sync_slash_snapshot(self, discord_id: int, queried_username: str, user_data: dict, mode: str = "osu", server: str = "bancho"):
+    async def _sync_slash_snapshot(
+        self, discord_id: int, queried_username: str, user_data: dict, mode: str = "osu", server: str = "bancho"
+    ):
         """Sincroniza silenciosamente las estadísticas del perfil del usuario en Bancho para mantener el ranking y progreso al día."""
         if server != "bancho":
             return
@@ -257,9 +268,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             await self.bot.osu_repo.update_cached_stats(
                 discord_id, user_data["username"], pp, gr, cr, acc, mode=mode_clean
             )
-            await self.bot.analytics_repo.record_osu_snapshot(
-                discord_id, pp, gr, cr, acc, mode_clean
-            )
+            await self.bot.analytics_repo.record_osu_snapshot(discord_id, pp, gr, cr, acc, mode_clean)
         except Exception as e:
             logger.debug(f"[SlashSnapshot] Error no crítico: {e}")
 
@@ -267,20 +276,19 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
     @app_commands.describe(
         username="osu! username (or leave empty for your linked account)",
         mode="Game mode (default: osu)",
-        server="osu! server (Bancho, Akatsuki, Akatsuki Relax, Gatari)"
+        server="osu! server (Bancho, Akatsuki, Akatsuki Relax, Gatari)",
     )
     @app_commands.choices(
         mode=[
             app_commands.Choice(name="osu!standard", value="osu"),
-            app_commands.Choice(name="osu!taiko",    value="taiko"),
-            app_commands.Choice(name="osu!catch",    value="fruits"),
-            app_commands.Choice(name="osu!mania",    value="mania"),
+            app_commands.Choice(name="osu!taiko", value="taiko"),
+            app_commands.Choice(name="osu!catch", value="fruits"),
+            app_commands.Choice(name="osu!mania", value="mania"),
         ],
         server=OSU_SERVER_CHOICES,
     )
     async def slash_op(
-        self, interaction: discord.Interaction,
-        username: str = None, mode: str = "osu", server: str = "bancho"
+        self, interaction: discord.Interaction, username: str = None, mode: str = "osu", server: str = "bancho"
     ):
         await interaction.response.defer()
         try:
@@ -289,8 +297,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                 uname = await self.bot.osu_repo.get_linked_username(interaction.user.id, server=server)
             if not uname:
                 return await interaction.followup.send(
-                    f"{DaletAtoms.GLYPH_CROSS} no tienes cuenta vinculada. usa `/link` primero.",
-                    ephemeral=True
+                    f"{DaletAtoms.GLYPH_CROSS} no tienes cuenta vinculada. usa `/link` primero.", ephemeral=True
                 )
             server_lang = await self._resolve_lang(interaction)
             user = await self.bot.osu_service.get_user(uname, mode, server=server)
@@ -299,19 +306,25 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             await self._sync_slash_snapshot(interaction.user.id, uname, user, mode=mode, server=server)
             # Spec-032: logros de perfil (pp total, rank) si es tu cuenta vinculada
             await finish_profile_card(
-                self.bot, msg, embed, discord_id=interaction.user.id,
-                server_id=interaction.guild_id, queried_username=uname, server=server,
-                mode=mode, user_data=user, lang=server_lang,
+                self.bot,
+                msg,
+                embed,
+                discord_id=interaction.user.id,
+                server_id=interaction.guild_id,
+                queried_username=uname,
+                server=server,
+                mode=mode,
+                user_data=user,
+                lang=server_lang,
             )
         except Exception as e:
             logger.error(f"Error en /op: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} error obteniendo el perfil.", ephemeral=True)
 
-    @app_commands.command(name="link", description="Links your Discord account to your osu! profile (Bancho, Akatsuki, or Gatari).")
-    @app_commands.describe(
-        username="Your osu! username",
-        server="osu! server (default: Bancho)"
+    @app_commands.command(
+        name="link", description="Links your Discord account to your osu! profile (Bancho, Akatsuki, or Gatari)."
     )
+    @app_commands.describe(username="Your osu! username", server="osu! server (default: Bancho)")
     @app_commands.choices(server=OSU_SERVER_CHOICES)
     async def slash_link(self, interaction: discord.Interaction, username: str, server: str = "bancho"):
         await interaction.response.defer(ephemeral=True)
@@ -355,7 +368,8 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                     pass
 
             await interaction.followup.send(
-                f"{DaletAtoms.GLYPH_CHECK} vinculado con éxito a **{user_data['username']}** (`{srv_label}`).", ephemeral=True
+                f"{DaletAtoms.GLYPH_CHECK} vinculado con éxito a **{user_data['username']}** (`{srv_label}`).",
+                ephemeral=True,
             )
         except OsuUserNotFoundError:
             await interaction.followup.send(
@@ -363,7 +377,9 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             )
         except Exception as e:
             logger.error(f"Error en /link ({server} / {username}): {e}", exc_info=True)
-            await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} error al vincular en **{srv_label}**.", ephemeral=True)
+            await interaction.followup.send(
+                f"{DaletAtoms.GLYPH_CROSS} error al vincular en **{srv_label}**.", ephemeral=True
+            )
 
     @app_commands.command(name="unlink", description="Unlinks your osu! account from Dalet.")
     @app_commands.describe(server="Optional: unlink only a specific osu! server (leave empty to unlink all)")
@@ -372,17 +388,14 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         await interaction.response.defer(ephemeral=True)
         try:
             await self.bot.osu_repo.unlink_account(interaction.user.id, server=server)
-            await interaction.followup.send(
-                f"{DaletAtoms.GLYPH_CHECK} vinculación con osu! eliminada.", ephemeral=True
-            )
+            await interaction.followup.send(f"{DaletAtoms.GLYPH_CHECK} vinculación con osu! eliminada.", ephemeral=True)
         except Exception as e:
             logger.error(f"Error en /unlink: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} error al desvincular.", ephemeral=True)
 
     @app_commands.command(name="progress", description="Displays your historical PP progress chart over time.")
     @app_commands.describe(
-        user="Server member to view progress for (default: yourself)",
-        mode="Game mode (osu, taiko, fruits, mania)"
+        user="Server member to view progress for (default: yourself)", mode="Game mode (osu, taiko, fruits, mania)"
     )
     async def slash_progress(self, interaction: discord.Interaction, user: discord.Member = None, mode: str = "osu"):
         await interaction.response.defer()
@@ -409,7 +422,9 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                             float(st.get("hit_accuracy", 0.0) or 0.0),
                             mode_clean,
                         )
-                        history = await self.bot.analytics_repo.get_osu_progress(target_member.id, mode=mode_clean, limit=30)
+                        history = await self.bot.analytics_repo.get_osu_progress(
+                            target_member.id, mode=mode_clean, limit=30
+                        )
                 except Exception as snap_err:
                     logger.debug(f"[SlashProgressSnapshot] Error tomando snapshot en vivo: {snap_err}")
 
@@ -427,12 +442,12 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             display_name = username or target_member.display_name
             embed = discord.Embed(
                 title=f"✦ {t('osu.progress_title', server_lang, username=display_name, mode=OsuPresenter.mode_title(mode_clean))}",
-                color=DaletAtoms.COLOR_PRIMARY
+                color=DaletAtoms.COLOR_PRIMARY,
             )
 
             first_pp = float(history[-1]["pp"] or 0.0)
-            last_pp  = float(history[0]["pp"] or 0.0)
-            delta    = last_pp - first_pp
+            last_pp = float(history[0]["pp"] or 0.0)
+            delta = last_pp - first_pp
             delta_str = f"+{delta:.1f}pp" if delta >= 0 else f"{delta:.1f}pp"
 
             embed.add_field(
@@ -442,7 +457,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                     f"{DaletAtoms.GLYPH_POINTER} **{t('osu.progress_change', server_lang)}**: `{delta_str}`\n"
                     f"{DaletAtoms.GLYPH_POINTER} **{t('osu.progress_snapshots', server_lang)}**: `{len(history)}`"
                 ),
-                inline=False
+                inline=False,
             )
 
             # Spec-032: adelanto de los 3 últimos logros
@@ -455,7 +470,9 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                 await interaction.followup.send(embed=embed)
         except Exception as e:
             logger.error(f"Error en /progress: {e}")
-            await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} error generando el gráfico de progreso.", ephemeral=True)
+            await interaction.followup.send(
+                f"{DaletAtoms.GLYPH_CROSS} error generando el gráfico de progreso.", ephemeral=True
+            )
 
     @app_commands.command(name="achievements", description="Shows the osu! achievements Dalet has collected for you.")
     @app_commands.describe(
@@ -466,20 +483,25 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
     @app_commands.choices(
         mode=[
             app_commands.Choice(name="osu!standard", value="osu"),
-            app_commands.Choice(name="osu!taiko",    value="taiko"),
-            app_commands.Choice(name="osu!catch",    value="fruits"),
-            app_commands.Choice(name="osu!mania",    value="mania"),
+            app_commands.Choice(name="osu!taiko", value="taiko"),
+            app_commands.Choice(name="osu!catch", value="fruits"),
+            app_commands.Choice(name="osu!mania", value="mania"),
         ],
         category=[
-            app_commands.Choice(name="Summary",    value="summary"),
-            app_commands.Choice(name="Progress",   value="progress"),
-            app_commands.Choice(name="Plays",      value="plays"),
+            app_commands.Choice(name="Summary", value="summary"),
+            app_commands.Choice(name="Progress", value="progress"),
+            app_commands.Choice(name="Plays", value="plays"),
             app_commands.Choice(name="With Dalet", value="dalet_use"),
-            app_commands.Choice(name="Secrets",    value="dalet"),
+            app_commands.Choice(name="Secrets", value="dalet"),
         ],
     )
-    async def slash_achievements(self, interaction: discord.Interaction, user: discord.Member = None, mode: str = "osu",
-                                 category: str = "summary"):
+    async def slash_achievements(
+        self,
+        interaction: discord.Interaction,
+        user: discord.Member = None,
+        mode: str = "osu",
+        category: str = "summary",
+    ):
         """Spec-032: gemelo de d.achievements (alias d.logros, d.ach)."""
         await interaction.response.defer()
         target = user or interaction.user
@@ -487,9 +509,15 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         mode_clean = clean_achievement_mode(mode)
         try:
             view, text = await achievements_response(
-                self.bot, target_id=target.id, target_name=target.display_name, caller_id=interaction.user.id,
-                server_id=interaction.guild_id, mode=mode_clean, lang=server_lang,
-                mode_title=OsuPresenter.mode_title(mode_clean), category=parse_achievement_category(category),
+                self.bot,
+                target_id=target.id,
+                target_name=target.display_name,
+                caller_id=interaction.user.id,
+                server_id=interaction.guild_id,
+                mode=mode_clean,
+                lang=server_lang,
+                mode_title=OsuPresenter.mode_title(mode_clean),
+                category=parse_achievement_category(category),
             )
             if text:
                 return await interaction.followup.send(text)
@@ -498,47 +526,61 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             view.message = await interaction.followup.send(embed=view.embed, view=view, wait=True)
         except Exception as e:
             logger.error(f"Error en /achievements: {e}", exc_info=e)
-            await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} {t('errors.generic', server_lang)}", ephemeral=True)
+            await interaction.followup.send(
+                f"{DaletAtoms.GLYPH_CROSS} {t('errors.generic', server_lang)}", ephemeral=True
+            )
 
-    @app_commands.command(name="coach", description="Analyzes an osu! replay (.osr): timing, misses and what you did well.")
+    @app_commands.command(
+        name="coach", description="Analyzes an osu! replay (.osr): timing, misses and what you did well."
+    )
     @app_commands.describe(replay="Your .osr replay file (osu!standard)")
     async def slash_coach(self, interaction: discord.Interaction, replay: discord.Attachment):
         """Spec-032: gemelo de d.coach. Mide el replay; Dalet solo comenta lo medido."""
         server_lang = await self._resolve_lang(interaction)
         if not str(replay.filename).lower().endswith(".osr"):
             from services.cooldowns import osu_cooldowns
+
             osu_cooldowns.release(interaction.user.id, "osu_coach")
             return await interaction.response.send_message(
                 f"{DaletAtoms.GLYPH_CROSS} {t('coach.not_osr', server_lang)}", ephemeral=True
             )
         await interaction.response.defer()
         embed, text, spent = await run_coach(
-            self.bot, replay, user_id=interaction.user.id, server_id=interaction.guild_id, lang=server_lang,
+            self.bot,
+            replay,
+            user_id=interaction.user.id,
+            server_id=interaction.guild_id,
+            lang=server_lang,
         )
         if text:
             if not spent:
                 from services.cooldowns import osu_cooldowns
+
                 osu_cooldowns.release(interaction.user.id, "osu_coach")
             return await interaction.followup.send(text, ephemeral=True)
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="recommend", description="Recommends modern osu! beatmaps tailored to your skills and mods.")
+    @app_commands.command(
+        name="recommend", description="Recommends modern osu! beatmaps tailored to your skills and mods."
+    )
     @app_commands.describe(
         style="Map style (auto, aim, streams, speed, tech, farm, chill, warmup)",
         mods="Optional mods (e.g. HDDT, HR, NM)",
         username="osu! username (defaults to your linked account)",
         mode="Game mode (osu, taiko, fruits, mania)",
     )
-    @app_commands.choices(style=[
-        app_commands.Choice(name="Auto (by skills)", value="auto"),
-        app_commands.Choice(name="Aim / Jumps", value="aim"),
-        app_commands.Choice(name="Streams / Stamina", value="streams"),
-        app_commands.Choice(name="Speed", value="speed"),
-        app_commands.Choice(name="Tech / Reading", value="tech"),
-        app_commands.Choice(name="Farm / PP", value="farm"),
-        app_commands.Choice(name="Chill", value="chill"),
-        app_commands.Choice(name="Warmup", value="warmup"),
-    ])
+    @app_commands.choices(
+        style=[
+            app_commands.Choice(name="Auto (by skills)", value="auto"),
+            app_commands.Choice(name="Aim / Jumps", value="aim"),
+            app_commands.Choice(name="Streams / Stamina", value="streams"),
+            app_commands.Choice(name="Speed", value="speed"),
+            app_commands.Choice(name="Tech / Reading", value="tech"),
+            app_commands.Choice(name="Farm / PP", value="farm"),
+            app_commands.Choice(name="Chill", value="chill"),
+            app_commands.Choice(name="Warmup", value="warmup"),
+        ]
+    )
     async def slash_recommend(
         self,
         interaction: discord.Interaction,
@@ -566,26 +608,27 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             await interaction.followup.send(embed=embed)
         except Exception as e:
             logger.error(f"Error en /recommend: {e}")
-            await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} error generando recomendaciones.", ephemeral=True)
+            await interaction.followup.send(
+                f"{DaletAtoms.GLYPH_CROSS} error generando recomendaciones.", ephemeral=True
+            )
 
     @app_commands.command(name="firsts", description="Displays global #1 scores for a player.")
     @app_commands.describe(
         username="osu! username (or leave empty for your linked account)",
         mode="Game mode (default: osu)",
-        server="osu! server (default: Bancho)"
+        server="osu! server (default: Bancho)",
     )
     @app_commands.choices(
         mode=[
             app_commands.Choice(name="osu!standard", value="osu"),
-            app_commands.Choice(name="osu!taiko",    value="taiko"),
-            app_commands.Choice(name="osu!catch",    value="fruits"),
-            app_commands.Choice(name="osu!mania",    value="mania"),
+            app_commands.Choice(name="osu!taiko", value="taiko"),
+            app_commands.Choice(name="osu!catch", value="fruits"),
+            app_commands.Choice(name="osu!mania", value="mania"),
         ],
         server=OSU_SERVER_CHOICES,
     )
     async def slash_firsts(
-        self, interaction: discord.Interaction,
-        username: str = None, mode: str = "osu", server: str = "bancho"
+        self, interaction: discord.Interaction, username: str = None, mode: str = "osu", server: str = "bancho"
     ):
         await interaction.response.defer()
         try:
@@ -608,31 +651,36 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             await self.bot.osu_service.enrich_scores_with_attributes(firsts[:10], mode=mode)
             if hasattr(self.bot.osu_service, "enrich_scores_with_pp"):
                 await self.bot.osu_service.enrich_scores_with_pp(firsts[:10], mode=mode, max_maps=10)
-            embed = OsuPresenter.build_firsts_card(user.get("username", uname), firsts, user_data=user, mode=mode, lang=server_lang)
+            embed = OsuPresenter.build_firsts_card(
+                user.get("username", uname), firsts, user_data=user, mode=mode, lang=server_lang
+            )
             await interaction.followup.send(embed=embed)
         except Exception as e:
             logger.error(f"Error en /firsts: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} error obteniendo #1s globales.", ephemeral=True)
 
-    @app_commands.command(name="recent", description="Displays your most recent osu! play with optional session-best, pass-only, or mod filters.")
+    @app_commands.command(
+        name="recent",
+        description="Displays your most recent osu! play with optional session-best, pass-only, or mod filters.",
+    )
     @app_commands.describe(
         username="osu! username (or leave empty for your linked account)",
         mode="Game mode",
         filter="Filter recent plays: last play, best play in last 24h, or last pass without fails",
         mods="Filter by mods (e.g. DT, HDDT, HR, NM)",
-        server="osu! server (Bancho, Akatsuki, Akatsuki Relax, Gatari)"
+        server="osu! server (Bancho, Akatsuki, Akatsuki Relax, Gatari)",
     )
     @app_commands.choices(
         mode=[
             app_commands.Choice(name="osu!standard", value="osu"),
-            app_commands.Choice(name="osu!taiko",    value="taiko"),
-            app_commands.Choice(name="osu!catch",    value="fruits"),
-            app_commands.Choice(name="osu!mania",    value="mania"),
+            app_commands.Choice(name="osu!taiko", value="taiko"),
+            app_commands.Choice(name="osu!catch", value="fruits"),
+            app_commands.Choice(name="osu!mania", value="mania"),
         ],
         filter=[
-            app_commands.Choice(name="Last Play (Default)",          value="last"),
-            app_commands.Choice(name="Recent Best (Best in 24h)",    value="best"),
-            app_commands.Choice(name="Last Pass (Ignore Fails)",     value="pass"),
+            app_commands.Choice(name="Last Play (Default)", value="last"),
+            app_commands.Choice(name="Recent Best (Best in 24h)", value="best"),
+            app_commands.Choice(name="Last Pass (Ignore Fails)", value="pass"),
         ],
         server=OSU_SERVER_CHOICES,
     )
@@ -693,8 +741,16 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             msg = await interaction.followup.send(embed=embed, wait=True)
             # Spec-029: hitos + línea de Dalet (edita el mensaje ya enviado)
             await finish_recent_card(
-                self.bot, msg, embed, discord_id=interaction.user.id, server_id=interaction.guild_id,
-                queried_username=uname, server=server, mode=mode, play=target_list[0], user_data=user,
+                self.bot,
+                msg,
+                embed,
+                discord_id=interaction.user.id,
+                server_id=interaction.guild_id,
+                queried_username=uname,
+                server=server,
+                mode=mode,
+                play=target_list[0],
+                user_data=user,
                 lang=server_lang,
             )
 
@@ -702,25 +758,28 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             logger.error(f"Error en /recent: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_POINTER} error obteniendo la jugada.", ephemeral=True)
 
-    @app_commands.command(name="top", description="Displays your top 5 osu! scores sorted by PP, Recent Best, Accuracy, or filtered by mods.")
+    @app_commands.command(
+        name="top",
+        description="Displays your top 5 osu! scores sorted by PP, Recent Best, Accuracy, or filtered by mods.",
+    )
     @app_commands.describe(
         username="osu! username (or leave empty for your linked account)",
         mode="Game mode",
         filter="Sort order: Highest PP (default), Recent Best (newest in top 100), or Highest Accuracy",
         mods="Filter top 100 plays by mods (e.g. DT, HDDT, HR, NM)",
-        server="osu! server (Bancho, Akatsuki, Akatsuki Relax, Gatari)"
+        server="osu! server (Bancho, Akatsuki, Akatsuki Relax, Gatari)",
     )
     @app_commands.choices(
         mode=[
             app_commands.Choice(name="osu!standard", value="osu"),
-            app_commands.Choice(name="osu!taiko",    value="taiko"),
-            app_commands.Choice(name="osu!catch",    value="fruits"),
-            app_commands.Choice(name="osu!mania",    value="mania"),
+            app_commands.Choice(name="osu!taiko", value="taiko"),
+            app_commands.Choice(name="osu!catch", value="fruits"),
+            app_commands.Choice(name="osu!mania", value="mania"),
         ],
         filter=[
-            app_commands.Choice(name="Highest PP (Default)",             value="pp"),
-            app_commands.Choice(name="Recent Best (Newest in Top 100)",  value="recent"),
-            app_commands.Choice(name="Highest Accuracy",                 value="acc"),
+            app_commands.Choice(name="Highest PP (Default)", value="pp"),
+            app_commands.Choice(name="Recent Best (Newest in Top 100)", value="recent"),
+            app_commands.Choice(name="Highest Accuracy", value="acc"),
         ],
         server=OSU_SERVER_CHOICES,
     )
@@ -776,15 +835,27 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                 msg = await interaction.followup.send(embed=embed, wait=True)
             # Spec-029: hitos + línea de Dalet (edita el mensaje ya enviado)
             await finish_top_card(
-                self.bot, msg, embed, discord_id=interaction.user.id, server_id=interaction.guild_id,
-                queried_username=uname, server=server, mode=mode, scores=best, shown=filtered_best,
-                user_data=user, lang=server_lang, sort_by=filter,
+                self.bot,
+                msg,
+                embed,
+                discord_id=interaction.user.id,
+                server_id=interaction.guild_id,
+                queried_username=uname,
+                server=server,
+                mode=mode,
+                scores=best,
+                shown=filtered_best,
+                user_data=user,
+                lang=server_lang,
+                sort_by=filter,
             )
         except Exception as e:
             logger.error(f"Error en /top: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_POINTER} error obteniendo top plays.", ephemeral=True)
 
-    @app_commands.command(name="map", description="Displays beatmap info, mod-adjusted difficulty stats, and PP table (95/98/99/100%).")
+    @app_commands.command(
+        name="map", description="Displays beatmap info, mod-adjusted difficulty stats, and PP table (95/98/99/100%)."
+    )
     @app_commands.describe(
         query="Beatmap URL, ID, or search keywords (leave empty for last beatmap shown in channel)",
         mods="Optional mods to simulate (e.g. HDDT, HR, HDHR, DT)",
@@ -794,9 +865,9 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         mode=[
             app_commands.Choice(name="Auto / Beatmap Default", value="auto"),
             app_commands.Choice(name="osu!standard", value="osu"),
-            app_commands.Choice(name="osu!taiko",    value="taiko"),
-            app_commands.Choice(name="osu!catch",    value="fruits"),
-            app_commands.Choice(name="osu!mania",    value="mania"),
+            app_commands.Choice(name="osu!taiko", value="taiko"),
+            app_commands.Choice(name="osu!catch", value="fruits"),
+            app_commands.Choice(name="osu!mania", value="mania"),
         ]
     )
     async def slash_map(
@@ -847,7 +918,9 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             bm = resolved["beatmap"]
             eff_mode = mode_override or resolved.get("mode") or bm.get("mode") or "osu"
             bm_id = int(bm.get("id") or 0)
-            pp_table = await self.bot.osu_service.simulate_map_pp_table(bm_id, mode=eff_mode, mods=mods_list) if bm_id else {}
+            pp_table = (
+                await self.bot.osu_service.simulate_map_pp_table(bm_id, mode=eff_mode, mods=mods_list) if bm_id else {}
+            )
 
             if bm_id and interaction.channel_id and hasattr(self.bot.osu_service, "remember_channel_map"):
                 self.bot.osu_service.remember_channel_map(interaction.channel_id, bm_id, eff_mode)
@@ -864,25 +937,32 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             logger.error(f"Error en /map: {e}", exc_info=True)
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} error consultando el beatmap.", ephemeral=True)
 
-    @app_commands.command(name="skills", description="5-dimension osu! skill radar (Aim, Speed, Acc, Stamina, Reading) with Dalet's verdict.")
+    @app_commands.command(
+        name="skills",
+        description="5-dimension osu! skill radar (Aim, Speed, Acc, Stamina, Reading) with Dalet's verdict.",
+    )
     @app_commands.describe(
         username="osu! username (or leave empty for your linked account)",
         mode="Game mode (default: osu)",
         mods="Optional mods filter (e.g. DT, HDDT, HR, NM)",
-        server="osu! server (Bancho, Akatsuki, Akatsuki Relax, Gatari)"
+        server="osu! server (Bancho, Akatsuki, Akatsuki Relax, Gatari)",
     )
     @app_commands.choices(
         mode=[
             app_commands.Choice(name="osu!standard", value="osu"),
-            app_commands.Choice(name="osu!taiko",    value="taiko"),
-            app_commands.Choice(name="osu!catch",    value="fruits"),
-            app_commands.Choice(name="osu!mania",    value="mania"),
+            app_commands.Choice(name="osu!taiko", value="taiko"),
+            app_commands.Choice(name="osu!catch", value="fruits"),
+            app_commands.Choice(name="osu!mania", value="mania"),
         ],
         server=OSU_SERVER_CHOICES,
     )
     async def slash_skills(
-        self, interaction: discord.Interaction,
-        username: str = None, mode: str = "osu", mods: str = None, server: str = "bancho"
+        self,
+        interaction: discord.Interaction,
+        username: str = None,
+        mode: str = "osu",
+        mods: str = None,
+        server: str = "bancho",
     ):
         await interaction.response.defer()
         try:
@@ -892,13 +972,15 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             if not uname:
                 return await interaction.followup.send(
                     f"{DaletAtoms.GLYPH_POINTER} no tienes cuenta vinculada. usa `/link` primero o especifica un usuario.",
-                    ephemeral=True
+                    ephemeral=True,
                 )
 
             user = await self.bot.osu_service.get_user(uname, mode, server=server)
             best = await self.bot.osu_service.get_user_best_scores(user["id"], mode=mode, limit=100, server=server)
             if not best:
-                return await interaction.followup.send(f"{DaletAtoms.GLYPH_POINTER} **{uname}** no tiene mejores jugadas registradas en {mode}.")
+                return await interaction.followup.send(
+                    f"{DaletAtoms.GLYPH_POINTER} **{uname}** no tiene mejores jugadas registradas en {mode}."
+                )
 
             server_lang = await self._resolve_lang(interaction)
 
@@ -932,8 +1014,25 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                 if t_str[-1] not in ('.', '!', '?', '"', '”', '*'):
                     return False
                 dangling = (
-                    ' de', ' que', ' con', ' en', ' por', ' para', ' a', ' del', ' al',
-                    ' of', ' to', ' the', ' with', ' and', ' or', ' but', ' in', ' on', ' at'
+                    ' de',
+                    ' que',
+                    ' con',
+                    ' en',
+                    ' por',
+                    ' para',
+                    ' a',
+                    ' del',
+                    ' al',
+                    ' of',
+                    ' to',
+                    ' the',
+                    ' with',
+                    ' and',
+                    ' or',
+                    ' but',
+                    ' in',
+                    ' on',
+                    ' at',
                 )
                 clean_no_punct = t_str.rstrip('.!?*"” ').lower()
                 for d in dangling:
@@ -963,16 +1062,20 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             await interaction.followup.send(embed=embed)
         except Exception as e:
             logger.error(f"Error en /skills: {e}")
-            await interaction.followup.send(f"{DaletAtoms.GLYPH_POINTER} error calculando las habilidades.", ephemeral=True)
+            await interaction.followup.send(
+                f"{DaletAtoms.GLYPH_POINTER} error calculando las habilidades.", ephemeral=True
+            )
 
     @app_commands.command(name="rank", description="Server osu! leaderboard for linked members.")
     @app_commands.describe(mode="Game mode for leaderboard (default: osu!)")
-    @app_commands.choices(mode=[
-        app_commands.Choice(name="osu!standard", value="osu"),
-        app_commands.Choice(name="osu!taiko",    value="taiko"),
-        app_commands.Choice(name="osu!catch",    value="fruits"),
-        app_commands.Choice(name="osu!mania",    value="mania"),
-    ])
+    @app_commands.choices(
+        mode=[
+            app_commands.Choice(name="osu!standard", value="osu"),
+            app_commands.Choice(name="osu!taiko", value="taiko"),
+            app_commands.Choice(name="osu!catch", value="fruits"),
+            app_commands.Choice(name="osu!mania", value="mania"),
+        ]
+    )
     async def slash_rank(self, interaction: discord.Interaction, mode: str = "osu"):
         await interaction.response.defer()
         server_lang = await self._resolve_lang(interaction)
@@ -1004,18 +1107,16 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                         break
 
             if not server_rows:
-                return await interaction.followup.send(
-                    f"{DaletAtoms.GLYPH_POINTER} {t('rank.empty', server_lang)}"
-                )
+                return await interaction.followup.send(f"{DaletAtoms.GLYPH_POINTER} {t('rank.empty', server_lang)}")
 
             medals = ["✦", "◈", "◇"]
             lines = []
             for i, row in enumerate(server_rows):
-                medal = medals[i] if i < 3 else f"`#{i+1}`"
+                medal = medals[i] if i < 3 else f"`#{i + 1}`"
                 osu_name = _get_val(row, "OsuUsername", "osuusername", "UserName", "username", 1, default="??")
-                pp   = float(_get_val(row, "PP", "pp", 5, default=0) or 0)
-                acc  = float(_get_val(row, "Accuracy", "accuracy", 8, default=0) or 0)
-                gr   = _get_val(row, "GlobalRank", "globalrank", 6, default=None)
+                pp = float(_get_val(row, "PP", "pp", 5, default=0) or 0)
+                acc = float(_get_val(row, "Accuracy", "accuracy", 8, default=0) or 0)
+                gr = _get_val(row, "GlobalRank", "globalrank", 6, default=None)
                 gr_str = f" │ `#{int(gr):,}`" if gr else ""
                 lines.append(f"{medal} **{osu_name}** — **{pp:,.0f}pp** │ `{acc:.2f}%`{gr_str}")
 
@@ -1023,21 +1124,28 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             embed = discord.Embed(
                 title=f"✦ {t('rank.title', server_lang)} — {mode_label}",
                 description="\n\n".join(lines),
-                color=DaletAtoms.COLOR_PRIMARY
+                color=DaletAtoms.COLOR_PRIMARY,
             )
-            footer_txt = f"{len(server_rows)} jugadores vinculados en este servidor" if server_lang.startswith("es") else f"{len(server_rows)} linked players in this server"
+            footer_txt = (
+                f"{len(server_rows)} jugadores vinculados en este servidor"
+                if server_lang.startswith("es")
+                else f"{len(server_rows)} linked players in this server"
+            )
             embed.set_footer(text=f"{footer_txt} {DaletAtoms.GLYPH_PIPE} osu! {mode_label}")
             await interaction.followup.send(embed=embed)
         except Exception as e:
             logger.error(f"Error en /rank: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} {t('rank.error', server_lang)}", ephemeral=True)
 
-    @app_commands.command(name="usercompare", description="Compares two osu! profiles head-to-head with stats, shared maps, and skill breakdown.")
+    @app_commands.command(
+        name="usercompare",
+        description="Compares two osu! profiles head-to-head with stats, shared maps, and skill breakdown.",
+    )
     @app_commands.describe(
         player1="First player (or leave player2 empty to compare against your linked account)",
         player2="Second player (optional, compares against yourself if omitted)",
         mode="Game mode (default: osu!)",
-        server="osu! server (Bancho, Akatsuki, Akatsuki Relax, Gatari)"
+        server="osu! server (Bancho, Akatsuki, Akatsuki Relax, Gatari)",
     )
     @app_commands.choices(
         mode=[
@@ -1069,8 +1177,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             linked_name = await self.bot.osu_repo.get_linked_username(interaction.user.id, server=server)
             if not linked_name:
                 return await interaction.response.send_message(
-                    f"{DaletAtoms.GLYPH_POINTER} {t('osu.compare_need_link', server_lang)}",
-                    ephemeral=True
+                    f"{DaletAtoms.GLYPH_POINTER} {t('osu.compare_need_link', server_lang)}", ephemeral=True
                 )
             u1_name = linked_name
             u2_name = p1
@@ -1085,7 +1192,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             b1, b2 = await asyncio.gather(
                 self.bot.osu_service.get_user_best_scores(u1["id"], mode=mode_str, limit=100, server=server),
                 self.bot.osu_service.get_user_best_scores(u2["id"], mode=mode_str, limit=100, server=server),
-                return_exceptions=True
+                return_exceptions=True,
             )
             b1_list = b1 if isinstance(b1, list) else []
             b2_list = b2 if isinstance(b2, list) else []
@@ -1093,7 +1200,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             await asyncio.gather(
                 self.bot.osu_service.enrich_scores_with_attributes(b1_list[:12], mode=mode_str),
                 self.bot.osu_service.enrich_scores_with_attributes(b2_list[:12], mode=mode_str),
-                return_exceptions=True
+                return_exceptions=True,
             )
 
             skills1 = OsuAnalyzer.calculate_skills(b1_list, mode=mode_str, lang=server_lang)
@@ -1117,7 +1224,9 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                         f"y {u2.get('username', u2_name)} ({pp2:.0f}pp, fuerte en {dom2}). "
                         f"Mapas en común en su Top: {tot_c} ({cw1} a {cw2}). Di quién domina y por qué con sarcasmo ingenioso sin ser cruel."
                     )
-                    sys_ov = "Eres Dalet. Da un veredicto técnico y sarcástico de 1-2 oraciones sobre este duelo de osu!."
+                    sys_ov = (
+                        "Eres Dalet. Da un veredicto técnico y sarcástico de 1-2 oraciones sobre este duelo de osu!."
+                    )
                 else:
                     cmp_prompt = (
                         f"ROLE: You are Dalet, sharp osu! analyst ({mode_str}).\n"
@@ -1127,7 +1236,9 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                     )
                     sys_ov = "You are Dalet. Give a sharp 1-2 sentence technical verdict on this osu! duel."
                 verdict_text = await self.bot.nlp_service.generate_reply(
-                    cmp_prompt, "Compare Verdict", u1_name,
+                    cmp_prompt,
+                    "Compare Verdict",
+                    u1_name,
                     max_tokens_override=280,
                     system_prompt_override=sys_ov,
                     language=server_lang,
@@ -1136,7 +1247,8 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                 verdict_text = None
 
             embed = OsuPresenter.build_compare_card(
-                u1, u2,
+                u1,
+                u2,
                 skills1=skills1,
                 skills2=skills2,
                 mode=mode_str,
@@ -1149,7 +1261,10 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             logger.error(f"Error en /usercompare: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_POINTER} error comparando perfiles.", ephemeral=True)
 
-    @app_commands.command(name="compare", description="Shows your (or another player's) saved scores on the latest map in chat or a given beatmap.")
+    @app_commands.command(
+        name="compare",
+        description="Shows your (or another player's) saved scores on the latest map in chat or a given beatmap.",
+    )
     @app_commands.describe(
         username="osu! username (or leave empty for your linked account)",
         beatmap="Optional beatmap URL, ID, or search (defaults to latest beatmap shown in this channel)",
@@ -1161,9 +1276,9 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         mode=[
             app_commands.Choice(name="Auto / Beatmap Default", value="auto"),
             app_commands.Choice(name="osu!standard", value="osu"),
-            app_commands.Choice(name="osu!taiko",    value="taiko"),
-            app_commands.Choice(name="osu!catch",    value="fruits"),
-            app_commands.Choice(name="osu!mania",    value="mania"),
+            app_commands.Choice(name="osu!taiko", value="taiko"),
+            app_commands.Choice(name="osu!catch", value="fruits"),
+            app_commands.Choice(name="osu!mania", value="mania"),
         ],
         server=OSU_SERVER_CHOICES,
     )
@@ -1224,11 +1339,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                 bm_id, user["id"], mode=eff_mode, server=server, beatmap_data=bm
             )
             total_unfiltered = len(all_scores)
-            filtered_scores = (
-                [s for s in all_scores if OsuPresenter.matches_mods(s, mods)]
-                if mods
-                else all_scores
-            )
+            filtered_scores = [s for s in all_scores if OsuPresenter.matches_mods(s, mods)] if mods else all_scores
             target_scores = filtered_scores[:6]
             if target_scores:
                 await self.bot.osu_service.enrich_scores_with_attributes(target_scores, mode=eff_mode)
@@ -1252,14 +1363,17 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} {e}", ephemeral=True)
         except Exception as e:
             logger.error(f"Error en /compare: {e}", exc_info=True)
-            await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} error consultando tus jugadas en el beatmap.", ephemeral=True)
-
+            await interaction.followup.send(
+                f"{DaletAtoms.GLYPH_CROSS} error consultando tus jugadas en el beatmap.", ephemeral=True
+            )
 
     # ------------------------------------------------------------------
     # Conversaciones / Memoria
     # ------------------------------------------------------------------
 
-    @app_commands.command(name="lore", description="Searches server history and chat archives with cynical AI commentary.")
+    @app_commands.command(
+        name="lore", description="Searches server history and chat archives with cynical AI commentary."
+    )
     @app_commands.describe(query="Topic to research in server history")
     async def slash_lore(self, interaction: discord.Interaction, query: str):
         # Cooldown anti-spam de 10s por usuario
@@ -1267,7 +1381,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         if cd_left:
             return await interaction.response.send_message(
                 f"{DaletAtoms.GLYPH_POINTER} Calma, espera `{cd_left:.0f}s` antes de volver a investigar lore.",
-                ephemeral=True
+                ephemeral=True,
             )
 
         await interaction.response.defer()
@@ -1308,16 +1422,18 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             )
             await interaction.followup.send(
                 respuesta or f"{DaletAtoms.GLYPH_POINTER} me dio pereza leer los archivos. inténtalo otra vez.",
-                allowed_mentions=discord.AllowedMentions.none()
+                allowed_mentions=discord.AllowedMentions.none(),
             )
         except Exception as e:
             logger.error(f"Error en /lore: {e}")
             await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} error leyendo los archivos.", ephemeral=True)
 
-    @app_commands.command(name="resumir", description="Genera un resumen inteligente de la conversación reciente del canal.")
+    @app_commands.command(
+        name="resumir", description="Genera un resumen inteligente de la conversación reciente del canal."
+    )
     @app_commands.describe(
         limit="Cantidad de mensajes recientes a analizar (10 a 50, por defecto: 25).",
-        estilo="Tono del resumen: 'dalet' (ingenioso y con personalidad) o 'neutral' (objetivo y analítico)."
+        estilo="Tono del resumen: 'dalet' (ingenioso y con personalidad) o 'neutral' (objetivo y analítico).",
     )
     async def slash_resumir(
         self,
@@ -1330,7 +1446,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         if cd_left:
             return await interaction.response.send_message(
                 f"{DaletAtoms.GLYPH_POINTER} Este canal ya fue resumido hace poco. Espera `{cd_left:.0f}s` antes de pedir otro resumen.",
-                ephemeral=True
+                ephemeral=True,
             )
 
         await interaction.response.defer()
@@ -1338,7 +1454,9 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             clamped_limit = min(max(10, limit), 50)
             channel = interaction.channel
             if not channel or not hasattr(channel, "history"):
-                return await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} No se puede acceder al historial de este canal.", ephemeral=True)
+                return await interaction.followup.send(
+                    f"{DaletAtoms.GLYPH_CROSS} No se puede acceder al historial de este canal.", ephemeral=True
+                )
 
             raw_messages = []
             async for msg in channel.history(limit=clamped_limit + 5):
@@ -1350,7 +1468,10 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                     break
 
             if len(raw_messages) < 3:
-                return await interaction.followup.send(f"{DaletAtoms.GLYPH_POINTER} No hay suficientes mensajes recientes para generar un resumen.", ephemeral=True)
+                return await interaction.followup.send(
+                    f"{DaletAtoms.GLYPH_POINTER} No hay suficientes mensajes recientes para generar un resumen.",
+                    ephemeral=True,
+                )
 
             # Invertir para leer en orden cronológico (antiguo -> reciente)
             raw_messages.reverse()
@@ -1409,29 +1530,31 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
                 "Resumen de Chat",
                 interaction.user.display_name or interaction.user.name,
                 system_prompt_override=system_prompt,
-                max_tokens=550
+                max_tokens=550,
             )
 
             if not resumen:
-                return await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} No pude generar el resumen esta vez.", ephemeral=True)
+                return await interaction.followup.send(
+                    f"{DaletAtoms.GLYPH_CROSS} No pude generar el resumen esta vez.", ephemeral=True
+                )
 
             color = DaletAtoms.COLOR_PRIMARY if estilo == "dalet" else DaletAtoms.COLOR_INFO
             estilo_label = "Modo Dalet" if estilo == "dalet" else "Modo Neutral"
             embed = discord.Embed(
-                title=f"{DaletAtoms.EMOJI_DALET} Resumen del Canal │ {estilo_label}",
-                description=resumen,
-                color=color
+                title=f"{DaletAtoms.EMOJI_DALET} Resumen del Canal │ {estilo_label}", description=resumen, color=color
             )
             ch_name = getattr(channel, "name", "chat")
             embed.set_author(
                 name=f"#{ch_name} │ {len(raw_messages)} mensajes analizados",
-                icon_url=interaction.guild.icon.url if interaction.guild and interaction.guild.icon else None
+                icon_url=interaction.guild.icon.url if interaction.guild and interaction.guild.icon else None,
             )
             DaletMolecules.add_standard_footer(embed, context_text="Resumen Inteligente con IA")
             await interaction.followup.send(embed=embed)
         except Exception as e:
             logger.error(f"Error en /resumir: {e}")
-            await interaction.followup.send(f"{DaletAtoms.GLYPH_CROSS} Ocurrió un error al generar el resumen.", ephemeral=True)
+            await interaction.followup.send(
+                f"{DaletAtoms.GLYPH_CROSS} Ocurrió un error al generar el resumen.", ephemeral=True
+            )
 
     # ------------------------------------------------------------------
     # Admin: Lock / Unlock
@@ -1445,18 +1568,18 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             server_lang = await self.bot.admin_repo.get_server_language(interaction.guild_id)
         try:
             await self.bot.admin_repo.set_channel_lock(
-                interaction.channel_id, interaction.channel.name,
-                interaction.guild_id, interaction.guild.name, True
+                interaction.channel_id, interaction.channel.name, interaction.guild_id, interaction.guild.name, True
             )
             await interaction.response.send_message(
-                t("admin.lock_success", server_lang, channel=interaction.channel.mention),
-                ephemeral=True
+                t("admin.lock_success", server_lang, channel=interaction.channel.mention), ephemeral=True
             )
         except Exception as e:
             logger.error(f"Error en /lock: {e}")
             await interaction.response.send_message(t("admin.lock_error", server_lang), ephemeral=True)
 
-    @app_commands.command(name="unlock", description="[ADMIN] Unblocks Dalet interactions and commands in this channel.")
+    @app_commands.command(
+        name="unlock", description="[ADMIN] Unblocks Dalet interactions and commands in this channel."
+    )
     @app_commands.checks.has_permissions(administrator=True)
     async def slash_unlock(self, interaction: discord.Interaction):
         server_lang = "en"
@@ -1464,12 +1587,10 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             server_lang = await self.bot.admin_repo.get_server_language(interaction.guild_id)
         try:
             await self.bot.admin_repo.set_channel_lock(
-                interaction.channel_id, interaction.channel.name,
-                interaction.guild_id, interaction.guild.name, False
+                interaction.channel_id, interaction.channel.name, interaction.guild_id, interaction.guild.name, False
             )
             await interaction.response.send_message(
-                t("admin.unlock_success", server_lang, channel=interaction.channel.mention),
-                ephemeral=True
+                t("admin.unlock_success", server_lang, channel=interaction.channel.mention), ephemeral=True
             )
         except Exception as e:
             logger.error(f"Error en /unlock: {e}")
@@ -1479,7 +1600,9 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
     # Admin: Proactive / Reactive
     # ------------------------------------------------------------------
 
-    @app_commands.command(name="proactive", description="[ADMIN] Enables or disables proactive AI chat in this channel.")
+    @app_commands.command(
+        name="proactive", description="[ADMIN] Enables or disables proactive AI chat in this channel."
+    )
     @app_commands.describe(enabled="True to enable, False to disable")
     @app_commands.checks.has_permissions(administrator=True)
     async def slash_proactive(self, interaction: discord.Interaction, enabled: bool):
@@ -1488,49 +1611,50 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             server_lang = await self.bot.admin_repo.get_server_language(interaction.guild_id)
         try:
             await self.bot.user_repo.set_channel_proactive(
-                interaction.channel_id, interaction.channel.name,
-                interaction.guild_id, enabled
+                interaction.channel_id, interaction.channel.name, interaction.guild_id, enabled
             )
             status_str = t("admin.enabled", server_lang) if enabled else t("admin.disabled", server_lang)
             await interaction.response.send_message(
                 t("admin.proactive_status", server_lang, status=status_str, channel=interaction.channel.mention),
-                ephemeral=True
+                ephemeral=True,
             )
         except Exception as e:
             logger.error(f"Error en /proactive: {e}")
             await interaction.response.send_message(f"{DaletAtoms.GLYPH_CROSS} Error", ephemeral=True)
 
-    @app_commands.command(name="reactive", description="[ADMIN] When Dalet answers in this server: all, mention only, or off.")
+    @app_commands.command(
+        name="reactive", description="[ADMIN] When Dalet answers in this server: all, mention only, or off."
+    )
     @app_commands.describe(mode="all: @, replies and her name | mention: only @Dalet or replies | off: never")
-    @app_commands.choices(mode=[
-        app_commands.Choice(name="all", value="all"),
-        app_commands.Choice(name="mention", value="mention"),
-        app_commands.Choice(name="off", value="off"),
-    ])
+    @app_commands.choices(
+        mode=[
+            app_commands.Choice(name="all", value="all"),
+            app_commands.Choice(name="mention", value="mention"),
+            app_commands.Choice(name="off", value="off"),
+        ]
+    )
     @app_commands.checks.has_permissions(administrator=True)
     async def slash_reactive(self, interaction: discord.Interaction, mode: app_commands.Choice[str]):
         server_lang = "en"
         if interaction.guild_id:
             server_lang = await self.bot.admin_repo.get_server_language(interaction.guild_id)
         try:
-            await self.bot.user_repo.set_server_reply_mode(
-                interaction.guild_id, interaction.guild.name, mode.value
-            )
+            await self.bot.user_repo.set_server_reply_mode(interaction.guild_id, interaction.guild.name, mode.value)
             await interaction.response.send_message(
                 t("admin.reply_mode_set", server_lang, mode=t(f"admin.reply_mode_{mode.value}", server_lang)),
-                ephemeral=True
+                ephemeral=True,
             )
         except Exception as e:
             logger.error(f"Error en /reactive: {e}", exc_info=e)
             await interaction.response.send_message(f"{DaletAtoms.GLYPH_CROSS} Error", ephemeral=True)
 
-    @app_commands.command(name="channelstatus", description="Displays security lock and AI status for the current channel.")
+    @app_commands.command(
+        name="channelstatus", description="Displays security lock and AI status for the current channel."
+    )
     async def slash_channelstatus(self, interaction: discord.Interaction):
         lang = await self._resolve_lang(interaction)
         if not interaction.guild:
-            return await interaction.response.send_message(
-                f"{DaletAtoms.GLYPH_CROSS} Server only.", ephemeral=True
-            )
+            return await interaction.response.send_message(f"{DaletAtoms.GLYPH_CROSS} Server only.", ephemeral=True)
         try:
             is_locked = await self.bot.admin_repo.is_channel_locked(interaction.channel_id)
             is_proactive = await self.bot.user_repo.is_channel_proactive(interaction.channel_id)
@@ -1538,29 +1662,26 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
 
             embed = discord.Embed(
                 title=t("admin.cs_title", lang, channel=interaction.channel.name),
-                color=DaletAtoms.COLOR_ERROR if is_locked else DaletAtoms.COLOR_SUCCESS
+                color=DaletAtoms.COLOR_ERROR if is_locked else DaletAtoms.COLOR_SUCCESS,
             )
             embed.add_field(
                 name=t("admin.cs_commands", lang),
                 value=t("admin.cs_blocked", lang) if is_locked else t("admin.cs_active", lang),
-                inline=False
+                inline=False,
             )
             embed.add_field(
                 name=t("admin.cs_proactive", lang),
                 value=t("admin.cs_on", lang) if is_proactive else t("admin.cs_off", lang),
-                inline=True
+                inline=True,
             )
             embed.add_field(
-                name=t("admin.cs_reactive", lang),
-                value=t(f"admin.reply_mode_{reply_mode}", lang),
-                inline=True
+                name=t("admin.cs_reactive", lang), value=t(f"admin.reply_mode_{reply_mode}", lang), inline=True
             )
             DaletMolecules.add_standard_footer(embed, context_text="Dalet")
             await interaction.response.send_message(embed=embed, ephemeral=True)
         except Exception as e:
             logger.error(f"Error en /channelstatus: {e}")
             await interaction.response.send_message(f"{DaletAtoms.GLYPH_CROSS} Error", ephemeral=True)
-
 
     # ------------------------------------------------------------------
     # Admin: Welcome Channel
@@ -1576,14 +1697,15 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         try:
             await self.bot.admin_repo.set_welcome_channel(interaction.guild_id, channel.id)
             await interaction.response.send_message(
-                t("admin.setwelcome_success", server_lang, channel=channel.mention),
-                ephemeral=True
+                t("admin.setwelcome_success", server_lang, channel=channel.mention), ephemeral=True
             )
         except Exception as e:
             logger.error(f"Error en /setwelcome: {e}")
             await interaction.response.send_message(t("admin.setwelcome_error", server_lang), ephemeral=True)
 
-    @app_commands.command(name="removewelcome", description="[ADMIN] Removes the welcome channel and disables welcome greetings.")
+    @app_commands.command(
+        name="removewelcome", description="[ADMIN] Removes the welcome channel and disables welcome greetings."
+    )
     @app_commands.checks.has_permissions(administrator=True)
     async def slash_removewelcome(self, interaction: discord.Interaction):
         server_lang = "en"
@@ -1591,10 +1713,7 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             server_lang = await self.bot.admin_repo.get_server_language(interaction.guild_id)
         try:
             await self.bot.admin_repo.set_welcome_channel(interaction.guild_id, None)
-            await interaction.response.send_message(
-                t("admin.removewelcome_success", server_lang),
-                ephemeral=True
-            )
+            await interaction.response.send_message(t("admin.removewelcome_success", server_lang), ephemeral=True)
         except Exception as e:
             logger.error(f"Error en /removewelcome: {e}")
             await interaction.response.send_message(t("admin.removewelcome_error", server_lang), ephemeral=True)
@@ -1611,15 +1730,10 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         if interaction.guild_id:
             server_lang = await self.bot.admin_repo.get_server_language(interaction.guild_id)
         if len(name) > 32:
-            return await interaction.response.send_message(
-                t("admin.name_too_long", server_lang), ephemeral=True
-            )
+            return await interaction.response.send_message(t("admin.name_too_long", server_lang), ephemeral=True)
         try:
             await self.bot.admin_repo.set_server_custom_name(interaction.guild_id, name)
-            await interaction.response.send_message(
-                t("admin.setname_success", server_lang, name=name),
-                ephemeral=True
-            )
+            await interaction.response.send_message(t("admin.setname_success", server_lang, name=name), ephemeral=True)
         except Exception as e:
             logger.error(f"Error en /setname: {e}")
             await interaction.response.send_message(t("admin.setname_error", server_lang), ephemeral=True)
@@ -1628,10 +1742,12 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
     # Idioma (Personal por Usuario o General del Servidor)
     # ------------------------------------------------------------------
 
-    @app_commands.command(name="language", description="Configures your personal language preference or the server default language.")
+    @app_commands.command(
+        name="language", description="Configures your personal language preference or the server default language."
+    )
     @app_commands.describe(
         language="Choose language: English, Español, or Auto (follow server default)",
-        scope="Apply to your personal profile (default) or the entire server (Admin only)"
+        scope="Apply to your personal profile (default) or the entire server (Admin only)",
     )
     @app_commands.choices(
         language=[
@@ -1650,22 +1766,23 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         language: str = None,
         scope: str = "user",
     ):
-        effective_lang = await self._resolve_lang(interaction)
         if not language:
             user_pref = await self.bot.admin_repo.get_user_language(interaction.user.id)
-            srv_pref = await self.bot.admin_repo.get_server_language(interaction.guild_id) if interaction.guild_id else "en"
+            srv_pref = (
+                await self.bot.admin_repo.get_server_language(interaction.guild_id) if interaction.guild_id else "en"
+            )
             u_str = user_pref.upper() if user_pref else f"AUTO ({srv_pref.upper()})"
             return await interaction.response.send_message(
                 f"{DaletAtoms.GLYPH_POINTER} Personal language: **{u_str}** │ Server default: **{srv_pref.upper()}**.\n"
                 f"{DaletAtoms.GLYPH_SUB} Use `/language [language] [scope]` or `d.lang es|en|auto` to change it.",
-                ephemeral=True
+                ephemeral=True,
             )
 
         if scope == "server":
             if not interaction.guild_id or not interaction.user.guild_permissions.administrator:
                 return await interaction.response.send_message(
                     f"{DaletAtoms.GLYPH_CROSS} You need Administrator permissions to change the server default language.",
-                    ephemeral=True
+                    ephemeral=True,
                 )
             srv_code = "en" if language == "auto" else language
             await self.bot.admin_repo.set_server_language(
@@ -1674,11 +1791,11 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
             if srv_code == "es":
                 return await interaction.response.send_message(
                     f"{DaletAtoms.EMOJI_DALET} Idioma del servidor actualizado a **Español**. Dalet responderá y mostrará estadísticas en español por defecto.",
-                    ephemeral=False
+                    ephemeral=False,
                 )
             return await interaction.response.send_message(
                 f"{DaletAtoms.EMOJI_DALET} Server language updated to **English**. Dalet will now chat and format statistics in English by default.",
-                ephemeral=False
+                ephemeral=False,
             )
 
         # Scope = user (cualquier usuario puede elegir su idioma personal)
@@ -1691,8 +1808,8 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
         if language == "auto":
             msg = (
                 f"{DaletAtoms.GLYPH_CHECK} Tu idioma personal ahora sigue el del servidor (**{new_eff.upper()}**)."
-                if new_eff.startswith("es") else
-                f"{DaletAtoms.GLYPH_CHECK} Your personal language now follows the server default (**{new_eff.upper()}**)."
+                if new_eff.startswith("es")
+                else f"{DaletAtoms.GLYPH_CHECK} Your personal language now follows the server default (**{new_eff.upper()}**)."
             )
         elif language == "es":
             msg = f"{DaletAtoms.GLYPH_CHECK} Tu idioma personal ha sido actualizado a **Español**."
@@ -1703,4 +1820,3 @@ class SlashCommands(commands.Cog, name="Slash Commands"):
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(SlashCommands(bot))
-

@@ -1,4 +1,5 @@
 """Spec-019: opt-out, interruptor por servidor, resumen y borrado de datos."""
+
 import asyncio
 import sqlite3
 
@@ -121,8 +122,8 @@ def test_retention_purge(svc):
 
 
 def test_memory_service_respects_opt_out(monkeypatch, svc):
-    from services.memory_service import MemoryService
     from services.ai_budget import set_ai_scope
+    from services.memory_service import MemoryService
 
     monkeypatch.setattr(mod, "privacy", svc)
     calls = []
@@ -147,8 +148,9 @@ def test_memory_service_respects_opt_out(monkeypatch, svc):
 
 def test_prefix_texts_use_current_prefix_and_optout_alias():
     """Los textos de ayuda usan el prefijo real (dd. en dev) y d.optout / d.optin existen como atajos."""
-    from ui.locales import t
     from handlers.dalet_privacy import PrivacyCog
+    from ui.locales import t
+
     for lang in ("en", "es"):
         for key in ("privacy.forget_prefix_prompt", "privacy.usage", "privacy.server_usage", "eggs.usage"):
             text = t(key, lang, p="dd.")

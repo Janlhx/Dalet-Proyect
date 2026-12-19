@@ -1,4 +1,5 @@
 """Partir respuestas largas en trozos de <=2000 caracteres sin romper bloques de código."""
+
 import re
 
 from services.message_split import split_message

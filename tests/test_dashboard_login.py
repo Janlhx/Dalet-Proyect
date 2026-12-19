@@ -1,4 +1,5 @@
 """Spec-033: login del Dashboard con cookie de sesión (sin ?key= en la URL)."""
+
 import logging
 from unittest.mock import patch
 
@@ -138,7 +139,7 @@ def test_limiter_global_cap_and_expiry():
     lim = LoginRateLimiter(per_ip=5, total=3, window=60)
     for i in range(3):
         lim.record_failure(f"10.0.0.{i}", now=0)
-    assert lim.retry_after("10.9.9.9", now=1) > 0   # IP nueva también bloqueada
+    assert lim.retry_after("10.9.9.9", now=1) > 0  # IP nueva también bloqueada
     assert lim.retry_after("10.9.9.9", now=61) == 0  # pasa la ventana
 
 

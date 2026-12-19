@@ -2,7 +2,11 @@ import discord
 
 from services.changelog_service import ChangelogService
 from ui.embed_limits import (
-    EMBED_TOTAL_MAX, FIELD_VALUE_MAX, add_long_field, fit_embed, split_text,
+    EMBED_TOTAL_MAX,
+    FIELD_VALUE_MAX,
+    add_long_field,
+    fit_embed,
+    split_text,
 )
 
 
@@ -50,8 +54,7 @@ def test_changelog_embed_is_valid_in_both_languages():
 
 def test_changelog_survives_very_long_commit_messages(monkeypatch):
     long_commits = [
-        {"hash": f"{i:07x}", "url": "https://example.com", "message": "m" * 900, "glyph": "✦"}
-        for i in range(6)
+        {"hash": f"{i:07x}", "url": "https://example.com", "message": "m" * 900, "glyph": "✦"} for i in range(6)
     ]
     monkeypatch.setattr(ChangelogService, "get_recent_commits", classmethod(lambda cls, limit=6: long_commits))
     _assert_valid(ChangelogService.build_embed(server_lang="es"))

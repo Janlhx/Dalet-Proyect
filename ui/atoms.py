@@ -1,11 +1,14 @@
+from datetime import datetime
+
 import discord
-from datetime import datetime, timezone
+
 
 class DaletAtomsMeta(type):
     @property
     def VERSION(cls) -> str:
         try:
             from services.changelog_service import ChangelogService
+
             return ChangelogService.get_version()
         except Exception:
             return "v5.1.0"
@@ -23,37 +26,27 @@ class DaletAtoms(metaclass=DaletAtomsMeta):
 
     # --- Paleta de Colores ---
     COLOR_PRIMARY = discord.Color.from_rgb(255, 105, 180)  # #FF69B4 (Dalet Pink)
-    COLOR_DARK = discord.Color.from_rgb(24, 24, 27)        # #18181B (Zinc Dark)
-    COLOR_SUCCESS = discord.Color.from_rgb(34, 197, 94)    # #22C55E (Emerald Green)
-    COLOR_WARNING = discord.Color.from_rgb(245, 158, 11)   # #F59E0B (Amber Gold)
-    COLOR_ERROR = discord.Color.from_rgb(239, 68, 68)      # #EF4444 (Coral Red)
-    COLOR_INFO = discord.Color.from_rgb(14, 165, 233)      # #0EA5E9 (Sky Blue)
-    COLOR_PURPLE = discord.Color.from_rgb(168, 85, 247)    # #A855F7 (Amethyst)
+    COLOR_DARK = discord.Color.from_rgb(24, 24, 27)  # #18181B (Zinc Dark)
+    COLOR_SUCCESS = discord.Color.from_rgb(34, 197, 94)  # #22C55E (Emerald Green)
+    COLOR_WARNING = discord.Color.from_rgb(245, 158, 11)  # #F59E0B (Amber Gold)
+    COLOR_ERROR = discord.Color.from_rgb(239, 68, 68)  # #EF4444 (Coral Red)
+    COLOR_INFO = discord.Color.from_rgb(14, 165, 233)  # #0EA5E9 (Sky Blue)
+    COLOR_PURPLE = discord.Color.from_rgb(168, 85, 247)  # #A855F7 (Amethyst)
 
     # --- Colores por Rango / Grade ---
     GRADE_COLORS = {
-        "XH": discord.Color.from_rgb(0, 229, 255),   # Platinum Diamond (Silver SS)
-        "X": discord.Color.from_rgb(255, 215, 0),    # Pure Gold (Gold SS)
-        "SH": discord.Color.from_rgb(0, 229, 255),   # Platinum Diamond (Silver S)
-        "S": discord.Color.from_rgb(255, 215, 0),    # Pure Gold (Gold S)
-        "A": discord.Color.from_rgb(34, 197, 94),    # Emerald Green
-        "B": discord.Color.from_rgb(59, 130, 246),   # Royal Blue
-        "C": discord.Color.from_rgb(168, 85, 247),   # Purple
-        "D": discord.Color.from_rgb(239, 68, 68),    # Coral Red
-        "F": discord.Color.from_rgb(113, 113, 122)   # Zinc Slate
+        "XH": discord.Color.from_rgb(0, 229, 255),  # Platinum Diamond (Silver SS)
+        "X": discord.Color.from_rgb(255, 215, 0),  # Pure Gold (Gold SS)
+        "SH": discord.Color.from_rgb(0, 229, 255),  # Platinum Diamond (Silver S)
+        "S": discord.Color.from_rgb(255, 215, 0),  # Pure Gold (Gold S)
+        "A": discord.Color.from_rgb(34, 197, 94),  # Emerald Green
+        "B": discord.Color.from_rgb(59, 130, 246),  # Royal Blue
+        "C": discord.Color.from_rgb(168, 85, 247),  # Purple
+        "D": discord.Color.from_rgb(239, 68, 68),  # Coral Red
+        "F": discord.Color.from_rgb(113, 113, 122),  # Zinc Slate
     }
 
-    GRADE_BADGES = {
-        "XH": "SS",
-        "X": "SS",
-        "SH": "S",
-        "S": "S",
-        "A": "A",
-        "B": "B",
-        "C": "C",
-        "D": "D",
-        "F": "F"
-    }
+    GRADE_BADGES = {"XH": "SS", "X": "SS", "SH": "S", "S": "S", "A": "A", "B": "B", "C": "C", "D": "D", "F": "F"}
 
     # --- Símbolos y Marcadores Geométricos ---
     GLYPH_POINTER = "▸"
@@ -117,13 +110,13 @@ class DaletAtoms(metaclass=DaletAtomsMeta):
         if not rank or rank <= 0:
             return DaletAtoms.COLOR_PRIMARY
         if rank <= 1000:
-            return discord.Color.from_rgb(255, 215, 0)      # Gold
+            return discord.Color.from_rgb(255, 215, 0)  # Gold
         if rank <= 10000:
-            return discord.Color.from_rgb(0, 229, 255)     # Diamond
+            return discord.Color.from_rgb(0, 229, 255)  # Diamond
         if rank <= 50000:
-            return discord.Color.from_rgb(192, 192, 192)   # Silver
+            return discord.Color.from_rgb(192, 192, 192)  # Silver
         if rank <= 100000:
-            return discord.Color.from_rgb(205, 127, 50)    # Bronze
+            return discord.Color.from_rgb(205, 127, 50)  # Bronze
         return DaletAtoms.COLOR_PRIMARY
 
     @staticmethod
@@ -160,7 +153,7 @@ class DaletAtoms(metaclass=DaletAtomsMeta):
     def load_application_emojis(cls, emojis) -> int:
         """Mapea los Application Emojis de Discord en RAM por nombre en minúsculas."""
         cls.CUSTOM_EMOJIS.clear()
-        for emoji in (emojis or []):
+        for emoji in emojis or []:
             name = getattr(emoji, "name", None)
             if name:
                 emoji_id = getattr(emoji, "id", None)

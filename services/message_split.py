@@ -7,6 +7,7 @@ párrafo, salto de línea, espacio y, como último recurso, corte duro. Si un co
 un bloque de código ```, se cierra al final del trozo y se reabre (con el mismo lenguaje) al
 principio del siguiente.
 """
+
 from __future__ import annotations
 
 DISCORD_LIMIT = 2000

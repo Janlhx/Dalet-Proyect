@@ -4,6 +4,7 @@ Spec-026: telemetría de comandos.
 Cada comando completado (slash o prefijo) debe escribir exactamente una fila en la tabla
 local CommandUsage, sin bloquear el comando, y sin identidad si el usuario hizo optout.
 """
+
 import asyncio
 import sqlite3
 from types import SimpleNamespace

@@ -11,6 +11,7 @@ Comandos (paridad slash / prefijo):
 /opinions list | forget <id>    d.opinions [list|forget <id>]   (list: admins; forget: dueño del bot,
                                                                   porque las opiniones aprendidas son globales)
 """
+
 import logging
 
 import discord
@@ -32,8 +33,12 @@ def _is_admin(member) -> bool:
 
 
 class MomentsCog(commands.Cog, name="Moments"):
-    moments_group = app_commands.Group(name="moments", description="Dalet's inside jokes in this server.", guild_only=True)
-    opinions_group = app_commands.Group(name="opinions", description="[ADMIN] Opinions Dalet keeps (the same in every server).", guild_only=True)
+    moments_group = app_commands.Group(
+        name="moments", description="Dalet's inside jokes in this server.", guild_only=True
+    )
+    opinions_group = app_commands.Group(
+        name="opinions", description="[ADMIN] Opinions Dalet keeps (the same in every server).", guild_only=True
+    )
 
     def __init__(self, bot):
         self.bot = bot
@@ -58,6 +63,7 @@ class MomentsCog(commands.Cog, name="Moments"):
         if member is None:
             return
         from services.ai_budget import set_ai_scope
+
         set_ai_scope(payload.guild_id, None, payload.channel_id)
         await service.on_laugh(payload.message_id, member, getattr(self.bot, "nlp_service", None), self.bot.user.id)
 
@@ -71,9 +77,12 @@ class MomentsCog(commands.Cog, name="Moments"):
         if service.tracker.get(message.reference.message_id) is None:
             return
         from services.ai_budget import set_ai_scope
+
         set_ai_scope(message.guild.id, None, message.channel.id)
         await service.on_laugh(
-            message.reference.message_id, message.author, getattr(self.bot, "nlp_service", None),
+            message.reference.message_id,
+            message.author,
+            getattr(self.bot, "nlp_service", None),
             self.bot.user.id if self.bot.user else None,
         )
 
@@ -86,8 +95,11 @@ class MomentsCog(commands.Cog, name="Moments"):
             body = "\n".join(lines) + f"\n\n{S} {t('moments.forget_hint', lang)}"
         else:
             body = t("moments.empty", lang)
-        embed = discord.Embed(title=f"{DaletAtoms.GLYPH_VERDICT} {t('moments.title', lang)}",
-                              description=body[:4000], color=DaletAtoms.COLOR_PRIMARY)
+        embed = discord.Embed(
+            title=f"{DaletAtoms.GLYPH_VERDICT} {t('moments.title', lang)}",
+            description=body[:4000],
+            color=DaletAtoms.COLOR_PRIMARY,
+        )
         DaletMolecules.add_standard_footer(embed, context_text="Moments")
         return embed
 
@@ -112,12 +124,18 @@ class MomentsCog(commands.Cog, name="Moments"):
         lines.append("")
         lines.append(f"**{t('opinions.learned_title', lang)}**")
         if learned:
-            lines += [f"{P} `#{o['id']}` {STAR * int(o['strength'] or 0)} **{o['keywords']}** {S} {o['stance']}" for o in learned[:20]]
+            lines += [
+                f"{P} `#{o['id']}` {STAR * int(o['strength'] or 0)} **{o['keywords']}** {S} {o['stance']}"
+                for o in learned[:20]
+            ]
             lines.append(f"\n{S} {t('opinions.forget_hint', lang)}")
         else:
             lines.append(f"{S} {t('opinions.empty', lang)}")
-        embed = discord.Embed(title=f"{DaletAtoms.GLYPH_VERDICT} {t('opinions.title', lang)}",
-                              description="\n".join(lines)[:4000], color=DaletAtoms.COLOR_PRIMARY)
+        embed = discord.Embed(
+            title=f"{DaletAtoms.GLYPH_VERDICT} {t('opinions.title', lang)}",
+            description="\n".join(lines)[:4000],
+            color=DaletAtoms.COLOR_PRIMARY,
+        )
         DaletMolecules.add_standard_footer(embed, context_text="Opinions")
         return embed
 
@@ -136,7 +154,9 @@ class MomentsCog(commands.Cog, name="Moments"):
     @moments_group.command(name="list", description="Lists Dalet's inside jokes in this server.")
     async def slash_moments_list(self, interaction: discord.Interaction):
         lang = await self._lang(interaction.user.id, interaction.guild_id)
-        await interaction.response.send_message(embed=await self.moments_embed(interaction.guild_id, lang), ephemeral=True)
+        await interaction.response.send_message(
+            embed=await self.moments_embed(interaction.guild_id, lang), ephemeral=True
+        )
 
     @moments_group.command(name="forget", description="Deletes an inside joke (admins, or anyone who is part of it).")
     @app_commands.describe(moment_id="The number shown in /moments list")
@@ -155,7 +175,9 @@ class MomentsCog(commands.Cog, name="Moments"):
     @app_commands.describe(opinion_id="The number shown in /opinions list")
     async def slash_opinions_forget(self, interaction: discord.Interaction, opinion_id: int):
         lang = await self._lang(interaction.user.id, interaction.guild_id)
-        await interaction.response.send_message(await self.forget_opinion(interaction.user, opinion_id, lang), ephemeral=True)
+        await interaction.response.send_message(
+            await self.forget_opinion(interaction.user, opinion_id, lang), ephemeral=True
+        )
 
     # ---------------- prefijo (paridad) ----------------
     @commands.command(name="moments", aliases=["momentos", "jokes"])

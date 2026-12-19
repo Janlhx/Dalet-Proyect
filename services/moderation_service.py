@@ -1,9 +1,9 @@
-import re
 import hashlib
 import logging
+import re
 import time
-from dataclasses import dataclass
 from collections import defaultdict
+from dataclasses import dataclass
 
 logger = logging.getLogger("dalet.services.moderation")
 
@@ -47,17 +47,18 @@ _ADULT_PATTERNS = [
     r"\bonlyfans\s+(?:gratis|free|leaks?|filtrado)\s+https?://\S+",
 ]
 
-_CSAM_RE  = re.compile("|".join(_CSAM_PATTERNS), re.IGNORECASE)
-_SCAM_RE  = re.compile("|".join(_SCAM_PATTERNS), re.IGNORECASE)
+_CSAM_RE = re.compile("|".join(_CSAM_PATTERNS), re.IGNORECASE)
+_SCAM_RE = re.compile("|".join(_SCAM_PATTERNS), re.IGNORECASE)
 _ADULT_RE = re.compile("|".join(_ADULT_PATTERNS), re.IGNORECASE)
+
 
 @dataclass
 class ModerationResult:
     flagged: bool
-    severity: str        # "safe" | "adult" | "illegal"
+    severity: str  # "safe" | "adult" | "illegal"
     confidence: float
     reason: str
-    method: str          # "text_regex" | "anti_flood"
+    method: str  # "text_regex" | "anti_flood"
 
 
 class ModerationService:

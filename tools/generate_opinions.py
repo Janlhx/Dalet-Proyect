@@ -10,6 +10,7 @@ Uso (desde la raíz del repo, con DEEPSEEK_API_KEY en .env o en el entorno):
 
 Costo: 2 llamadas a deepseek-flash, unos 6-8k tokens en total (menos de 1 centavo).
 """
+
 import argparse
 import json
 import os
@@ -133,8 +134,14 @@ def main() -> int:
         "_help": current.get("_help", ""),
         "_generated": "Escritas por Dalet con su prompt real (tools/generate_opinions.py). Borrador: jan revisa, edita y lo copia a dalet_opinions.json. 'source' se ignora al cargar.",
         "opinions": [
-            {"id": o["id"], "keywords": o["keywords"], "stance_es": o["stance_es"], "stance_en": o["stance_en"],
-             "strength": o["strength"], "source": o["source"]}
+            {
+                "id": o["id"],
+                "keywords": o["keywords"],
+                "stance_es": o["stance_es"],
+                "stance_en": o["stance_en"],
+                "strength": o["strength"],
+                "source": o["source"],
+            }
             for o in out
         ],
     }

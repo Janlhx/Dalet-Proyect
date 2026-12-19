@@ -1,4 +1,5 @@
 """Spec-032: lectura segura del .osr del coach (cabecera, frames, bloque de lazer, archivos malos)."""
+
 import lzma
 
 import pytest
@@ -10,8 +11,9 @@ FRAMES = [(1000, 100, 100, 0), (1016, 101, 100, 5), (1050, 102, 100, 0)]
 
 
 def test_header_frames_and_life():
-    data = make_osr(FRAMES, md5="A" * 32, player="Litxe", counts=(10, 2, 1, 3), combo=42, mods=8 | 64,
-                    life="0|1,5000|0.5,9000|0.9")
+    data = make_osr(
+        FRAMES, md5="A" * 32, player="Litxe", counts=(10, 2, 1, 3), combo=42, mods=8 | 64, life="0|1,5000|0.5,9000|0.9"
+    )
     info = osr.parse(data)
     assert info.mode == 0 and info.player == "Litxe" and info.beatmap_md5 == "a" * 32
     assert info.counts["300"] == 10 and info.counts["miss"] == 3 and info.max_combo == 42
@@ -23,9 +25,13 @@ def test_header_frames_and_life():
 
 
 def test_lazer_block_mods_rate_and_counts():
-    lazer = {"mods": [{"acronym": "DT", "settings": {"speed_change": 1.3}}, {"acronym": "HD"}],
-             "statistics": {"great": 9, "ok": 1, "meh": 0, "miss": 1, "slider_tail_hit": 2},
-             "maximum_statistics": {"great": 11, "slider_tail_hit": 2}, "user_id": 77, "rank": "F"}
+    lazer = {
+        "mods": [{"acronym": "DT", "settings": {"speed_change": 1.3}}, {"acronym": "HD"}],
+        "statistics": {"great": 9, "ok": 1, "meh": 0, "miss": 1, "slider_tail_hit": 2},
+        "maximum_statistics": {"great": 11, "slider_tail_hit": 2},
+        "user_id": 77,
+        "rank": "F",
+    }
     info = osr.parse(make_osr(FRAMES, version=30000019, counts=(9, 1, 0, 1), lazer=lazer))
     assert info.is_lazer and osr.clock_rate(info) == 1.3 and osr.mod_list(info) == ["DT", "HD"]
     assert osr.header_counts(info) == {"300": 9, "100": 1, "50": 0, "miss": 1}

@@ -1,4 +1,5 @@
 """Bloqueo de IP de Discord (429 de Cloudflare): pausa larga y silencio total, incluido 'dalet on'."""
+
 import asyncio
 import time
 from unittest.mock import AsyncMock, MagicMock

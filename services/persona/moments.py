@@ -10,6 +10,7 @@ Piezas:
 - `MomentService`: guarda (con un resumen barato de IA que puede decir SKIP), elige callbacks
   con reglas de $0 y aplica los topes.
 """
+
 import logging
 import os
 import re
@@ -90,14 +91,27 @@ class LaughTracker:
     def __init__(self):
         self._lines: TTLCache = TTLCache(maxsize=500, ttl=LAUGH_WINDOW_SEC)
 
-    def register(self, message_id: int, server_id: int, channel_id: int, text: str,
-                 addressed_user_id: int | None, context: str = "", milestone_id: int | None = None,
-                 now: float | None = None) -> None:
+    def register(
+        self,
+        message_id: int,
+        server_id: int,
+        channel_id: int,
+        text: str,
+        addressed_user_id: int | None,
+        context: str = "",
+        milestone_id: int | None = None,
+        now: float | None = None,
+    ) -> None:
         if not enabled() or not message_id or not server_id:
             return
         self._lines[int(message_id)] = TrackedLine(
-            int(server_id), int(channel_id), (text or "")[:200], addressed_user_id,
-            (context or "")[:200], time.time() if now is None else now, milestone_id,
+            int(server_id),
+            int(channel_id),
+            (text or "")[:200],
+            addressed_user_id,
+            (context or "")[:200],
+            time.time() if now is None else now,
+            milestone_id,
         )
 
     def get(self, message_id: int) -> TrackedLine | None:
@@ -156,6 +170,7 @@ class MomentService:
     def __init__(self, repo=None):
         if repo is None:
             from database.repositories.moments_repository import moments_repo
+
             repo = moments_repo
         self.repo = repo
         self.tracker = LaughTracker()
@@ -170,11 +185,16 @@ class MomentService:
         result = (None, None)
         try:
             from database.sqlite_manager import SQLiteManager
+
             row = await SQLiteManager.fetch_one(
                 "SELECT COUNT(DISTINCT UserID), MIN(Timestamp) FROM Messages WHERE ServerID = ? AND UserID != ? "
-                "AND Timestamp >= datetime('now', '-7 days')", int(server_id), int(bot_id or 0),
+                "AND Timestamp >= datetime('now', '-7 days')",
+                int(server_id),
+                int(bot_id or 0),
             )
-            oldest = await SQLiteManager.fetch_one("SELECT MIN(Timestamp) FROM Messages WHERE ServerID = ?", int(server_id))
+            oldest = await SQLiteManager.fetch_one(
+                "SELECT MIN(Timestamp) FROM Messages WHERE ServerID = ?", int(server_id)
+            )
             if row is not None:
                 count = int(row[0] or 0)
                 result = (count, _age_days(oldest[0] if oldest else None) if oldest and oldest[0] else None)
@@ -213,6 +233,7 @@ class MomentService:
                 return False
         try:
             from services.privacy_service import privacy
+
             return await privacy.can_store(user.id, server_id)
         except Exception:
             return False
@@ -220,6 +241,7 @@ class MomentService:
     async def _save(self, line: TrackedLine, nlp_service) -> int | None:
         try:
             from services.privacy_service import privacy
+
             if not await privacy.is_server_memory_enabled(line.server_id):
                 return None
             if line.addressed_user_id and not await privacy.can_store(line.addressed_user_id, line.server_id):
@@ -236,11 +258,17 @@ class MomentService:
             f"{len(line.laughers)} different people laughed at Dalet's reply."
         )
         from services.ai_budget import set_ai_scope
+
         set_ai_scope(line.server_id, None, line.channel_id)  # lo paga el servidor, no quien se rió
         try:
             raw = await nlp_service.generate_reply(
-                prompt, "moment summary", "moments", quick_line=True,
-                system_prompt_override=SUMMARY_SYSTEM, max_tokens_override=60, quick_temperature=0.2,
+                prompt,
+                "moment summary",
+                "moments",
+                quick_line=True,
+                system_prompt_override=SUMMARY_SYSTEM,
+                max_tokens_override=60,
+                quick_temperature=0.2,
             )
         except Exception as e:
             logger.debug(f"Resumen de momento falló: {e}")
@@ -250,9 +278,16 @@ class MomentService:
             return None
         keywords, summary = parsed
         mid = await self.repo.add_moment(
-            line.server_id, line.channel_id, keywords, summary, line.text, list(line.laughers),
-            line.addressed_user_id, milestone_id=line.milestone_id,
-            max_per_server=_env_int("MOMENTS_MAX_PER_SERVER", 20), ttl_days=_env_int("MOMENT_TTL_DAYS", 45),
+            line.server_id,
+            line.channel_id,
+            keywords,
+            summary,
+            line.text,
+            list(line.laughers),
+            line.addressed_user_id,
+            milestone_id=line.milestone_id,
+            max_per_server=_env_int("MOMENTS_MAX_PER_SERVER", 20),
+            ttl_days=_env_int("MOMENT_TTL_DAYS", 45),
         )
         self._moments_cache.pop(line.server_id, None)
         if mid:
@@ -265,7 +300,9 @@ class MomentService:
             self._moments_cache[server_id] = await self.repo.list_moments(server_id)
         return self._moments_cache[server_id]
 
-    async def pick_callback(self, server_id: int, channel_id: int, words: set[str], now: float | None = None) -> dict | None:
+    async def pick_callback(
+        self, server_id: int, channel_id: int, words: set[str], now: float | None = None
+    ) -> dict | None:
         if not enabled() or not server_id or not words:
             return None
         now = time.time() if now is None else now

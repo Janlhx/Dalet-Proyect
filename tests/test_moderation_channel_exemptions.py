@@ -1,5 +1,6 @@
 import unittest
-from unittest.mock import AsyncMock, patch, MagicMock
+from unittest.mock import AsyncMock, patch
+
 from database.repositories.admin_repository import AdminRepository
 from services.moderation_service import ModerationService
 

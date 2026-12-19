@@ -11,8 +11,14 @@ import sys
 
 DANGEROUS_PATTERNS = [
     (r"git\s+push\s+.*(--force|-f\b)", "Bloqueado por Dalet Safety Hook: 'git push --force' está prohibido en main."),
-    (r"git\s+reset\s+--hard", "Bloqueado por Dalet Safety Hook: 'git reset --hard' puede destruir cambios no guardados."),
-    (r"(rm|del|Remove-Item)\s+.*(\.env|dalet_memory\.db)", "Bloqueado por Dalet Safety Hook: prohibido eliminar .env o la base de datos local dalet_memory.db."),
+    (
+        r"git\s+reset\s+--hard",
+        "Bloqueado por Dalet Safety Hook: 'git reset --hard' puede destruir cambios no guardados.",
+    ),
+    (
+        r"(rm|del|Remove-Item)\s+.*(\.env|dalet_memory\.db)",
+        "Bloqueado por Dalet Safety Hook: prohibido eliminar .env o la base de datos local dalet_memory.db.",
+    ),
 ]
 
 

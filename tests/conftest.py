@@ -19,6 +19,7 @@ def pytest_sessionfinish(session, exitstatus):
     """Cierra conexiones pendientes de SQLiteManager y matplotlib al finalizar pytest para evitar hilos colgados."""
     try:
         import matplotlib.pyplot as plt
+
         plt.close("all")
     except Exception:
         pass
@@ -28,6 +29,7 @@ def pytest_sessionfinish(session, exitstatus):
     # esperando para siempre (CI colgado tras el 100%). Se detiene el hilo de aiosqlite de forma síncrona.
     try:
         from database.sqlite_manager import SQLiteManager
+
         _stop_aiosqlite(getattr(SQLiteManager, "_connection", None))
         SQLiteManager._connection = None
         SQLiteManager._initialized = False
@@ -73,7 +75,10 @@ class _NullUsageRepo:
 @pytest.fixture(autouse=True)
 def _isolate_dalet_usage(monkeypatch):
     from services import dalet_usage
-    monkeypatch.setattr(dalet_usage, "_shared", dalet_usage.DaletUsageService(repo=_NullUsageRepo(), milestone_repo=object()))
+
+    monkeypatch.setattr(
+        dalet_usage, "_shared", dalet_usage.DaletUsageService(repo=_NullUsageRepo(), milestone_repo=object())
+    )
     yield
 
 

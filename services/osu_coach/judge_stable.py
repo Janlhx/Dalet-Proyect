@@ -19,6 +19,7 @@ Simula lo que el juez mínimo (`judge.py`) no simula y que en stable decide el 3
   se ignora. El anterior queda como miss cuando pasa su ventana de 50.
 - Spinners: 300 si da las vueltas que pide el OD, 100/50 si se queda cerca, miss si casi no gira.
 """
+
 import bisect
 import math
 
@@ -93,16 +94,20 @@ def judge(bm: bmod.Beatmap, frames: list, mods: list[str], rate: float) -> Judge
     last_t = times[-1] if times else 0.0
 
     keep = [
-        k for k, o in enumerate(bm.objects)
-        if (o.end_time <= last_t if o.kind == "spinner" else o.time + w50 <= last_t)
+        k for k, o in enumerate(bm.objects) if (o.end_time <= last_t if o.kind == "spinner" else o.time + w50 <= last_t)
     ]
     objs = [bm.objects[k] for k in keep]
     pos = [pos[k] for k in keep]
     idx = [i for i, o in enumerate(objs) if o.kind != "spinner"]
     head: dict[int, tuple[str, float]] = {}  # i -> (nota de la cabeza, tiempo del juicio)
     res = JudgeResult(
-        counts={"300": 0, "100": 0, "50": 0, "miss": 0}, objects=len(objs), timed_heads=False,
-        objs=objs, positions=pos, radius=r, hit_windows=(w300, w100, w50),
+        counts={"300": 0, "100": 0, "50": 0, "miss": 0},
+        objects=len(objs),
+        timed_heads=False,
+        objs=objs,
+        positions=pos,
+        radius=r,
+        hit_windows=(w300, w100, w50),
     )
 
     def grade(offset):

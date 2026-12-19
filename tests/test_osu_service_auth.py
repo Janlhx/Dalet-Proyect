@@ -1,5 +1,4 @@
-import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
@@ -7,7 +6,9 @@ import pytest
 from services.osu_service import OsuService
 
 
-def _make_response(status_code: int, json_data: dict, url: str = "https://osu.ppy.sh/api/v2/users/Litxe/osu") -> httpx.Response:
+def _make_response(
+    status_code: int, json_data: dict, url: str = "https://osu.ppy.sh/api/v2/users/Litxe/osu"
+) -> httpx.Response:
     request = httpx.Request("GET", url)
     return httpx.Response(status_code=status_code, json=json_data, request=request)
 

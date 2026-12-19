@@ -30,6 +30,7 @@ Spec-017: presupuesto diario de IA por servidor y por usuario + límite de respu
 - Cada respuesta del chat cuesta varios miles de tokens (persona + memoria + historial + análisis de
   memoria en segundo plano), así que los límites se miden pensando en ~5-8k tokens por mensaje.
 """
+
 import os
 import time
 from collections import defaultdict, deque
@@ -49,11 +50,13 @@ _current_scope: ContextVar[AiScope] = ContextVar("dalet_ai_scope", default=AiSco
 
 
 def set_ai_scope(server_id=None, user_id=None, channel_id=None) -> None:
-    _current_scope.set(AiScope(
-        int(server_id) if server_id else None,
-        int(user_id) if user_id else None,
-        int(channel_id) if channel_id else None,
-    ))
+    _current_scope.set(
+        AiScope(
+            int(server_id) if server_id else None,
+            int(user_id) if user_id else None,
+            int(channel_id) if channel_id else None,
+        )
+    )
 
 
 def get_ai_scope() -> AiScope:
@@ -174,7 +177,9 @@ class AiBudget:
         self._roll_day()
         return self._day
 
-    def check(self, scope: AiScope | None = None, count_channel_reply: bool = False, now: float | None = None) -> str | None:
+    def check(
+        self, scope: AiScope | None = None, count_channel_reply: bool = False, now: float | None = None
+    ) -> str | None:
         """
         Devuelve None si la petición puede continuar, o el motivo ("server", "user", "channel").
         Si count_channel_reply=True y pasa, registra la respuesta en la ventana del canal.
@@ -193,9 +198,17 @@ class AiBudget:
         self._roll_day()
         if scope.server_id and scope.server_id in self.unlimited_servers:
             return None
-        if scope.server_id and self.server_limit > 0 and self.server_tokens.get(scope.server_id, 0) >= self.server_limit:
+        if (
+            scope.server_id
+            and self.server_limit > 0
+            and self.server_tokens.get(scope.server_id, 0) >= self.server_limit
+        ):
             return "server"
-        if scope.user_id and self.user_limit > 0 and self.user_tokens.get(scope.user_id, 0) >= self.user_limit_for(scope.user_id):
+        if (
+            scope.user_id
+            and self.user_limit > 0
+            and self.user_tokens.get(scope.user_id, 0) >= self.user_limit_for(scope.user_id)
+        ):
             return "user"
         if count_channel_reply and scope.channel_id and self.channel_rpm > 0:
             now = time.monotonic() if now is None else now
@@ -278,9 +291,17 @@ class AiBudget:
         self._roll_day()
         if scope.server_id and scope.server_id in self.unlimited_servers:
             return True
-        if scope.user_id and self.osu_user_limit > 0 and self.user_osu_lines.get(scope.user_id, 0) >= self.osu_user_limit:
+        if (
+            scope.user_id
+            and self.osu_user_limit > 0
+            and self.user_osu_lines.get(scope.user_id, 0) >= self.osu_user_limit
+        ):
             return False
-        if scope.server_id and self.osu_server_limit > 0 and self.server_osu_lines.get(scope.server_id, 0) >= self.osu_server_limit:
+        if (
+            scope.server_id
+            and self.osu_server_limit > 0
+            and self.server_osu_lines.get(scope.server_id, 0) >= self.osu_server_limit
+        ):
             return False
         return True
 
@@ -306,9 +327,17 @@ class AiBudget:
             return None
         if scope.server_id and scope.server_id in self.unlimited_servers:
             return None
-        if scope.user_id and self.coach_user_limit > 0 and self.user_coach.get(scope.user_id, 0) >= self.coach_user_limit:
+        if (
+            scope.user_id
+            and self.coach_user_limit > 0
+            and self.user_coach.get(scope.user_id, 0) >= self.coach_user_limit
+        ):
             return "user"
-        if scope.server_id and self.coach_server_limit > 0 and self.server_coach.get(scope.server_id, 0) >= self.coach_server_limit:
+        if (
+            scope.server_id
+            and self.coach_server_limit > 0
+            and self.server_coach.get(scope.server_id, 0) >= self.coach_server_limit
+        ):
             return "server"
         return None
 
@@ -374,7 +403,12 @@ class AiBudget:
         self._roll_day()
         rows = sorted(self.user_tokens.items(), key=lambda kv: kv[1], reverse=True)[:limit]
         return [
-            {"user_id": str(uid), "tokens": tok, "requests": self.user_requests.get(uid, 0), "limit": self.user_limit_for(uid)}
+            {
+                "user_id": str(uid),
+                "tokens": tok,
+                "requests": self.user_requests.get(uid, 0),
+                "limit": self.user_limit_for(uid),
+            }
             for uid, tok in rows
         ]
 

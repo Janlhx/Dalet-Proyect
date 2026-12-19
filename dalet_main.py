@@ -1,23 +1,24 @@
 import asyncio
-from discord.ext import commands
-import os
 import hmac
-import discord
-from dotenv import load_dotenv
-from flask import Flask, jsonify, Response, request, session, redirect
+import logging
+import os
+import signal
+import sys
 from datetime import timedelta
-from urllib.parse import urlparse
 from functools import wraps
 from threading import Thread
-import sys
-import logging
-import signal
-import sqlite3
-from database.turso_client import TursoClient
-from database.sqlite_manager import SQLiteManager, DB_PATH
-from services.dashboard_service import DashboardService
-from services import dashboard_auth
+from urllib.parse import urlparse
+
+import discord
+from discord.ext import commands
+from dotenv import load_dotenv
+from flask import Flask, Response, jsonify, redirect, request, session
+
 import config
+from database.sqlite_manager import SQLiteManager
+from database.turso_client import TursoClient
+from services import dashboard_auth
+from services.dashboard_service import DashboardService
 
 # --- Configuración de Logging ---
 file_handler = logging.FileHandler("dalet.log", encoding='utf-8')
@@ -26,7 +27,7 @@ stream_handler = logging.StreamHandler(sys.stdout)
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    handlers=[stream_handler, file_handler]
+    handlers=[stream_handler, file_handler],
 )
 # httpx registra cada URL de petición en INFO; subirlo a WARNING evita que se filtren
 # parámetros sensibles en los logs (defensa en profundidad: las claves ya van en headers).
@@ -48,7 +49,9 @@ def validate_environment() -> None:
     if not config.get_discord_token():
         missing.append(config.token_env_name())
     if config.IS_DEV and not config.get_dev_guild_id():
-        logger.warning("[DEV] DEV_GUILD_ID no definido: los slash commands se sincronizarán globalmente (puede tardar).")
+        logger.warning(
+            "[DEV] DEV_GUILD_ID no definido: los slash commands se sincronizarán globalmente (puede tardar)."
+        )
     if not os.getenv("GEMINI_API_KEY") and not os.getenv("OPENROUTER_API_KEY"):
         missing.append("GEMINI_API_KEY o OPENROUTER_API_KEY")
 
@@ -91,24 +94,25 @@ def require_dashboard_auth(f):
     - Se envía 'Authorization: Bearer <secret>' o 'X-Dashboard-Secret: <secret>'.
     El parámetro '?key=' ya NO se acepta: filtraba la clave en historial y logs.
     """
+
     @wraps(f)
     def decorated_function(*args, **kwargs):
         active_secret = (DASHBOARD_SECRET or "").strip()
         if not active_secret:
             if _dev_open():
                 return f(*args, **kwargs)
-            return jsonify({
-                "error": "Service Unavailable",
-                "message": "DASHBOARD_SECRET no configurado. Endpoint deshabilitado por seguridad (usa DALET_DEV_MODE=1 solo en desarrollo local)."
-            }), 503
+            return jsonify(
+                {
+                    "error": "Service Unavailable",
+                    "message": "DASHBOARD_SECRET no configurado. Endpoint deshabilitado por seguridad (usa DALET_DEV_MODE=1 solo en desarrollo local).",
+                }
+            ), 503
 
         if _has_valid_session() or _has_valid_header(active_secret):
             return f(*args, **kwargs)
 
-        return jsonify({
-            "error": "Unauthorized",
-            "message": "Acceso restringido. Inicia sesión en /login."
-        }), 401
+        return jsonify({"error": "Unauthorized", "message": "Acceso restringido. Inicia sesión en /login."}), 401
+
     return decorated_function
 
 
@@ -117,7 +121,7 @@ app = Flask(__name__)
 app.secret_key = dashboard_auth.session_signing_key(DASHBOARD_SECRET)
 app.config.update(
     SESSION_COOKIE_NAME=dashboard_auth.SESSION_COOKIE_NAME,
-    SESSION_COOKIE_HTTPONLY=True,   # el JavaScript de la página no puede leerla
+    SESSION_COOKIE_HTTPONLY=True,  # el JavaScript de la página no puede leerla
     SESSION_COOKIE_SAMESITE="Strict",  # otros sitios no pueden usarla
     # Solo por HTTPS. En local (http://localhost) se puede apagar con DALET_DEV_MODE=1.
     SESSION_COOKIE_SECURE=not _dev_open(),
@@ -215,11 +219,13 @@ def home():
         return redirect("/login", code=302)
     return Response(DashboardService.get_dashboard_html(), mimetype='text/html')
 
+
 @app.route('/api/telemetry')
 @require_dashboard_auth
 def api_telemetry():
     """Devuelve métricas en tiempo real en formato JSON."""
     return jsonify(DashboardService.get_full_telemetry())
+
 
 @app.route('/api/feedbacks')
 @require_dashboard_auth
@@ -227,11 +233,13 @@ def api_feedbacks():
     """Devuelve los feedbacks enviados por usuarios en formato JSON."""
     return jsonify(DashboardService.get_feedbacks())
 
+
 @app.route('/api/database/overview')
 @require_dashboard_auth
 def api_database_overview():
     """Devuelve métricas y conteo de filas de todas las tablas en la base de datos."""
     return jsonify(DashboardService.get_database_overview())
+
 
 @app.route('/api/database/memories')
 @require_dashboard_auth
@@ -248,6 +256,7 @@ def api_database_memories():
         offset = 0
     return jsonify(DashboardService.get_memories(search=search, limit=limit, offset=offset))
 
+
 @app.route('/api/database/mod_actions')
 @require_dashboard_auth
 def api_database_mod_actions():
@@ -258,17 +267,20 @@ def api_database_mod_actions():
         limit = 50
     return jsonify(DashboardService.get_mod_actions(limit=limit))
 
+
 @app.route('/health')
 @app.route('/ping')
 def health():
     """Health check simple para Render."""
     return "OK", 200
 
+
 @app.route('/terms')
 @app.route('/tos')
 def terms():
     """Términos de servicio para verificación en Discord."""
     import html as html_lib
+
     terms_path = os.path.join(os.path.dirname(__file__), "docs", "TERMS_OF_SERVICE.md")
     content = "Terms of Service"
     if os.path.exists(terms_path):
@@ -281,10 +293,12 @@ def terms():
 </head><body><pre>{html_lib.escape(content)}</pre></body></html>"""
     return Response(html, mimetype='text/html')
 
+
 @app.route('/privacy')
 def privacy():
     """Política de privacidad para verificación en Discord."""
     import html as html_lib
+
     privacy_path = os.path.join(os.path.dirname(__file__), "docs", "PRIVACY_POLICY.md")
     content = "Privacy Policy"
     if os.path.exists(privacy_path):
@@ -297,6 +311,7 @@ def privacy():
 </head><body><pre>{html_lib.escape(content)}</pre></body></html>"""
     return Response(html, mimetype='text/html')
 
+
 def run_flask():
     try:
         port = int(os.getenv("PORT", 8080))
@@ -304,6 +319,7 @@ def run_flask():
     except Exception as e:
         logger.error(f"Error iniciando Flask: {e}")
         os._exit(1)
+
 
 def keep_alive():
     t = Thread(target=run_flask, daemon=True)
@@ -354,10 +370,7 @@ def _login_429_wait(e: "discord.HTTPException", attempt: int) -> float:
         retry_after = 0.0
 
     is_cloudflare = (
-        "1015" in body
-        or "cloudflare" in body_low
-        or "<html" in body_low
-        or "X-RateLimit-Scope" not in headers
+        "1015" in body or "cloudflare" in body_low or "<html" in body_low or "X-RateLimit-Scope" not in headers
     )
 
     if is_cloudflare:
@@ -384,6 +397,7 @@ async def main():
     validate_environment()
     # Spec-018: alertas de errores a Discord (si ALERT_WEBHOOK_URL está definido)
     from services.alerts import install_alerts
+
     install_alerts(config.DALET_ENV.upper())
     logger.info(
         f"Entorno: {config.DALET_ENV.upper()} | prefijos {list(config.COMMAND_PREFIXES)} | "
@@ -400,12 +414,12 @@ async def main():
             # Inicializar Turso client
             TursoClient.get_client()
 
-            from database.repositories.user_repository import UserRepository
-            from database.repositories.osu_repository import OsuRepository
             from database.repositories.admin_repository import AdminRepository
             from database.repositories.analytics_repository import AnalyticsRepository
-            from services.nlp_service import NLPService
+            from database.repositories.osu_repository import OsuRepository
+            from database.repositories.user_repository import UserRepository
             from services.memory_service import MemoryService
+            from services.nlp_service import NLPService
             from services.osu_service import OsuService
 
             # Gateway Intents optimizados: activamos solo lo necesario y omitimos 'presences'
@@ -416,11 +430,7 @@ async def main():
             intents.guilds = True
             intents.members = True
 
-            bot = commands.Bot(
-                command_prefix=list(config.COMMAND_PREFIXES),
-                intents=intents,
-                case_insensitive=True
-            )
+            bot = commands.Bot(command_prefix=list(config.COMMAND_PREFIXES), intents=intents, case_insensitive=True)
 
             # Contadores globales de rate limit
             bot.global_error_cooldown = 0
@@ -428,6 +438,7 @@ async def main():
 
             # Contador de peticiones HTTP a Discord por ruta y resultado (log cada minuto + dashboard)
             from services.discord_http_stats import install as install_discord_http_stats
+
             install_discord_http_stats(bot)
 
             # Semáforo global: máx 6 respuestas de IA generándose en paralelo
@@ -441,14 +452,10 @@ async def main():
             bot.analytics_repo = AnalyticsRepository()
 
             bot.osu_service = OsuService(
-                client_id=int(os.getenv("OSU_CLIENT_ID", 0)),
-                client_secret=os.getenv("OSU_CLIENT_SECRET", "")
+                client_id=int(os.getenv("OSU_CLIENT_ID", 0)), client_secret=os.getenv("OSU_CLIENT_SECRET", "")
             )
             bot.nlp_service = NLPService(
-                GEMINI_API_KEY,
-                user_repo=bot.user_repo,
-                osu_service=bot.osu_service,
-                osu_repo=bot.osu_repo
+                GEMINI_API_KEY, user_repo=bot.user_repo, osu_service=bot.osu_service, osu_repo=bot.osu_repo
             )
             bot.memory_service = MemoryService(bot.user_repo)
 
@@ -463,6 +470,7 @@ async def main():
             async def global_block_check(ctx):
                 # Pausa global por bloqueo de IP: ningún comando con prefijo responde (silencioso)
                 from services.discord_guard import is_paused
+
                 if is_paused(bot):
                     return False
 
@@ -482,6 +490,7 @@ async def main():
             @bot.before_invoke
             async def _set_ai_scope(ctx):
                 from services.ai_budget import set_ai_scope
+
                 set_ai_scope(ctx.guild.id if ctx.guild else None, ctx.author.id, ctx.channel.id)
 
             # --- Manejo de Cierre Elegante ---
@@ -503,10 +512,7 @@ async def main():
                 bot_task = asyncio.create_task(bot.start(DISCORD_TOKEN))
                 stop_task = asyncio.create_task(stop_event.wait())
 
-                done, pending = await asyncio.wait(
-                    [bot_task, stop_task],
-                    return_when=asyncio.FIRST_COMPLETED
-                )
+                done, pending = await asyncio.wait([bot_task, stop_task], return_when=asyncio.FIRST_COMPLETED)
 
                 if stop_event.is_set():
                     logger.info("Cerrando sesión de Discord...")
@@ -524,6 +530,7 @@ async def main():
                 try:
                     from services.ai_budget import ai_budget
                     from services.ai_budget_store import AiBudgetStore
+
                     await AiBudgetStore().flush(ai_budget)
                 except Exception as e:
                     logger.warning(f"No se pudo guardar el presupuesto de IA al apagar: {e}")

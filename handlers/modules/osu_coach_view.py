@@ -3,6 +3,7 @@
 La tarjeta la escribe el código (sección 10). El único texto de IA es el campo `✦ dalet`, ya validado.
 Sin emojis de colores: solo los glifos de `ui/atoms.py`.
 """
+
 import logging
 
 import discord
@@ -95,7 +96,9 @@ def _timing_lines(ev: dict, lang: str) -> list[str]:
         lines.append(f"{S} {t('coach.peak.' + peak['claim'], lang)}")
     ws = m.get("worst_section")
     if ws:
-        lines.append(f"{S} {t('coach.worst_section', lang, start=metrics.short_time(ws['start']), end=metrics.short_time(ws['end']), ur=_fmt(ws['ur']))}")
+        lines.append(
+            f"{S} {t('coach.worst_section', lang, start=metrics.short_time(ws['start']), end=metrics.short_time(ws['end']), ur=_fmt(ws['ur']))}"
+        )
     return lines
 
 
@@ -107,14 +110,36 @@ def _pattern_lines(ev: dict, lang: str) -> list[str]:
         g = pats.get(name)
         if not g or g["objects"] < 5:
             continue
-        mean = t("coach.pattern_mean", lang, mean=_signed(g["mean"])) if g.get("mean") is not None and g["hits"] >= metrics.MIN_GROUP_HITS else ""
-        lines.append(f"{P} " + t("coach.pattern_row", lang, name=t(f"coach.pat.{name}", lang), objects=g["objects"],
-                                    bad=g["bad"], miss=g["miss"], mean=mean))
+        mean = (
+            t("coach.pattern_mean", lang, mean=_signed(g["mean"]))
+            if g.get("mean") is not None and g["hits"] >= metrics.MIN_GROUP_HITS
+            else ""
+        )
+        lines.append(
+            f"{P} "
+            + t(
+                "coach.pattern_row",
+                lang,
+                name=t(f"coach.pat.{name}", lang),
+                objects=g["objects"],
+                bad=g["bad"],
+                miss=g["miss"],
+                mean=mean,
+            )
+        )
     for name, claim in (m.get("pattern_claims") or {}).items():
         if claim == "worse_in_a":
             g, rest = pats[name], pats["rest"]
-            lines.append(f"{S} " + t("coach.pattern_worse", lang, name=t(f"coach.pat.{name}", lang),
-                                        a=_fmt(100 * g["error_rate"]), b=_fmt(100 * rest["error_rate"])))
+            lines.append(
+                f"{S} "
+                + t(
+                    "coach.pattern_worse",
+                    lang,
+                    name=t(f"coach.pat.{name}", lang),
+                    a=_fmt(100 * g["error_rate"]),
+                    b=_fmt(100 * rest["error_rate"]),
+                )
+            )
     aim = m.get("aim") or {}
     if aim.get("claim") in ("overshoot", "undershoot"):
         lines.append(f"{S} {t('coach.aim.' + aim['claim'], lang, jumps=aim['jumps'])}")
@@ -144,8 +169,16 @@ def _key_lines(ev: dict, lang: str) -> list[str]:
         return []
     lines = []
     if k.get("alternation") is not None and k.get("fast_pairs", 0) >= 20:
-        lines.append(f"{P} " + t("coach.keys", lang, alt=_fmt(100 * k["alternation"]), hold=_fmt(k.get("hold_ms")),
-                                    left=_fmt(100 * k["left_share"])))
+        lines.append(
+            f"{P} "
+            + t(
+                "coach.keys",
+                lang,
+                alt=_fmt(100 * k["alternation"]),
+                hold=_fmt(k.get("hold_ms")),
+                left=_fmt(100 * k["left_share"]),
+            )
+        )
     else:
         lines.append(f"{P} {t('coach.keys_few', lang)}")
     if k.get("switch_bpm"):
@@ -162,8 +195,16 @@ def _life_lines(ev: dict, lang: str) -> list[str]:
         return []
     lines = [f"{P} {t('coach.life', lang, low=_fmt(100 * life['min']), at=metrics.short_time(life['min_t']))}"]
     for d in life.get("drops") or []:
-        lines.append(f"{S} " + t("coach.life_drop", lang, from_=_fmt(100 * d["from"]), to=_fmt(100 * d["to"]),
-                                    at=metrics.short_time(d["t"])))
+        lines.append(
+            f"{S} "
+            + t(
+                "coach.life_drop",
+                lang,
+                from_=_fmt(100 * d["from"]),
+                to=_fmt(100 * d["to"]),
+                at=metrics.short_time(d["t"]),
+            )
+        )
     return lines
 
 
@@ -191,13 +232,29 @@ def _history_lines(report, lang: str) -> list[str]:
 
 def build_embed(report, lang: str) -> discord.Embed:
     ev, bm = report.ev, report.beatmap
-    color = DaletAtoms.COLOR_SUCCESS if ev["level"] == "full" else DaletAtoms.COLOR_INFO if ev["level"] == "timing" else DaletAtoms.COLOR_DARK
+    color = (
+        DaletAtoms.COLOR_SUCCESS
+        if ev["level"] == "full"
+        else DaletAtoms.COLOR_INFO
+        if ev["level"] == "timing"
+        else DaletAtoms.COLOR_DARK
+    )
     url = f"https://osu.ppy.sh/b/{bm['id']}" if (bm or {}).get("id") else None
     c = ev["counts"]
-    summary = t("coach.summary", lang, acc=f"{ev['accuracy']:.2f}", miss=c["miss"], combo=ev["max_combo"],
-                map_combo=f"/{ev['map_combo']}" if ev.get("map_combo") else "", c100=c["100"], c50=c["50"])
+    summary = t(
+        "coach.summary",
+        lang,
+        acc=f"{ev['accuracy']:.2f}",
+        miss=c["miss"],
+        combo=ev["max_combo"],
+        map_combo=f"/{ev['map_combo']}" if ev.get("map_combo") else "",
+        c100=c["100"],
+        c50=c["50"],
+    )
     embed = discord.Embed(
-        title=_title(ev, bm), url=url, color=color,
+        title=_title(ev, bm),
+        url=url,
+        color=color,
         description=f"{P} {summary}\n{_level_line(ev, lang)}",
     )
     embed.set_author(name=f"{DaletAtoms.GLYPH_VERDICT} coach · {ev.get('player') or '?'}")
@@ -219,6 +276,7 @@ def build_embed(report, lang: str) -> discord.Embed:
     field("coach.f.history", _history_lines(report, lang))
     if report.achievements:
         from services.osu_achievements import unlocked_line
+
         line = unlocked_line(report.achievements, lang)
         if line:
             embed.add_field(name="​", value=f"{DaletAtoms.GLYPH_STAR} {line}", inline=False)
@@ -242,6 +300,7 @@ def error_text(e: Exception, lang: str) -> str:
         return f"{S} {t('coach.busy', lang)}"
     if isinstance(e, CoachLimit):
         from services.ai_budget import ai_budget
+
         limit = ai_budget.coach_user_limit if e.scope == "user" else ai_budget.coach_server_limit
         return f"{S} {t('coach.limit_' + e.scope, lang, limit=limit)}"
     return f"{X} {t('errors.generic', lang)}"
@@ -270,7 +329,11 @@ async def run_coach(bot, attachment, *, user_id: int, server_id, lang: str):
     try:
         data = await attachment.read()
         report = await get_coach_service(bot).analyze(
-            data, user_id=user_id, server_id=server_id, lang=lang, osu_repo=getattr(bot, "osu_repo", None),
+            data,
+            user_id=user_id,
+            server_id=server_id,
+            lang=lang,
+            osu_repo=getattr(bot, "osu_repo", None),
             exempt=is_bot_owner(bot, user_id),
         )
     except (CoachBusy, CoachLimit) as e:

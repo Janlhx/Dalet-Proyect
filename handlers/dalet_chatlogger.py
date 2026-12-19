@@ -1,7 +1,9 @@
-import discord
-from discord.ext import commands, tasks
 import logging
 import re
+
+import discord
+from discord.ext import commands, tasks
+
 import config
 
 logger = logging.getLogger("dalet.handlers.chatlogger")
@@ -12,6 +14,7 @@ class ChatLogger(commands.Cog, name="Memoria Global"):
     Registra mensajes en SQLite para memoria de contexto e historial.
     El on_message está centralizado aquí — dalet_nlpchat.py lee de aquí.
     """
+
     def __init__(self, bot):
         self.bot = bot
         self.repo = bot.user_repo
@@ -25,6 +28,7 @@ class ChatLogger(commands.Cog, name="Memoria Global"):
         """Spec-019: retención de mensajes locales (MESSAGES_RETENTION_HOURS, por defecto 720h = 30 días)."""
         try:
             from services.privacy_service import privacy
+
             await privacy.ensure_schema()
             await privacy.purge_expired_messages()
         except Exception as e:
@@ -67,6 +71,7 @@ class ChatLogger(commands.Cog, name="Memoria Global"):
         # Spec-019: respetar opt-out del usuario y el interruptor de memoria del servidor
         try:
             from services.privacy_service import privacy
+
             if not await privacy.can_store(message.author.id, message.guild.id):
                 return
         except Exception:
@@ -80,7 +85,7 @@ class ChatLogger(commands.Cog, name="Memoria Global"):
                 str(message.guild.name),
                 message.channel.id,
                 str(message.channel.name),
-                content
+                content,
             )
         except Exception as e:
             logger.error(f"Error guardando mensaje en buffer: {e}")

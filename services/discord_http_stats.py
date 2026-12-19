@@ -12,6 +12,7 @@ la IP entera si hay más de 10.000 respuestas inválidas (401, 403 o 429) en 10 
   un WARNING si el ritmo o los errores se acercan a lo peligroso.
 - `snapshot()` devuelve los números para el dashboard.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -25,8 +26,8 @@ import discord
 logger = logging.getLogger("dalet.discord_http")
 
 INVALID_KEYS = ("401", "403", "429", "retried_429")
-WARN_REQ_PER_SEC = 20.0      # media del último minuto
-WARN_INVALID_10M = 300       # 401+403+429+retried_429 en 10 minutos (Cloudflare corta en 10.000)
+WARN_REQ_PER_SEC = 20.0  # media del último minuto
+WARN_INVALID_10M = 300  # 401+403+429+retried_429 en 10 minutos (Cloudflare corta en 10.000)
 REPORT_INTERVAL = 60.0
 
 _RETRY_MSG_PREFIX = "We are being rate limited."
@@ -71,14 +72,16 @@ class DiscordHttpStats:
     def _bucket(self, now: float | None = None) -> dict:
         minute = int((self._clock() if now is None else now) // 60)
         if not self._buckets or self._buckets[-1]["minute"] != minute:
-            self._buckets.append({
-                "minute": minute,
-                "requests": 0,
-                "status": Counter(),
-                "routes": Counter(),
-                "retried_routes": Counter(),
-                "global": 0,
-            })
+            self._buckets.append(
+                {
+                    "minute": minute,
+                    "requests": 0,
+                    "status": Counter(),
+                    "routes": Counter(),
+                    "retried_routes": Counter(),
+                    "global": 0,
+                }
+            )
         return self._buckets[-1]
 
     # ---------------- registro ----------------
@@ -146,9 +149,7 @@ class DiscordHttpStats:
         retried = m["status"].get("retried_429", 0)
         if m["requests"] == 0 and retried == 0:
             return None
-        statuses = " ".join(
-            f"{k}={v}" for k, v in sorted(m["status"].items()) if k != "retried_429"
-        )
+        statuses = " ".join(f"{k}={v}" for k, v in sorted(m["status"].items()) if k != "retried_429")
         top = ", ".join(f"{r} {n}" for r, n in m["routes"].most_common(3)) or "-"
         return (
             f"Discord HTTP 1m: {m['requests']} req | {statuses or '-'} retried429={retried} "

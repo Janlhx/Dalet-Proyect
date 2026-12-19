@@ -1,4 +1,5 @@
 """Spec-026 (sección 7): ¿le están hablando A Dalet o SOBRE Dalet?"""
+
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -10,39 +11,45 @@ from services.persona import addressing
 from services.persona.addressing import AMBIGUOUS, NO, YES, decide
 
 
-@pytest.mark.parametrize("text", [
-    "dalet, qué opinas",
-    "oye dalet que haces",
-    "¿verdad dalet?",
-    "right dalet?",
-    "ok, dalet",
-    "jaja dalet",
-    "DÁLET ayúdame con este mapa",
-    "que piensas de este mapa, <:pog:123456> dalet",
-    "y tú qué opinas, dalet!",
-    "entonces qué opinas dalet?",
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "dalet, qué opinas",
+        "oye dalet que haces",
+        "¿verdad dalet?",
+        "right dalet?",
+        "ok, dalet",
+        "jaja dalet",
+        "DÁLET ayúdame con este mapa",
+        "que piensas de este mapa, <:pog:123456> dalet",
+        "y tú qué opinas, dalet!",
+        "entonces qué opinas dalet?",
+    ],
+)
 def test_vocative_name_is_yes(text):
     assert decide(text) == YES
 
 
-@pytest.mark.parametrize("text", [
-    # Los tres mensajes reales de la prueba en producción (13 dic): hablaban SOBRE ella
-    "ayer le hice algunas cosas a dalet",
-    "estuve haciendo unas cosas con dalet ayer",
-    "chau hola sabias qaue a dalet ayer si",
-    # Nombre tras una palabra gramatical o en medio: duda -> juez
-    "le pregunté a dalet",
-    "hablé con dalet ayer",
-    "the bot dalet",
-    "i was talking to dalet",
-    "a dalet le gusta el café",
-    "¿le preguntaste a dalet?",
-    "le pregunté a dalet ayer y no sabía",
-    # Al final sin coma ni pregunta: ya no es automático
-    "que piensas de este mapa <:pog:123456> dalet",
-    "hola hola dalet hola hola",
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        # Los tres mensajes reales de la prueba en producción (13 dic): hablaban SOBRE ella
+        "ayer le hice algunas cosas a dalet",
+        "estuve haciendo unas cosas con dalet ayer",
+        "chau hola sabias qaue a dalet ayer si",
+        # Nombre tras una palabra gramatical o en medio: duda -> juez
+        "le pregunté a dalet",
+        "hablé con dalet ayer",
+        "the bot dalet",
+        "i was talking to dalet",
+        "a dalet le gusta el café",
+        "¿le preguntaste a dalet?",
+        "le pregunté a dalet ayer y no sabía",
+        # Al final sin coma ni pregunta: ya no es automático
+        "que piensas de este mapa <:pog:123456> dalet",
+        "hola hola dalet hola hola",
+    ],
+)
 def test_non_vocative_name_goes_to_judge(text):
     assert decide(text) == AMBIGUOUS
 
@@ -112,7 +119,9 @@ def test_tokenize_strips_noise():
     assert addressing.tokenize("<@123> Dálet!! mira https://osu.ppy.sh/b/1 <:pog:99> 😀") == ["dalet", "mira"]
 
 
-@pytest.mark.parametrize("answer,expected", [("A", True), (" a.", True), ("B", False), ("", False), (None, False), ("Answer", False)])
+@pytest.mark.parametrize(
+    "answer,expected", [("A", True), (" a.", True), ("B", False), ("", False), (None, False), ("Answer", False)]
+)
 def test_parse_judge_answer(answer, expected):
     # Estricto: solo una "A" suelta cuenta; cualquier otra cosa es duda y ante la duda, no.
     assert addressing.parse_judge_answer(answer) is expected
@@ -133,6 +142,7 @@ def test_judge_timeout_returns_no():
     async def slow(prompt, timeout=3.0):
         await asyncio.sleep(5)
         return "A"
+
     svc = SimpleNamespace(judge_short=slow)
     assert asyncio.run(addressing.judge_addressing(svc, "x", timeout=0.05)) is False
 
@@ -144,8 +154,10 @@ def test_judge_says_to_her():
 
 # --- Integración con el cog (sin Discord real) ---
 
+
 def _cog(bot_id=999):
     from handlers.dalet_nlpchat import DaletNLPChat
+
     cog = DaletNLPChat.__new__(DaletNLPChat)
     cog.bot = MagicMock()
     cog.bot.user = SimpleNamespace(id=bot_id)
@@ -157,8 +169,13 @@ def _cog(bot_id=999):
 
 def _msg(content, mentions=(), reference=None, everyone=False, mid=1):
     return SimpleNamespace(
-        id=mid, content=content, mentions=list(mentions), reference=reference,
-        mention_everyone=everyone, channel=SimpleNamespace(id=10), author=SimpleNamespace(id=20),
+        id=mid,
+        content=content,
+        mentions=list(mentions),
+        reference=reference,
+        mention_everyone=everyone,
+        channel=SimpleNamespace(id=10),
+        author=SimpleNamespace(id=20),
     )
 
 
@@ -200,6 +217,7 @@ def test_cog_ambiguous_asks_judge_once_per_message():
 
 def test_cog_recent_reply_still_asks_judge_with_context_flag():
     import time
+
     cog = _cog()
     cog.bot.nlp_service = SimpleNamespace(judge_short=AsyncMock(return_value="B"))
     cog._last_reply_to[(10, 20)] = time.time()
@@ -226,9 +244,10 @@ def test_cog_mention_mode_ignores_name():
 
 # --- Juez en NLPService: presupuesto agotado = no se llama a nadie ---
 
+
 def test_judge_short_respects_budget(monkeypatch):
-    from services.nlp.judge import JudgeMixin
     from services import ai_budget as budget_mod
+    from services.nlp.judge import JudgeMixin
 
     monkeypatch.setattr(budget_mod.ai_budget, "check", lambda *a, **k: "server")
     svc = JudgeMixin.__new__(JudgeMixin)
@@ -243,6 +262,7 @@ def test_judge_short_respects_budget(monkeypatch):
 def test_judge_default_groq_model_is_current():
     """llama-3.1-8b-instant fue retirado de Groq; el juez usa un modelo vigente por defecto."""
     from services.nlp.judge import JUDGE_MODELS
+
     _, model = JUDGE_MODELS["groq"]
     assert model == "qwen/qwen3.8-27b"
     assert "llama-3.1-8b-instant" not in model

@@ -1,4 +1,5 @@
 import unittest
+
 from handlers.dalet_osu_presenter import OsuPresenter
 
 
@@ -43,8 +44,8 @@ class TestOsuPresenter(unittest.TestCase):
                 "play_count": 12000,
                 "play_time": 720000,
                 "maximum_combo": 1100,
-                "grade_counts": {"ss": 5, "ssh": 1, "s": 40, "sh": 10}
-            }
+                "grade_counts": {"ss": 5, "ssh": 1, "s": 40, "sh": 10},
+            },
         }
         u2 = {
             "username": "PlayerTwo",
@@ -57,8 +58,8 @@ class TestOsuPresenter(unittest.TestCase):
                 "play_count": 9500,
                 "play_time": 540000,
                 "maximum_combo": 950,
-                "grade_counts": {"ss": 2, "ssh": 0, "s": 25, "sh": 5}
-            }
+                "grade_counts": {"ss": 2, "ssh": 0, "s": 25, "sh": 5},
+            },
         }
         embed = OsuPresenter.build_compare_card(u1, u2, lang="es")
         self.assertIn("Head-to-Head", embed.title)
@@ -82,8 +83,8 @@ class TestOsuPresenter(unittest.TestCase):
                 "play_count": 150000,
                 "play_time": 3600000,
                 "maximum_combo": 2500,
-                "grade_counts": {"ss": 50, "ssh": 20, "s": 800, "sh": 400}
-            }
+                "grade_counts": {"ss": 50, "ssh": 20, "s": 800, "sh": 400},
+            },
         }
         u2 = {
             "username": "lifeline",
@@ -96,8 +97,8 @@ class TestOsuPresenter(unittest.TestCase):
                 "play_count": 130000,
                 "play_time": 3200000,
                 "maximum_combo": 2200,
-                "grade_counts": {"ss": 30, "ssh": 10, "s": 650, "sh": 300}
-            }
+                "grade_counts": {"ss": 30, "ssh": 10, "s": 650, "sh": 300},
+            },
         }
         skills1 = {
             "overall_skill_stars": 9.2,
@@ -107,7 +108,7 @@ class TestOsuPresenter(unittest.TestCase):
             "Speed": {"stars": 9.8, "points": 100.0},
             "Accuracy": {"stars": 9.0, "points": 98.0},
             "Stamina": {"stars": 8.8, "points": 97.0},
-            "Reading": {"stars": 8.5, "points": 95.0}
+            "Reading": {"stars": 8.5, "points": 95.0},
         }
         skills2 = {
             "overall_skill_stars": 8.9,
@@ -117,7 +118,7 @@ class TestOsuPresenter(unittest.TestCase):
             "Speed": {"stars": 9.1, "points": 97.5},
             "Accuracy": {"stars": 8.8, "points": 96.0},
             "Stamina": {"stars": 8.9, "points": 97.2},
-            "Reading": {"stars": 8.2, "points": 94.0}
+            "Reading": {"stars": 8.2, "points": 94.0},
         }
         embed = OsuPresenter.build_compare_card(u1, u2, skills1=skills1, skills2=skills2, mode="osu", lang="es")
         field_names = [f.name for f in embed.fields]
@@ -172,6 +173,7 @@ class TestRosuPPAndMapCard(unittest.TestCase):
 
     def test_simulate_map_pp_table_monotonic(self):
         import asyncio
+
         from services.osu_service import OsuService
 
         svc = OsuService(0, "")
@@ -222,12 +224,28 @@ class TestRosuPPAndMapCard(unittest.TestCase):
             "mods": ["HD", "DT"],
             "statistics": {"count_300": 150, "count_100": 8, "count_50": 1, "count_miss": 3},
             "beatmap": {
-                "id": 129891, "version": "FD", "ar": 9.0, "accuracy": 8.0,
-                "drain": 5.0, "cs": 4.0, "bpm": 222, "total_length": 240, "max_combo": 450,
-                "count_circles": 200, "count_sliders": 20, "count_spinners": 0,
+                "id": 129891,
+                "version": "FD",
+                "ar": 9.0,
+                "accuracy": 8.0,
+                "drain": 5.0,
+                "cs": 4.0,
+                "bpm": 222,
+                "total_length": 240,
+                "max_combo": 450,
+                "count_circles": 200,
+                "count_sliders": 20,
+                "count_spinners": 0,
             },
             "beatmapset": {"title": "Freedom Dive", "artist": "xi", "creator": "Nakagawa-Kanon", "status": "ranked"},
-            "beatmap_attributes": {"star_rating": 8.42, "approach_rate": 10.333, "overall_difficulty": 9.8, "hp": 5.0, "cs": 4.0, "clock_rate": 1.5},
+            "beatmap_attributes": {
+                "star_rating": 8.42,
+                "approach_rate": 10.333,
+                "overall_difficulty": 9.8,
+                "hp": 5.0,
+                "cs": 4.0,
+                "clock_rate": 1.5,
+            },
         }
         recent_embed = OsuPresenter.build_recent_card("Maluca", "osu", play_fail, lang="es")
         desc_val = recent_embed.description or ""
@@ -246,12 +264,30 @@ class TestRosuPPAndMapCard(unittest.TestCase):
         self.assertIn("310pp FC", top_text)
 
         map_embed = OsuPresenter.build_map_card(
-            {"id": 129891, "version": "FD", "status": "ranked", "bpm": 222, "total_length": 240,
-             "beatmapset": {"id": 39804, "title": "Freedom Dive", "artist": "xi", "creator": "Nakagawa-Kanon"}},
-            pp_table={"stars": 8.42, "max_combo": 450, "ar": 10.33, "od": 9.8, "hp": 5.0, "cs": 4.0,
-                      "clock_rate": 1.5, "n_circles": 200, "n_sliders": 20, "n_spinners": 0,
-                      "pp": {95: 720.0, 98: 830.0, 99: 890.0, 100: 960.0}},
-            mode="osu", mods=["HD", "DT"], lang="es"
+            {
+                "id": 129891,
+                "version": "FD",
+                "status": "ranked",
+                "bpm": 222,
+                "total_length": 240,
+                "beatmapset": {"id": 39804, "title": "Freedom Dive", "artist": "xi", "creator": "Nakagawa-Kanon"},
+            },
+            pp_table={
+                "stars": 8.42,
+                "max_combo": 450,
+                "ar": 10.33,
+                "od": 9.8,
+                "hp": 5.0,
+                "cs": 4.0,
+                "clock_rate": 1.5,
+                "n_circles": 200,
+                "n_sliders": 20,
+                "n_spinners": 0,
+                "pp": {95: 720.0, 98: 830.0, 99: 890.0, 100: 960.0},
+            },
+            mode="osu",
+            mods=["HD", "DT"],
+            lang="es",
         )
         self.assertIn("Freedom Dive", map_embed.title)
         pp_field = next(f.value for f in map_embed.fields if "PP" in f.name)
@@ -261,6 +297,7 @@ class TestRosuPPAndMapCard(unittest.TestCase):
     def test_extract_beatmap_from_external_bot_embeds_and_map_compare_card(self):
         import asyncio
         from types import SimpleNamespace
+
         from services.osu_service import OsuService
 
         # Simula embed estilo Bathbot (beatmap URL en description y cover en thumbnail)
@@ -293,7 +330,11 @@ class TestRosuPPAndMapCard(unittest.TestCase):
                     author=None,
                     title="Recent Play",
                     description="Accuracy: 98.5%",
-                    fields=[SimpleNamespace(name="Map", value="[Song [Insane]](https://osu.ppy.sh/beatmapsets/39804#mania/777777)")],
+                    fields=[
+                        SimpleNamespace(
+                            name="Map", value="[Song [Insane]](https://osu.ppy.sh/beatmapsets/39804#mania/777777)"
+                        )
+                    ],
                     footer=None,
                     thumbnail=None,
                     image=None,
@@ -350,7 +391,12 @@ class TestRosuPPAndMapCard(unittest.TestCase):
         ]
         user_d = {"username": "Yiyi", "id": 99, "_server": "bancho"}
         bm_d = {
-            "id": 252002, "version": "Max Control!", "difficulty_rating": 5.62, "bpm": 165, "total_length": 210, "max_combo": 700,
+            "id": 252002,
+            "version": "Max Control!",
+            "difficulty_rating": 5.62,
+            "bpm": 165,
+            "total_length": 210,
+            "max_combo": 700,
             "beatmapset": {"title": "Remote Control", "artist": "Kagamine Rin/Len"},
         }
         cmp_embed = OsuPresenter.build_map_compare_card(user_d, bm_d, scores, mode="osu", lang="es")
@@ -362,6 +408,7 @@ class TestRosuPPAndMapCard(unittest.TestCase):
 
     def test_dalet_atoms_application_emojis_and_fallbacks(self):
         from types import SimpleNamespace
+
         from ui.atoms import DaletAtoms
 
         DaletAtoms.CUSTOM_EMOJIS.clear()
@@ -391,18 +438,33 @@ class TestRosuPPAndMapCard(unittest.TestCase):
             # Verificar renderizado en tarjetas (/op, /firsts)
             profile_emb = OsuPresenter.build_profile_card(
                 {
-                    "id": 1, "username": "Maluca",
+                    "id": 1,
+                    "username": "Maluca",
                     "statistics": {"pp": 5000, "global_rank": 1000, "grade_counts": {"ss": 5, "s": 10, "a": 20}},
                 },
-                mode="osu", lang="es",
+                mode="osu",
+                lang="es",
             )
-            profile_text = (profile_emb.description or "") + "\n" + "\n".join(f.name + f.value for f in profile_emb.fields)
+            profile_text = (
+                (profile_emb.description or "") + "\n" + "\n".join(f.name + f.value for f in profile_emb.fields)
+            )
             self.assertIn("<:mode_osu:1002>", profile_text)
 
             firsts_emb = OsuPresenter.build_firsts_card(
                 "Maluca",
-                [{"rank": "SH", "accuracy": 0.99, "mods": ["HD"], "pp": 300, "max_combo": 200, "beatmap": {"id": 1}, "beatmapset": {"title": "Map"}}],
-                mode="osu", lang="es",
+                [
+                    {
+                        "rank": "SH",
+                        "accuracy": 0.99,
+                        "mods": ["HD"],
+                        "pp": 300,
+                        "max_combo": 200,
+                        "beatmap": {"id": 1},
+                        "beatmapset": {"title": "Map"},
+                    }
+                ],
+                mode="osu",
+                lang="es",
             )
             self.assertIn("<:grade_sh:1001>", firsts_emb.description)
 
@@ -417,13 +479,23 @@ class TestRosuPPAndMapCard(unittest.TestCase):
                     "mods": ["HD", "DT"],
                     "created_at": "2026-11-12T20:00:00Z",
                     "statistics": {"count_miss": 2},
-                    "beatmap": {"id": 1234567 + idx, "version": "Extra Difficulty Name", "max_combo": 900, "difficulty_rating": 7.5},
+                    "beatmap": {
+                        "id": 1234567 + idx,
+                        "version": "Extra Difficulty Name",
+                        "max_combo": 900,
+                        "difficulty_rating": 7.5,
+                    },
                     "beatmapset": {"title": "Very Long Beatmap Title Example"},
                 }
                 for idx in range(5)
             ]
             top_emb = OsuPresenter.build_top_card(
-                {"id": 1, "username": "Litxe", "country_code": "CO", "statistics": {"pp": 7000, "global_rank": 12345, "hit_accuracy": 98.5}},
+                {
+                    "id": 1,
+                    "username": "Litxe",
+                    "country_code": "CO",
+                    "statistics": {"pp": 7000, "global_rank": 12345, "hit_accuracy": 98.5},
+                },
                 long_scores,
                 mode="osu",
                 lang="es",
@@ -442,6 +514,7 @@ class TestRosuPPAndMapCard(unittest.TestCase):
         import asyncio
         import sqlite3
         from unittest.mock import patch
+
         from database.repositories.analytics_repository import AnalyticsRepository
 
         conn = sqlite3.connect(":memory:")
@@ -483,8 +556,8 @@ class TestRosuPPAndMapCard(unittest.TestCase):
             conn.close()
 
     def test_rate_change_mods_and_profile_extra_stats(self):
-        from services.osu_service import OsuService
         from handlers.dalet_osu_presenter import _format_mods
+        from services.osu_service import OsuService
 
         mods_lazer = ["HD", {"acronym": "NC", "settings": {"speed_change": 1.15}}]
         self.assertEqual(_format_mods(mods_lazer), "+HDNC(1.15x)")
@@ -502,9 +575,25 @@ class TestRosuPPAndMapCard(unittest.TestCase):
             "mods": [{"acronym": "NC", "settings": {"speed_change": 1.15}}],
             "passed": False,
             "statistics": {"count_300": 1146, "count_100": 47, "count_50": 9, "count_miss": 8},
-            "beatmap": {"id": 1, "version": "Daybreak", "bpm": 200, "total_length": 230, "max_combo": 1739, "count_circles": 800, "count_sliders": 400, "count_spinners": 10},
+            "beatmap": {
+                "id": 1,
+                "version": "Daybreak",
+                "bpm": 200,
+                "total_length": 230,
+                "max_combo": 1739,
+                "count_circles": 800,
+                "count_sliders": 400,
+                "count_spinners": 10,
+            },
             "beatmapset": {"id": 2, "title": "Nagareboshi", "artist": "Amatsuki"},
-            "beatmap_attributes": {"star_rating": 6.41, "approach_rate": 9.7, "overall_difficulty": 9.57, "hp": 6.0, "cs": 4.2, "clock_rate": 1.15},
+            "beatmap_attributes": {
+                "star_rating": 6.41,
+                "approach_rate": 9.7,
+                "overall_difficulty": 9.57,
+                "hp": 6.0,
+                "cs": 4.2,
+                "clock_rate": 1.15,
+            },
         }
         rec_emb = OsuPresenter.build_recent_card("-Jalter", "osu", play_rc, lang="es")
         self.assertIn("+NC(1.15x)", rec_emb.description)
@@ -513,16 +602,23 @@ class TestRosuPPAndMapCard(unittest.TestCase):
         # Verificar Hits/Play y PP/h en /op
         prof_emb = OsuPresenter.build_profile_card(
             {
-                "id": 1, "username": "Litxe",
+                "id": 1,
+                "username": "Litxe",
                 "user_achievements": [{"achievement_id": 1}, {"achievement_id": 2}],
                 "statistics": {
-                    "pp": 5000.0, "global_rank": 10000, "play_count": 2000, "play_time": 360000,
-                    "total_hits": 500000, "maximum_combo": 1200, "ranked_score": 1000000000,
+                    "pp": 5000.0,
+                    "global_rank": 10000,
+                    "play_count": 2000,
+                    "play_time": 360000,
+                    "total_hits": 500000,
+                    "maximum_combo": 1200,
+                    "ranked_score": 1000000000,
                     "replays_watched_by_others": 15,
                     "grade_counts": {"ssh": 2, "ss": 5, "sh": 10, "s": 40, "a": 80},
                 },
             },
-            mode="osu", lang="es",
+            mode="osu",
+            lang="es",
         )
         prof_text = "\n".join(f.name + f.value for f in prof_emb.fields)
         self.assertIn("Hits/Play", prof_text)
@@ -532,31 +628,84 @@ class TestRosuPPAndMapCard(unittest.TestCase):
     def test_smart_beatmap_recommender_and_card(self):
         import asyncio
         from unittest.mock import AsyncMock
+
         from services.osu_service import OsuService
 
         svc = OsuService(client_id=0, client_secret="")
-        svc.get_user = AsyncMock(return_value={
-            "id": 99, "username": "Litxe", "statistics": {"pp": 7700.0},
-        })
-        svc.get_user_best_scores = AsyncMock(return_value=[
-            {
-                "pp": 420.0, "accuracy": 0.985, "mods": [],
-                "beatmap": {"id": 1001, "beatmapset_id": 500, "difficulty_rating": 6.2, "bpm": 190, "total_length": 120, "cs": 4.0, "ar": 9.3, "accuracy": 9.0, "count_circles": 400, "count_sliders": 200, "count_spinners": 1},
+        svc.get_user = AsyncMock(
+            return_value={
+                "id": 99,
+                "username": "Litxe",
+                "statistics": {"pp": 7700.0},
             }
-        ])
-        svc.search_beatmaps = AsyncMock(return_value=[
-            {
-                "id": 500, "title": "Already Played Map", "artist": "Old", "creator": "Mapper", "ranked_date": "2019-01-01T00:00:00Z", "bpm": 190,
-                "beatmaps": [{"id": 1001, "version": "Insane", "difficulty_rating": 6.2, "bpm": 190, "total_length": 120, "cs": 4.0, "ar": 9.3}],
-            },
-            {
-                "id": 777, "title": "Modern Aim Map", "artist": "Kurokotei", "creator": "Sotarks", "ranked_date": "2024-05-10T00:00:00Z", "bpm": 195,
-                "beatmaps": [{"id": 7771, "version": "Extra", "difficulty_rating": 6.3, "bpm": 195, "total_length": 135, "cs": 4.2, "ar": 9.5}],
-            },
-        ])
-        svc.simulate_map_pp_table = AsyncMock(return_value={
-            "stars": 6.32, "clock_rate": 1.0, "ar": 9.5, "cs": 4.2, "pp": {98: 355.0, 99: 390.0}
-        })
+        )
+        svc.get_user_best_scores = AsyncMock(
+            return_value=[
+                {
+                    "pp": 420.0,
+                    "accuracy": 0.985,
+                    "mods": [],
+                    "beatmap": {
+                        "id": 1001,
+                        "beatmapset_id": 500,
+                        "difficulty_rating": 6.2,
+                        "bpm": 190,
+                        "total_length": 120,
+                        "cs": 4.0,
+                        "ar": 9.3,
+                        "accuracy": 9.0,
+                        "count_circles": 400,
+                        "count_sliders": 200,
+                        "count_spinners": 1,
+                    },
+                }
+            ]
+        )
+        svc.search_beatmaps = AsyncMock(
+            return_value=[
+                {
+                    "id": 500,
+                    "title": "Already Played Map",
+                    "artist": "Old",
+                    "creator": "Mapper",
+                    "ranked_date": "2019-01-01T00:00:00Z",
+                    "bpm": 190,
+                    "beatmaps": [
+                        {
+                            "id": 1001,
+                            "version": "Insane",
+                            "difficulty_rating": 6.2,
+                            "bpm": 190,
+                            "total_length": 120,
+                            "cs": 4.0,
+                            "ar": 9.3,
+                        }
+                    ],
+                },
+                {
+                    "id": 777,
+                    "title": "Modern Aim Map",
+                    "artist": "Kurokotei",
+                    "creator": "Sotarks",
+                    "ranked_date": "2024-05-10T00:00:00Z",
+                    "bpm": 195,
+                    "beatmaps": [
+                        {
+                            "id": 7771,
+                            "version": "Extra",
+                            "difficulty_rating": 6.3,
+                            "bpm": 195,
+                            "total_length": 135,
+                            "cs": 4.2,
+                            "ar": 9.5,
+                        }
+                    ],
+                },
+            ]
+        )
+        svc.simulate_map_pp_table = AsyncMock(
+            return_value={"stars": 6.32, "clock_rate": 1.0, "ar": 9.5, "cs": 4.2, "pp": {98: 355.0, 99: 390.0}}
+        )
 
         rec_data = asyncio.run(svc.recommend_beatmaps_smart(username="Litxe", vibe="aim", limit=2))
         recs = rec_data["recommendations"]
@@ -578,7 +727,17 @@ class TestRosuPPAndMapCard(unittest.TestCase):
                 "accuracy": 0.985,
                 "mods": [{"acronym": "HD"}, {"acronym": "NC", "settings": {"speed_change": 1.2}}],
                 "statistics": {"great": 500, "ok": 8, "meh": 0, "miss": 1},
-                "beatmap": {"difficulty_rating": 6.2, "bpm": 180, "ar": 9.3, "accuracy": 9.0, "cs": 4.0, "hit_length": 130, "count_circles": 400, "count_sliders": 150, "count_spinners": 1},
+                "beatmap": {
+                    "difficulty_rating": 6.2,
+                    "bpm": 180,
+                    "ar": 9.3,
+                    "accuracy": 9.0,
+                    "cs": 4.0,
+                    "hit_length": 130,
+                    "count_circles": 400,
+                    "count_sliders": 150,
+                    "count_spinners": 1,
+                },
                 "beatmapset": {"title": "Test", "artist": "Artist"},
             }
         ]
@@ -590,14 +749,21 @@ class TestRosuPPAndMapCard(unittest.TestCase):
         """Regresión d.rb: con x-api-version 20220705 osu! devuelve ended_at en lugar de created_at."""
         scores = [
             {
-                "pp": 500.0, "accuracy": 0.99, "max_combo": 900, "rank": "S", "mods": [],
+                "pp": 500.0,
+                "accuracy": 0.99,
+                "max_combo": 900,
+                "rank": "S",
+                "mods": [],
                 "ended_at": "2025-01-01T10:00:00Z",
                 "statistics": {"great": 400, "ok": 3, "meh": 0, "miss": 0},
                 "beatmap": {"id": 1, "version": "Old Top #1", "difficulty_rating": 6.5},
                 "beatmapset": {"title": "Old Map"},
             },
             {
-                "pp": 350.0, "accuracy": 0.975, "max_combo": 650, "rank": "A",
+                "pp": 350.0,
+                "accuracy": 0.975,
+                "max_combo": 650,
+                "rank": "A",
                 "mods": [{"acronym": "NC", "settings": {"speed_change": 1.2}}],
                 "ended_at": "2026-12-07T08:00:00Z",
                 "statistics": {"great": 350, "ok": 10, "meh": 1, "miss": 2},
@@ -609,7 +775,13 @@ class TestRosuPPAndMapCard(unittest.TestCase):
         self.assertEqual(sorted_rb[0]["beatmapset"]["title"], "Fresh Map")
         self.assertEqual(sorted_rb[0]["_top_rank"], 2)
 
-        top_emb = OsuPresenter.build_top_card({"id": 1, "username": "Litxe", "statistics": {"pp": 7000}}, sorted_rb, mode="osu", lang="es", sort_by="recent")
+        top_emb = OsuPresenter.build_top_card(
+            {"id": 1, "username": "Litxe", "statistics": {"pp": 7000}},
+            sorted_rb,
+            mode="osu",
+            lang="es",
+            sort_by="recent",
+        )
         all_txt = "\n".join(f.value for f in top_emb.fields)
         self.assertIn("Fresh Map", all_txt)
         self.assertIn("<t:", all_txt)
@@ -617,4 +789,3 @@ class TestRosuPPAndMapCard(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
-

@@ -1,4 +1,5 @@
 """Spec-030: bromas internas (momentos)."""
+
 import asyncio
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -79,10 +80,21 @@ def _register(s, mid=1, server=5, channel=9, addressed=100):
 
 
 # -- detección ------------------------------------------------------------------
-@pytest.mark.parametrize("text,ok", [
-    ("jajaja", True), ("JAJAJA", True), ("xd", True), ("XDDD", True), ("lmao", True), ("💀💀", True),
-    ("jsjsjs", True), ("jaja que buena", False), ("ok", False), ("", False),
-])
+@pytest.mark.parametrize(
+    "text,ok",
+    [
+        ("jajaja", True),
+        ("JAJAJA", True),
+        ("xd", True),
+        ("XDDD", True),
+        ("lmao", True),
+        ("💀💀", True),
+        ("jsjsjs", True),
+        ("jaja que buena", False),
+        ("ok", False),
+        ("", False),
+    ],
+)
 def test_is_laugh_text(text, ok):
     assert mm.is_laugh_text(text) is ok
 
@@ -134,8 +146,8 @@ def test_who_does_not_count(svc):
     _register(svc)
     nlp = FakeNLP()
     run(svc.on_laugh(1, _user(1, bot=True), nlp))
-    run(svc.on_laugh(1, _user(2, days=1), nlp))   # recién llegado
-    run(svc.on_laugh(1, _user(666), nlp))         # opt-out
+    run(svc.on_laugh(1, _user(2, days=1), nlp))  # recién llegado
+    run(svc.on_laugh(1, _user(666), nlp))  # opt-out
     run(svc.on_laugh(1, _user(3), nlp))
     run(svc.on_laugh(1, _user(4), nlp))
     assert nlp.calls == 0
@@ -193,7 +205,10 @@ def test_expiry():
     r, db = _repo()
     run(r.ensure_schema())
     old = (datetime.now(timezone.utc) - timedelta(days=50)).strftime("%Y-%m-%d %H:%M:%S")
-    db.conn.execute("INSERT INTO ServerMoments (ServerID, Keywords, Summary, Laughers, CreatedAt) VALUES (5, 'old', 's', 3, ?)", (old,))
+    db.conn.execute(
+        "INSERT INTO ServerMoments (ServerID, Keywords, Summary, Laughers, CreatedAt) VALUES (5, 'old', 's', 3, ?)",
+        (old,),
+    )
     run(r.add_moment(5, 9, "new", "summary text", "line", [1, 2, 3], None))
     assert [m["keywords"] for m in run(r.list_moments(5))] == ["new"]
 

@@ -8,6 +8,7 @@ tarea aparte, nunca hace esperar al comando y cualquier error se traga aquí.
 Privacidad: si el usuario hizo optout (o el servidor apagó la memoria), se guarda
 la fila sin identidad (UserID = 0, UserName = NULL). Solo queda "alguien usó /x".
 """
+
 import asyncio
 import logging
 
@@ -64,6 +65,7 @@ async def announce_usage_achievements(bot, codes: list, user, server_id, card) -
         return
     try:
         from services.discord_guard import is_paused
+
         if is_paused(bot):
             return
     except Exception:
@@ -78,11 +80,15 @@ async def announce_usage_achievements(bot, codes: list, user, server_id, card) -
         except Exception:
             pass
         from handlers.modules.osu_achievements_view import add_unlocked_field
+
         embed = message.embeds[0]
-        logger.info(f"[card-edit] logro de uso: imagen vista={getattr(embed.image, 'url', None)!r} "
-                    f"adjuntos={[getattr(a, 'filename', '?') for a in getattr(message, 'attachments', []) or []]}")
+        logger.info(
+            f"[card-edit] logro de uso: imagen vista={getattr(embed.image, 'url', None)!r} "
+            f"adjuntos={[getattr(a, 'filename', '?') for a in getattr(message, 'attachments', []) or []]}"
+        )
         add_unlocked_field(embed, list(codes), lang)
         from ui.embed_edit import edit_kwargs
+
         await message.edit(**edit_kwargs(message, embed))
     except Exception as e:
         logger.debug(f"[Con Dalet] no se pudo anunciar {codes} en la tarjeta: {e}")
@@ -91,6 +97,7 @@ async def announce_usage_achievements(bot, codes: list, user, server_id, card) -
 async def record_usage(bot, command_name: str, user, server_id, card=None) -> list:
     """Logros "Con Dalet": días distintos y rachas (ver services/dalet_usage.py)."""
     from services.dalet_usage import get_usage_service
+
     codes = await get_usage_service().record(getattr(user, "id", 0), server_id, command_name=command_name)
     await announce_usage_achievements(bot, codes, user, server_id, card)
     return codes

@@ -1,5 +1,6 @@
-import unittest
 import os
+import unittest
+
 import dalet_main
 
 
@@ -25,7 +26,6 @@ class TestWebSecurityAndEndpoints(unittest.TestCase):
 
     def test_endpoints_open_when_no_secret_configured(self):
         """Si DASHBOARD_SECRET está vacío, falla cerrado (503) salvo con DALET_DEV_MODE=1."""
-        import os
         original_secret = dalet_main.DASHBOARD_SECRET
         original_dev = os.environ.get("DALET_DEV_MODE")
         try:
@@ -87,7 +87,6 @@ class TestWebSecurityAndEndpoints(unittest.TestCase):
         html = res.data.decode('utf-8')
         self.assertIn("<!DOCTYPE html>", html)
         self.assertIn("Dalet • System Telemetry", html)
-
 
 
 if __name__ == '__main__':

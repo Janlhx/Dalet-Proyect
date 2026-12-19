@@ -1,6 +1,8 @@
 import unittest
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
+
 import discord
+
 from handlers.dalet_slash_commands import SlashCommands
 
 
@@ -59,12 +61,15 @@ class TestSmartResume(unittest.IsolatedAsyncioTestCase):
             class AsyncIterator:
                 def __init__(self, items):
                     self.items = list(items)
+
                 def __aiter__(self):
                     return self
+
                 async def __anext__(self):
                     if not self.items:
                         raise StopAsyncIteration
                     return self.items.pop(0)
+
             return AsyncIterator(mock_messages)
 
         mock_channel = MagicMock()

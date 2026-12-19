@@ -1,4 +1,5 @@
 """Spec-017: el presupuesto de IA sobrevive reinicios (AiUsageDaily)."""
+
 import asyncio
 import sqlite3
 

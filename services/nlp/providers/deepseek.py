@@ -1,12 +1,19 @@
 """Proveedor DeepSeek (Spec-020: extraído de nlp_service.py sin cambios de lógica)."""
+
 from services.nlp._base import *  # noqa: F401,F403
 
 
 class DeepSeekMixin:
     async def _generate_deepseek_reply(
-        self, trigger: str, context: str, username: str,
-        bot_name: str, image_description: str = "", is_fallback: bool = False,
-        is_reactive: bool = False, **kwargs
+        self,
+        trigger: str,
+        context: str,
+        username: str,
+        bot_name: str,
+        image_description: str = "",
+        is_fallback: bool = False,
+        is_reactive: bool = False,
+        **kwargs,
     ):
         if not self.deepseek_api_key:
             return None
@@ -15,13 +22,12 @@ class DeepSeekMixin:
         caller_user_id = kwargs.get("user_id")
         model_name = (os.getenv("DEEPSEEK_MODEL") or "deepseek-flash").strip()
         url = "https://api.deepseek.com/chat/completions"
-        headers = {
-            "Authorization": f"Bearer {self.deepseek_api_key}",
-            "Content-Type": "application/json"
-        }
+        headers = {"Authorization": f"Bearer {self.deepseek_api_key}", "Content-Type": "application/json"}
 
         lang = kwargs.get("language", "en")
-        deepseek_system = self._get_system_prompt(bot_name, lang, active_room_users, kwargs.get("system_prompt_override"))
+        deepseek_system = self._get_system_prompt(
+            bot_name, lang, active_room_users, kwargs.get("system_prompt_override")
+        )
 
         user_msg = self._format_user_prompt_with_context(trigger, context, username, image_description, **kwargs)
         max_tokens = kwargs.get("max_tokens") or kwargs.get("max_tokens_override") or 1500
@@ -50,18 +56,14 @@ class DeepSeekMixin:
 
         # Spec-028: con imágenes, el content del usuario es una lista de bloques (texto + image_url)
         from services.nlp.vision import build_user_content
+
         image_data_urls = kwargs.get("image_data_urls") or []
         messages = [
             {"role": "system", "content": deepseek_system},
-            {"role": "user", "content": build_user_content(user_msg, image_data_urls)}
+            {"role": "user", "content": build_user_content(user_msg, image_data_urls)},
         ]
 
-        data = {
-            "model": model_name,
-            "messages": messages,
-            "temperature": 0.7,
-            "max_tokens": max_tokens
-        }
+        data = {"model": model_name, "messages": messages, "temperature": 0.7, "max_tokens": max_tokens}
         if active_tools:
             data["tools"] = active_tools
 
@@ -74,7 +76,7 @@ class DeepSeekMixin:
             response = await self._http_client.post(url, headers=headers, json=data, timeout=10.0)
 
             if response.status_code == 429:
-                logger.warning(f"DeepSeek 429 Rate Limit. Circuit Breaker abierto por 30s.")
+                logger.warning("DeepSeek 429 Rate Limit. Circuit Breaker abierto por 30s.")
                 self._deepseek_cooldown_until = time.time() + 30
                 self.telemetry["deepseek"]["errors"] += 1
                 return None
@@ -110,19 +112,10 @@ class DeepSeekMixin:
                     logger.info(f"DeepSeek Tool Call: '{fn_name}' con args: {fn_args}")
                     tool_output = await self._execute_osu_tool(fn_name, fn_args, user_id=caller_user_id)
 
-                    messages.append({
-                        "role": "tool",
-                        "tool_call_id": tc.get("id"),
-                        "content": tool_output
-                    })
+                    messages.append({"role": "tool", "tool_call_id": tc.get("id"), "content": tool_output})
 
                 # Segunda llamada con los datos obtenidos para que redacte con su personalidad
-                data_step2 = {
-                    "model": model_name,
-                    "messages": messages,
-                    "temperature": 0.7,
-                    "max_tokens": max_tokens
-                }
+                data_step2 = {"model": model_name, "messages": messages, "temperature": 0.7, "max_tokens": max_tokens}
                 resp2 = await self._http_client.post(url, headers=headers, json=data_step2, timeout=10.0)
                 if resp2.status_code == 200:
                     result2 = resp2.json()
@@ -134,7 +127,7 @@ class DeepSeekMixin:
                     logger.warning(f"Error en paso 2 de DeepSeek Tools: HTTP {resp2.status_code}")
                     raw_text = ""
             # Caso B: DeepSeek emitió llamadas a herramientas en formato pseudo-XML dentro de 'content'
-            elif (xml_tools := self._extract_xml_tool_calls(choice_msg.get("content") or "")):
+            elif xml_tools := self._extract_xml_tool_calls(choice_msg.get("content") or ""):
                 logger.info(f"DeepSeek XML Tool Call detectado en content: {xml_tools}")
                 tool_results_list = []
                 for fn_name, fn_args in xml_tools:
@@ -157,12 +150,7 @@ class DeepSeekMixin:
                 messages.append({"role": "assistant", "content": choice_msg.get("content") or ""})
                 messages.append({"role": "user", "content": tool_context_msg})
 
-                data_step2 = {
-                    "model": model_name,
-                    "messages": messages,
-                    "temperature": 0.7,
-                    "max_tokens": max_tokens
-                }
+                data_step2 = {"model": model_name, "messages": messages, "temperature": 0.7, "max_tokens": max_tokens}
                 resp2 = await self._http_client.post(url, headers=headers, json=data_step2, timeout=10.0)
                 if resp2.status_code == 200:
                     result2 = resp2.json()
@@ -193,17 +181,19 @@ class DeepSeekMixin:
             asyncio.create_task(self._record_telemetry_delta("deepseek", 1, p_tokens, c_tokens, cost_delta))
 
             # Spec-025: servidor y extracto para el feed del Dashboard
-            self.telemetry["recent_interactions"].append({
-                "provider": "DeepSeek",
-                "model": model_name,
-                "user": username,
-                "trigger": trigger[:50] + ("..." if len(trigger) > 50 else ""),
-                **self._feed_extras(reply_text),
-                "latency_ms": latency_ms,
-                "prompt_tokens": p_tokens,
-                "completion_tokens": c_tokens,
-                "timestamp": time.strftime("%H:%M:%S")
-            })
+            self.telemetry["recent_interactions"].append(
+                {
+                    "provider": "DeepSeek",
+                    "model": model_name,
+                    "user": username,
+                    "trigger": trigger[:50] + ("..." if len(trigger) > 50 else ""),
+                    **self._feed_extras(reply_text),
+                    "latency_ms": latency_ms,
+                    "prompt_tokens": p_tokens,
+                    "completion_tokens": c_tokens,
+                    "timestamp": time.strftime("%H:%M:%S"),
+                }
+            )
             if len(self.telemetry["recent_interactions"]) > 30:
                 self.telemetry["recent_interactions"].pop(0)
 

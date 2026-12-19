@@ -3,6 +3,7 @@
 Cada hecho lleva un id (F1, F2...), su valor ya redondeado como se muestra, y `claim`: lo único que se
 puede afirmar con él. Si `claim` es "none", el número se puede decir pero no sacar conclusiones.
 """
+
 import json
 import logging
 import os
@@ -57,8 +58,11 @@ def similar_history(history: list[dict], stars: float | None, band: float = 0.75
     """Replays previos de dificultad parecida (±0.75★ tras mods) con UR."""
     if stars is None:
         return []
-    return [h for h in history or [] if h.get("stars") is not None and h.get("ur_real") is not None
-            and abs(float(h["stars"]) - stars) <= band]
+    return [
+        h
+        for h in history or []
+        if h.get("stars") is not None and h.get("ur_real") is not None and abs(float(h["stars"]) - stars) <= band
+    ]
 
 
 def history_compare(ev: dict, history: list[dict]) -> dict | None:
@@ -73,8 +77,15 @@ def history_compare(ev: dict, history: list[dict]) -> dict | None:
     rank = 1 + sum(1 for u in urs if u < ur)
     total = len(urs) + 1
     claim = "best" if rank == 1 else "worst" if rank == total else "near_best" if rank == 2 else "none"
-    return {"enough": True, "previous": len(prev), "rank": rank, "total": total, "claim": claim,
-            "best_prev": _r(urs[0]), "median_prev": _r(urs[len(urs) // 2])}
+    return {
+        "enough": True,
+        "previous": len(prev),
+        "rank": rank,
+        "total": total,
+        "claim": claim,
+        "best_prev": _r(urs[0]),
+        "median_prev": _r(urs[len(urs) // 2]),
+    }
 
 
 # -- fortalezas (sección 10) ---------------------------------------------------------------
@@ -88,7 +99,11 @@ def strengths(ev: dict, hist: dict | None) -> list[dict]:
     if hist and hist.get("enough") and hist.get("claim") in ("best", "near_best"):
         out.append({"code": "history_best", "rank": hist["rank"], "total": hist["total"]})
     thirds = m.get("thirds") or []
-    if len(thirds) == 3 and min(t["hits"] for t in (thirds[0], thirds[2])) >= 20 and m.get("end_claim") in ("none", "better_at_end"):
+    if (
+        len(thirds) == 3
+        and min(t["hits"] for t in (thirds[0], thirds[2])) >= 20
+        and m.get("end_claim") in ("none", "better_at_end")
+    ):
         if thirds[2]["ur"] is not None and thirds[0]["ur"] is not None and thirds[2]["ur"] <= thirds[0]["ur"]:
             out.append({"code": "steady", "first": _r(thirds[0]["ur"]), "last": _r(thirds[2]["ur"])})
     if ev.get("level") == "full":
@@ -97,8 +112,13 @@ def strengths(ev: dict, hist: dict | None) -> list[dict]:
         for name, claim in (m.get("pattern_claims") or {}).items():
             if claim == "worse_in_b":
                 g = m["patterns"][name]
-                out.append({"code": f"solid_{name}", "rate": _r(100 * g["error_rate"]),
-                            "rest": _r(100 * m["patterns"]["rest"]["error_rate"])})
+                out.append(
+                    {
+                        "code": f"solid_{name}",
+                        "rate": _r(100 * g["error_rate"]),
+                        "rest": _r(100 * m["patterns"]["rest"]["error_rate"]),
+                    }
+                )
     keys = m.get("keys") or {}
     if keys.get("alternation") is not None and keys.get("fast_pairs", 0) >= 40 and keys["alternation"] >= 0.85:
         out.append({"code": "alternation", "pct": _r(100 * keys["alternation"])})
@@ -140,25 +160,52 @@ def build(ev: dict, hist: dict | None = None, history: list[dict] | None = None)
         facts.append({"id": f"F{len(facts) + 1}", "kind": kind, **kw})
 
     c = ev.get("counts") or {}
-    add("result", source="replay_header", accuracy=_r(ev.get("accuracy"), 2), misses=c.get("miss"),
-        count_100=c.get("100"), count_50=c.get("50"), combo=ev.get("max_combo"), map_combo=ev.get("map_combo"),
-        claim="none")
+    add(
+        "result",
+        source="replay_header",
+        accuracy=_r(ev.get("accuracy"), 2),
+        misses=c.get("miss"),
+        count_100=c.get("100"),
+        count_50=c.get("50"),
+        combo=ev.get("max_combo"),
+        map_combo=ev.get("map_combo"),
+        claim="none",
+    )
     st = m.get("timing")
     if st:
         add("ur", value=_r(st["ur"]), unit="ur_real", n=st["n"], claim="none")
-        add("mean_error", value=_r(st["mean"], 1), ci95=[_r(st["ci95"][0], 1), _r(st["ci95"][1], 1)], unit="ms",
-            claim=m.get("bias", "none"))
+        add(
+            "mean_error",
+            value=_r(st["mean"], 1),
+            ci95=[_r(st["ci95"][0], 1), _r(st["ci95"][1], 1)],
+            unit="ms",
+            claim=m.get("bias", "none"),
+        )
     thirds = m.get("thirds") or []
     if len(thirds) == 3 and all(t["ur"] is not None for t in thirds) and min(t["hits"] for t in thirds) >= 20:
         add("ur_by_third", value=[_r(t["ur"]) for t in thirds], claim=m.get("end_claim", "none"))
     peak = m.get("peak")
     if peak and peak["peak"]["ur"] is not None and peak["calm"]["ur"] is not None:
-        if ev.get("level") == "full" and peak["peak"].get("error_rate") is not None and peak["calm"].get("error_rate") is not None:
-            add("hard_vs_easy_parts", metric="error_rate_pct", hard=_r(100 * peak["peak"]["error_rate"]),
-                easy=_r(100 * peak["calm"]["error_rate"]), claim=peak["claim"])
+        if (
+            ev.get("level") == "full"
+            and peak["peak"].get("error_rate") is not None
+            and peak["calm"].get("error_rate") is not None
+        ):
+            add(
+                "hard_vs_easy_parts",
+                metric="error_rate_pct",
+                hard=_r(100 * peak["peak"]["error_rate"]),
+                easy=_r(100 * peak["calm"]["error_rate"]),
+                claim=peak["claim"],
+            )
         else:
-            add("hard_vs_easy_parts", metric="ur_real", hard=_r(peak["peak"]["ur"]), easy=_r(peak["calm"]["ur"]),
-                claim=peak["claim"])
+            add(
+                "hard_vs_easy_parts",
+                metric="ur_real",
+                hard=_r(peak["peak"]["ur"]),
+                easy=_r(peak["calm"]["ur"]),
+                claim=peak["claim"],
+            )
     keys = m.get("keys") or {}
     if keys.get("alternation") is not None and keys.get("fast_pairs", 0) >= 20:
         add("key_alternation", value_pct=_r(100 * keys["alternation"]), switch_bpm=keys.get("switch_bpm"), claim="none")
@@ -174,8 +221,15 @@ def build(ev: dict, hist: dict | None = None, history: list[dict] | None = None)
             g, rest = m["patterns"][name], m["patterns"]["rest"]
             if g.get("error_rate") is None or rest.get("error_rate") is None:
                 continue
-            add("pattern_compare", a=name, b="rest", metric="error_rate_pct", a_value=_r(100 * g["error_rate"]),
-                b_value=_r(100 * rest["error_rate"]), claim=claim)
+            add(
+                "pattern_compare",
+                a=name,
+                b="rest",
+                metric="error_rate_pct",
+                a_value=_r(100 * g["error_rate"]),
+                b_value=_r(100 * rest["error_rate"]),
+                claim=claim,
+            )
         aim = m.get("aim") or {}
         if aim.get("jumps", 0) >= 15:
             add("jump_aim", jumps=aim["jumps"], claim=aim.get("claim", "none"))
@@ -183,8 +237,13 @@ def build(ev: dict, hist: dict | None = None, history: list[dict] | None = None)
         add("history", metric="ur_real", rank=f"{hist['rank']}/{hist['total']}", claim=hist["claim"])
     return {
         "level": ev.get("level"),
-        "map": {"title": ev.get("title"), "version": ev.get("version"), "stars": ev.get("stars"),
-                "mods": ev.get("mods") or [], "clock_rate": ev.get("rate")},
+        "map": {
+            "title": ev.get("title"),
+            "version": ev.get("version"),
+            "stars": ev.get("stars"),
+            "mods": ev.get("mods") or [],
+            "clock_rate": ev.get("rate"),
+        },
         "facts": facts,
         "allowed_suggestions": allowed_suggestions(ev, history),
         "not_measurable": NOT_MEASURABLE,
@@ -193,4 +252,5 @@ def build(ev: dict, hist: dict | None = None, history: list[dict] | None = None)
 
 def _short(ms: float) -> str:
     from services.osu_coach.metrics import short_time
+
     return short_time(ms)

@@ -1,13 +1,13 @@
-import time
-import os
+import asyncio
 import json
 import logging
 import math
-import asyncio
+import os
 import sqlite3
+import time
+
 import config
 from database.turso_client import TursoClient
-from database.sqlite_manager import SQLiteManager
 from services.health_history import health_history
 
 logger = logging.getLogger("dalet.services.dashboard")
@@ -20,6 +20,7 @@ class DashboardService:
     Servicio de Dashboard y Telemetría en tiempo real para Dalet.
     Proporciona endpoints JSON y sirve la interfaz web desacoplada en ui/templates/dashboard.html.
     """
+
     _bot_ref = None
     _start_time = time.time()
     _html_cache: str | None = None
@@ -105,7 +106,7 @@ class DashboardService:
             "users": sum((g.member_count or 0) for g in bot.guilds) if bot else 0,
             "uptime_formatted": cls._format_uptime(uptime_seconds),
             "uptime_seconds": uptime_seconds,
-            "shard_id": getattr(bot, "shard_id", 0) or 0
+            "shard_id": getattr(bot, "shard_id", 0) or 0,
         }
 
         # 2. AI & Token Telemetry (desde NLPService o fallback persistente)
@@ -135,8 +136,18 @@ class DashboardService:
             raw_credit = os.getenv("DEEPSEEK_CREDIT_BALANCE", "").strip()
             credit_balance = float(raw_credit) if raw_credit else None
 
-            total_prompt = ds_p + gem_data.get("prompt_tokens", 0) + groq_data.get("prompt_tokens", 0) + op_data.get("prompt_tokens", 0)
-            total_compl = ds_c + gem_data.get("completion_tokens", 0) + groq_data.get("completion_tokens", 0) + op_data.get("completion_tokens", 0)
+            total_prompt = (
+                ds_p
+                + gem_data.get("prompt_tokens", 0)
+                + groq_data.get("prompt_tokens", 0)
+                + op_data.get("prompt_tokens", 0)
+            )
+            total_compl = (
+                ds_c
+                + gem_data.get("completion_tokens", 0)
+                + groq_data.get("completion_tokens", 0)
+                + op_data.get("completion_tokens", 0)
+            )
 
             ai_stats = {
                 "routing_mode": os.getenv("AI_ROUTING_MODE", "auto"),
@@ -154,7 +165,7 @@ class DashboardService:
                     "total_tokens": ds_p + ds_c,
                     "avg_latency_ms": None,
                     "cost_usd": ds_cost,
-                    "errors": ds_data.get("errors", 0)
+                    "errors": ds_data.get("errors", 0),
                 },
                 "gemini": {
                     "model": os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip(),
@@ -165,7 +176,7 @@ class DashboardService:
                     "completion_tokens": gem_data.get("completion_tokens", 0),
                     "total_tokens": gem_data.get("prompt_tokens", 0) + gem_data.get("completion_tokens", 0),
                     "avg_latency_ms": None,
-                    "errors": gem_data.get("errors", 0)
+                    "errors": gem_data.get("errors", 0),
                 },
                 "groq": {
                     "model": (os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b").strip(),
@@ -177,7 +188,7 @@ class DashboardService:
                     "completion_tokens": groq_data.get("completion_tokens", 0),
                     "total_tokens": groq_data.get("prompt_tokens", 0) + groq_data.get("completion_tokens", 0),
                     "avg_latency_ms": None,
-                    "errors": groq_data.get("errors", 0)
+                    "errors": groq_data.get("errors", 0),
                 },
                 "openrouter": {
                     "model": (os.getenv("OPENROUTER_MODEL") or "openrouter/free").strip(),
@@ -188,14 +199,15 @@ class DashboardService:
                     "completion_tokens": op_data.get("completion_tokens", 0),
                     "total_tokens": op_data.get("prompt_tokens", 0) + op_data.get("completion_tokens", 0),
                     "avg_latency_ms": None,
-                    "errors": op_data.get("errors", 0)
+                    "errors": op_data.get("errors", 0),
                 },
-                "recent_interactions": []
+                "recent_interactions": [],
             }
 
         # Spec-017: consumo de IA por servidor (hoy, UTC)
         try:
             from services.ai_budget import ai_budget
+
             names = {g.id: g.name for g in (bot.guilds if bot else [])}
             top = ai_budget.top_servers(10)
             for row in top:
@@ -217,6 +229,7 @@ class DashboardService:
         ai_stats["live"] = bool(bot and getattr(bot, "nlp_service", None))
         try:
             from services.ai_budget import ai_budget
+
             ai_stats["today"] = ai_budget.today_totals()
         except Exception:
             ai_stats["today"] = None
@@ -241,13 +254,14 @@ class DashboardService:
         db_stats = {
             "turso_online": turso_online,
             "turso_status": (
-                "DEV LOCAL (dalet_dev.db, Turso sin tocar)" if not __import__("config").turso_enabled()
+                "DEV LOCAL (dalet_dev.db, Turso sin tocar)"
+                if not __import__("config").turso_enabled()
                 else ("ONLINE (libSQL HTTP Pipeline)" if turso_online else "STANDBY (Fallback Activo)")
             ),
             "sqlite_status": "OPERATIONAL (WAL Mode)",
             "cache_items": cache_size,
             "log_buffer_size": buffer_size,
-            "log_buffer_max": 20
+            "log_buffer_max": 20,
         }
 
         # Spec-025: estado actual + historial de 24 h de cada servicio, en el orden en que se muestran
@@ -268,8 +282,12 @@ class DashboardService:
             {
                 "key": "turso",
                 "name": "Turso",
-                "state": None if not bot else ("up" if turso_online else ("off" if not config.turso_enabled() else "degraded")),
-                "detail": "local SQLite (dev)" if not config.turso_enabled() else ("online" if turso_online else "fallback to SQLite"),
+                "state": None
+                if not bot
+                else ("up" if turso_online else ("off" if not config.turso_enabled() else "degraded")),
+                "detail": "local SQLite (dev)"
+                if not config.turso_enabled()
+                else ("online" if turso_online else "fallback to SQLite"),
             },
         ]
         for key, label in cls.PROVIDERS:
@@ -303,6 +321,7 @@ class DashboardService:
     def _discord_http_snapshot() -> dict:
         try:
             from services.discord_http_stats import snapshot
+
             return snapshot()
         except Exception:
             return {}
@@ -316,6 +335,7 @@ class DashboardService:
         el archivo de este entorno (dalet_local.db en prod, dalet_dev.db en dev).
         """
         from database.sqlite_manager import DB_PATH
+
         empty = {"days": days, "total": 0, "failed": 0, "top": []}
         if not os.path.exists(DB_PATH):
             return empty
@@ -360,9 +380,12 @@ class DashboardService:
         m = (seconds % 3600) // 60
         s = seconds % 60
         parts = []
-        if d > 0: parts.append(f"{d}d")
-        if h > 0: parts.append(f"{h}h")
-        if m > 0: parts.append(f"{m}m")
+        if d > 0:
+            parts.append(f"{d}d")
+        if h > 0:
+            parts.append(f"{h}h")
+        if m > 0:
+            parts.append(f"{m}m")
         parts.append(f"{s}s")
         return " ".join(parts)
 
@@ -393,15 +416,18 @@ class DashboardService:
     def get_login_html(cls, message: str = "") -> str:
         """Página de acceso (Spec-033). El mensaje se escapa: puede incluir texto del servidor."""
         import html as html_lib
+
         template_path = os.path.join(BASE_DIR, "ui", "templates", "dashboard_login.html")
         try:
             with open(template_path, "r", encoding="utf-8") as f:
                 page = f.read()
         except Exception as e:
             logger.error(f"Error cargando plantilla de login en {template_path}: {e}", exc_info=e)
-            page = ('<!DOCTYPE html><html><body><form method="post" action="/login">'
-                    '<p>__MESSAGE__</p><input type="password" name="password" required>'
-                    '<button type="submit">Log in</button></form></body></html>')
+            page = (
+                '<!DOCTYPE html><html><body><form method="post" action="/login">'
+                '<p>__MESSAGE__</p><input type="password" name="password" required>'
+                '<button type="submit">Log in</button></form></body></html>'
+            )
         msg = f'<p class="msg" role="alert">{html_lib.escape(message)}</p>' if message else ""
         return page.replace("__MESSAGE__", msg)
 
@@ -415,6 +441,7 @@ class DashboardService:
         # 1. Intentar Turso si está disponible y el loop de bot está corriendo
         if TursoClient.is_available() and bot and getattr(bot, "loop", None) and bot.loop.is_running():
             try:
+
                 async def _turso_fetch():
                     client = TursoClient.get_client()
                     if client:
@@ -456,19 +483,21 @@ class DashboardService:
 
         return []
 
-    ALLOWED_DASHBOARD_TABLES = frozenset({
-        "Users",
-        "UserPersonas",
-        "UserMemories",
-        "Messages",
-        "ModerationConfig",
-        "ModActions",
-        "Feedbacks",
-        "PersonaInsights",
-        "OsuAccounts",
-        "OsuServerLinks",
-        "OsuHistory",
-    })
+    ALLOWED_DASHBOARD_TABLES = frozenset(
+        {
+            "Users",
+            "UserPersonas",
+            "UserMemories",
+            "Messages",
+            "ModerationConfig",
+            "ModActions",
+            "Feedbacks",
+            "PersonaInsights",
+            "OsuAccounts",
+            "OsuServerLinks",
+            "OsuHistory",
+        }
+    )
 
     @classmethod
     def get_database_overview(cls) -> dict:
@@ -498,12 +527,7 @@ class DashboardService:
                     total_rows += count
             except Exception:
                 count = 0
-            table_stats.append({
-                "table": table_name,
-                "description": description,
-                "slug": slug,
-                "row_count": count
-            })
+            table_stats.append({"table": table_name, "description": description, "slug": slug, "row_count": count})
 
         bot = cls._bot_ref
         cache_size = len(getattr(bot.user_repo, "_cache", {})) if (bot and hasattr(bot, "user_repo")) else 0
@@ -517,7 +541,7 @@ class DashboardService:
             "turso_available": turso_online,
             "cache_items": cache_size,
             "log_buffer_size": buffer_size,
-            "timestamp": int(time.time())
+            "timestamp": int(time.time()),
         }
 
     @classmethod
@@ -549,15 +573,17 @@ class DashboardService:
 
         memories = []
         for r in rows:
-            memories.append({
-                "id": r.get("MemoryID"),
-                "user_id": str(r.get("UserID", "")),
-                "topic": r.get("Topic") or "general",
-                "content": r.get("Content") or "",
-                "user_message": r.get("UserMessage") or "",
-                "dalet_thought": r.get("DaletThought") or "",
-                "timestamp": str(r.get("Timestamp") or "")
-            })
+            memories.append(
+                {
+                    "id": r.get("MemoryID"),
+                    "user_id": str(r.get("UserID", "")),
+                    "topic": r.get("Topic") or "general",
+                    "content": r.get("Content") or "",
+                    "user_message": r.get("UserMessage") or "",
+                    "dalet_thought": r.get("DaletThought") or "",
+                    "timestamp": str(r.get("Timestamp") or ""),
+                }
+            )
 
         # Consultar también UserPersonas (L3 Persona & L2 Scenario)
         personas = []
@@ -565,7 +591,9 @@ class DashboardService:
             p_where = ""
             p_params: list = []
             if search:
-                p_where = "WHERE UserName LIKE ? OR PersonaL3 LIKE ? OR ScenarioL2 LIKE ? OR CAST(UserID as TEXT) LIKE ?"
+                p_where = (
+                    "WHERE UserName LIKE ? OR PersonaL3 LIKE ? OR ScenarioL2 LIKE ? OR CAST(UserID as TEXT) LIKE ?"
+                )
                 like_term = f"%{search}%"
                 p_params = [like_term, like_term, like_term, like_term]
             p_query = f"""
@@ -577,14 +605,16 @@ class DashboardService:
             """
             p_rows = cls._execute_query(p_query, tuple(p_params))
             for pr in p_rows:
-                personas.append({
-                    "user_id": str(pr.get("UserID", "")),
-                    "user_name": pr.get("UserName") or "Usuario",
-                    "persona_l3": pr.get("PersonaL3") or "",
-                    "scenario_l2": pr.get("ScenarioL2") or "",
-                    "memory_count": pr.get("MemoryCount") or 0,
-                    "updated_at": str(pr.get("UpdatedAt") or "")
-                })
+                personas.append(
+                    {
+                        "user_id": str(pr.get("UserID", "")),
+                        "user_name": pr.get("UserName") or "Usuario",
+                        "persona_l3": pr.get("PersonaL3") or "",
+                        "scenario_l2": pr.get("ScenarioL2") or "",
+                        "memory_count": pr.get("MemoryCount") or 0,
+                        "updated_at": str(pr.get("UpdatedAt") or ""),
+                    }
+                )
         except Exception as e:
             logger.debug(f"UserPersonas query fallback: {e}")
 
@@ -606,16 +636,18 @@ class DashboardService:
             """
             i_rows = cls._execute_query(i_query, tuple(i_params))
             for ir in i_rows:
-                insights.append({
-                    "id": ir.get("InsightID"),
-                    "user_id": str(ir.get("UserID", "")),
-                    "user_name": ir.get("UserName") or "Usuario",
-                    "user_message": ir.get("UserMessage") or "",
-                    "dalet_reply": ir.get("DaletReply") or "",
-                    "critique": ir.get("Critique") or "",
-                    "style_rule": ir.get("StyleRule") or "",
-                    "created_at": str(ir.get("CreatedAt") or ""),
-                })
+                insights.append(
+                    {
+                        "id": ir.get("InsightID"),
+                        "user_id": str(ir.get("UserID", "")),
+                        "user_name": ir.get("UserName") or "Usuario",
+                        "user_message": ir.get("UserMessage") or "",
+                        "dalet_reply": ir.get("DaletReply") or "",
+                        "critique": ir.get("Critique") or "",
+                        "style_rule": ir.get("StyleRule") or "",
+                        "created_at": str(ir.get("CreatedAt") or ""),
+                    }
+                )
         except Exception as e:
             logger.debug(f"PersonaInsights query fallback: {e}")
 
@@ -625,7 +657,7 @@ class DashboardService:
             "offset": offset,
             "insights": insights,
             "personas": personas,
-            "memories": memories
+            "memories": memories,
         }
 
     @classmethod
@@ -641,22 +673,21 @@ class DashboardService:
         rows = cls._execute_query(query, (limit,))
         actions = []
         for r in rows:
-            actions.append({
-                "id": r.get("ActionID"),
-                "server_id": str(r.get("ServerID", "")),
-                "channel_id": str(r.get("ChannelID", "")),
-                "user_id": str(r.get("UserID", "")),
-                "user_name": r.get("UserName") or "Desconocido",
-                "severity": r.get("Severity") or "LOW",
-                "method": r.get("Method") or "rule",
-                "reason": r.get("Reason") or "",
-                "action_taken": r.get("ActionTaken") or "notify",
-                "occurred_at": str(r.get("OccurredAt") or "")
-            })
-        return {
-            "total": len(actions),
-            "actions": actions
-        }
+            actions.append(
+                {
+                    "id": r.get("ActionID"),
+                    "server_id": str(r.get("ServerID", "")),
+                    "channel_id": str(r.get("ChannelID", "")),
+                    "user_id": str(r.get("UserID", "")),
+                    "user_name": r.get("UserName") or "Desconocido",
+                    "severity": r.get("Severity") or "LOW",
+                    "method": r.get("Method") or "rule",
+                    "reason": r.get("Reason") or "",
+                    "action_taken": r.get("ActionTaken") or "notify",
+                    "occurred_at": str(r.get("OccurredAt") or ""),
+                }
+            )
+        return {"total": len(actions), "actions": actions}
 
     @classmethod
     def get_feedbacks(cls, limit: int = 50) -> dict:
@@ -671,20 +702,18 @@ class DashboardService:
         rows = cls._execute_query(query, (limit,))
         feedbacks = []
         for r in rows:
-            feedbacks.append({
-                "id": r.get("FeedbackID"),
-                "user_id": str(r.get("UserID", "")),
-                "user_name": r.get("UserName") or "Anónimo",
-                "user_avatar": r.get("UserAvatar") or "",
-                "server_id": str(r.get("ServerID", "")),
-                "server_name": r.get("ServerName") or "Direct Message",
-                "channel_id": str(r.get("ChannelID", "")),
-                "channel_name": r.get("ChannelName") or "DM",
-                "content": r.get("Content") or "",
-                "created_at": str(r.get("CreatedAt") or "")
-            })
-        return {
-            "feedbacks": feedbacks,
-            "total": len(feedbacks)
-        }
-
+            feedbacks.append(
+                {
+                    "id": r.get("FeedbackID"),
+                    "user_id": str(r.get("UserID", "")),
+                    "user_name": r.get("UserName") or "Anónimo",
+                    "user_avatar": r.get("UserAvatar") or "",
+                    "server_id": str(r.get("ServerID", "")),
+                    "server_name": r.get("ServerName") or "Direct Message",
+                    "channel_id": str(r.get("ChannelID", "")),
+                    "channel_name": r.get("ChannelName") or "DM",
+                    "content": r.get("Content") or "",
+                    "created_at": str(r.get("CreatedAt") or ""),
+                }
+            )
+        return {"feedbacks": feedbacks, "total": len(feedbacks)}

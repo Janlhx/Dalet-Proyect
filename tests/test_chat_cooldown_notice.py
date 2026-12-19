@@ -1,14 +1,15 @@
 """Avisos fijos del chat (cooldown, presupuesto, "no me repitas"): uno por ventana, luego como
 mucho una reacción cada 5 min y si no, silencio. Nunca "escribiendo..." ni LLM."""
+
 import asyncio
 from unittest.mock import AsyncMock, MagicMock
 
 import discord
 import pytest
 
-from handlers.dalet_nlpchat import DaletNLPChat, NOTICE_KEYS
+from handlers.dalet_nlpchat import NOTICE_KEYS, DaletNLPChat
 from services import ai_budget as budget_mod
-from services.notice_throttle import NOTICE_REACTION, NoticeThrottle, REACT, SEND, SILENT
+from services.notice_throttle import NOTICE_REACTION, REACT, SEND, SILENT, NoticeThrottle
 from ui.locales import t
 
 
@@ -47,6 +48,7 @@ def _message(user_id=2, channel_id=3, guild_id=1, perms=None, content="dalet hol
 
 def _cog(lang="es", clock=None):
     from cachetools import TTLCache
+
     cog = DaletNLPChat.__new__(DaletNLPChat)
     cog.bot = MagicMock()
     cog.bot.global_error_cooldown = 0
@@ -79,6 +81,7 @@ def _sent(msg):
 
 # -- NoticeThrottle -----------------------------------------------------------
 
+
 def test_throttle_send_then_one_reaction_then_silence():
     th = NoticeThrottle()
     key = ("notice", "repeat", 3, 2)
@@ -101,11 +104,12 @@ def test_throttle_budget_key_resets_with_new_day():
 def test_throttle_server_budget_is_per_channel_not_per_user():
     th = NoticeThrottle()
     assert th.decide_budget("server", "d", 1, 3, 2, now=0) == SEND
-    assert th.decide_budget("server", "d", 1, 3, 9, now=1) == REACT   # otro usuario, mismo canal
-    assert th.decide_budget("server", "d", 1, 4, 9, now=2) == SEND    # otro canal
+    assert th.decide_budget("server", "d", 1, 3, 9, now=1) == REACT  # otro usuario, mismo canal
+    assert th.decide_budget("server", "d", 1, 4, 9, now=2) == SEND  # otro canal
 
 
 # -- presupuesto en el chat ---------------------------------------------------
+
 
 def test_budget_notice_once_then_one_reaction_then_silent(exhausted):
     clock = Clock()
@@ -208,6 +212,7 @@ def test_budget_no_reaction_without_permission(exhausted):
 
 def test_budget_silent_during_global_pause(exhausted):
     import time
+
     cog = _cog()
     cog.bot.global_error_cooldown = time.time() + 600
     m = _message()
@@ -216,6 +221,7 @@ def test_budget_silent_during_global_pause(exhausted):
 
 
 # -- cooldown y "no me repitas" -----------------------------------------------
+
 
 def test_cooldown_notice_throttled_and_auto_deletes():
     clock = Clock()

@@ -1,17 +1,18 @@
-import asyncio
 import logging
+
 import discord
 from discord.ext import commands
 
 from ui.atoms import DaletAtoms
-from ui.molecules import DaletMolecules
 from ui.locales import t
-from database.sqlite_manager import SQLiteManager
+from ui.molecules import DaletMolecules
 
 logger = logging.getLogger("dalet.handlers.admin")
 
+
 class AdminCommands(commands.Cog, name="Comandos para el Administrador del bot"):
     """Comandos para administrar el bot y depurar la base de datos."""
+
     def __init__(self, bot):
         self.bot = bot
         self.repo = bot.user_repo
@@ -36,19 +37,27 @@ class AdminCommands(commands.Cog, name="Comandos para el Administrador del bot")
         """
         try:
             if mode.lower() == "global":
-                msg = await ctx.send(f"{DaletAtoms.GLYPH_POINTER} Sincronizando slash commands **globalmente**... (Discord puede tardar hasta 1 hora)")
+                msg = await ctx.send(
+                    f"{DaletAtoms.GLYPH_POINTER} Sincronizando slash commands **globalmente**... (Discord puede tardar hasta 1 hora)"
+                )
                 synced = await self.bot.tree.sync()
-                await msg.edit(content=f"{DaletAtoms.GLYPH_CHECK} Sincronización global completada. **{len(synced)}** slash commands registrados.")
+                await msg.edit(
+                    content=f"{DaletAtoms.GLYPH_CHECK} Sincronización global completada. **{len(synced)}** slash commands registrados."
+                )
             elif mode.lower() == "clear":
                 msg = await ctx.send(f"{DaletAtoms.GLYPH_POINTER} Limpiando slash commands de este servidor...")
                 self.bot.tree.clear_commands(guild=ctx.guild)
                 await self.bot.tree.sync(guild=ctx.guild)
                 await msg.edit(content=f"{DaletAtoms.GLYPH_CHECK} Comandos del servidor limpiados.")
             else:
-                msg = await ctx.send(f"{DaletAtoms.GLYPH_POINTER} Sincronizando slash commands **al instante en este servidor**...")
+                msg = await ctx.send(
+                    f"{DaletAtoms.GLYPH_POINTER} Sincronizando slash commands **al instante en este servidor**..."
+                )
                 self.bot.tree.copy_global_to(guild=ctx.guild)
                 synced = await self.bot.tree.sync(guild=ctx.guild)
-                await msg.edit(content=f"{DaletAtoms.GLYPH_CHECK} **{len(synced)}** slash commands sincronizados al instante en **{ctx.guild.name}**.")
+                await msg.edit(
+                    content=f"{DaletAtoms.GLYPH_CHECK} **{len(synced)}** slash commands sincronizados al instante en **{ctx.guild.name}**."
+                )
         except Exception as e:
             logger.error(f"Error syncing commands: {e}")
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} Error al sincronizar: {e}")
@@ -133,22 +142,20 @@ class AdminCommands(commands.Cog, name="Comandos para el Administrador del bot")
 
             status_embed = discord.Embed(
                 title=t("admin.cs_title", lang, channel=ctx.channel.name),
-                color=DaletAtoms.COLOR_ERROR if is_locked else DaletAtoms.COLOR_SUCCESS
+                color=DaletAtoms.COLOR_ERROR if is_locked else DaletAtoms.COLOR_SUCCESS,
             )
             status_embed.add_field(
                 name=t("admin.cs_commands", lang),
                 value=t("admin.cs_blocked", lang) if is_locked else t("admin.cs_active", lang),
-                inline=False
+                inline=False,
             )
             status_embed.add_field(
                 name=t("admin.cs_proactive", lang),
                 value=t("admin.cs_on", lang) if is_proactive else t("admin.cs_off", lang),
-                inline=True
+                inline=True,
             )
             status_embed.add_field(
-                name=t("admin.cs_reactive", lang),
-                value=t(f"admin.reply_mode_{reply_mode}", lang),
-                inline=True
+                name=t("admin.cs_reactive", lang), value=t(f"admin.reply_mode_{reply_mode}", lang), inline=True
             )
             DaletMolecules.add_standard_footer(status_embed, context_text="Dalet")
             await ctx.send(embed=status_embed)
@@ -171,7 +178,9 @@ class AdminCommands(commands.Cog, name="Comandos para el Administrador del bot")
             if events_cog and hasattr(events_cog, "rotate_presence"):
                 events_cog._presence_index = 0
                 await events_cog.rotate_presence()
-            return await ctx.send(f"{DaletAtoms.GLYPH_POINTER} Presencia restablecida al ciclo rotativo automático de Dalet.")
+            return await ctx.send(
+                f"{DaletAtoms.GLYPH_POINTER} Presencia restablecida al ciclo rotativo automático de Dalet."
+            )
 
         self.bot.custom_status = text
         activity = discord.Game(name=text)
@@ -180,7 +189,7 @@ class AdminCommands(commands.Cog, name="Comandos para el Administrador del bot")
         embed = discord.Embed(
             title=f"{DaletAtoms.EMOJI_DALET} Estado Actualizado",
             description=f"{DaletAtoms.GLYPH_POINTER} **Nueva presencia (Playing):** `{text}`",
-            color=DaletAtoms.COLOR_PRIMARY
+            color=DaletAtoms.COLOR_PRIMARY,
         )
         DaletMolecules.add_standard_footer(embed, context_text="Dalet")
         await ctx.send(embed=embed)
@@ -195,14 +204,21 @@ class AdminCommands(commands.Cog, name="Comandos para el Administrador del bot")
           d.setchangelog reset  -> Vuelve a las notas oficiales de la versión
         """
         if not text:
-            return await ctx.send(f"{DaletAtoms.GLYPH_POINTER} Especifica el texto del changelog o usa `d.setchangelog reset`.")
+            return await ctx.send(
+                f"{DaletAtoms.GLYPH_POINTER} Especifica el texto del changelog o usa `d.setchangelog reset`."
+            )
 
         if text.lower() == "reset":
             self.bot.custom_changelog = None
-            return await ctx.send(f"{DaletAtoms.GLYPH_POINTER} Changelog restablecido a las notas predeterminadas de {DaletAtoms.VERSION}.")
+            return await ctx.send(
+                f"{DaletAtoms.GLYPH_POINTER} Changelog restablecido a las notas predeterminadas de {DaletAtoms.VERSION}."
+            )
 
         self.bot.custom_changelog = text
-        await ctx.send(f"{DaletAtoms.GLYPH_POINTER} Changelog dinámico actualizado correctamente para {DaletAtoms.VERSION}.")
+        await ctx.send(
+            f"{DaletAtoms.GLYPH_POINTER} Changelog dinámico actualizado correctamente para {DaletAtoms.VERSION}."
+        )
+
 
 async def setup(bot):
     await bot.add_cog(AdminCommands(bot))

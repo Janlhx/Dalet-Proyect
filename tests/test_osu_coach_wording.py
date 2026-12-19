@@ -1,4 +1,5 @@
 """Spec-032: "sin sesgo" solo cuando el IC95 incluye el 0; caídas de vida en orden; nada de causas."""
+
 from handlers.modules import osu_coach_view as view
 from services.osu_coach import facts, metrics
 
@@ -26,10 +27,23 @@ def test_tiny_bias_line_when_ci_excludes_zero():
 
 
 def test_life_drop_fact_uses_the_biggest_drop():
-    ev = {"level": "timing", "rate": 1.0, "counts": {}, "metrics": {"life": {
-        "available": True, "min": 0.14, "min_t": 176000,
-        "drops": [{"t": 164000, "from": 1.0, "to": 0.71}, {"t": 171000, "from": 0.58, "to": 0.18},
-                  {"t": 226000, "from": 1.0, "to": 0.64}]}}}
+    ev = {
+        "level": "timing",
+        "rate": 1.0,
+        "counts": {},
+        "metrics": {
+            "life": {
+                "available": True,
+                "min": 0.14,
+                "min_t": 176000,
+                "drops": [
+                    {"t": 164000, "from": 1.0, "to": 0.71},
+                    {"t": 171000, "from": 0.58, "to": 0.18},
+                    {"t": 226000, "from": 1.0, "to": 0.64},
+                ],
+            }
+        },
+    }
     lines = view._life_lines(ev, "en")
     times = [l for l in lines[1:]]
     assert "2:44" in times[0] and "2:51" in times[1] and "3:46" in times[2]

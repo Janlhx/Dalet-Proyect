@@ -9,6 +9,7 @@ Cada 10 minutos:
    peticiones frenadas por el presupuesto y loops reiniciados.
 Sin ALERT_WEBHOOK_URL el watchdog sigue funcionando y el resumen no se envía.
 """
+
 import logging
 import os
 import time
@@ -29,9 +30,15 @@ def _fmt_duration(seconds: float) -> str:
     return f"{h // 24}d {h % 24}h" if h >= 24 else f"{h}h {int(seconds % 3600 // 60)}m"
 
 
-def build_daily_summary(counts: dict[str, int], since: float, started_at: float,
-                        budget_blocks: dict[str, int], restarted: dict[str, int],
-                        guilds: int, now: float | None = None) -> tuple[str, bool]:
+def build_daily_summary(
+    counts: dict[str, int],
+    since: float,
+    started_at: float,
+    budget_blocks: dict[str, int],
+    restarted: dict[str, int],
+    guilds: int,
+    now: float | None = None,
+) -> tuple[str, bool]:
     """Texto del resumen y si hay algo que mirar (para el color)."""
     now = time.time() if now is None else now
     uptime = now - started_at
@@ -45,8 +52,10 @@ def build_daily_summary(counts: dict[str, int], since: float, started_at: float,
     rate_limits = sum(v for k, v in counts.items() if "429" in k and k not in failovers)
 
     lines.append("")
-    lines.append(f"Errores: **{sum(errors.values())}** · avisos: **{sum(warnings.values())}** "
-                 f"(últimas {_fmt_duration(now - since)})")
+    lines.append(
+        f"Errores: **{sum(errors.values())}** · avisos: **{sum(warnings.values())}** "
+        f"(últimas {_fmt_duration(now - since)})"
+    )
     for key, n in sorted(errors.items(), key=lambda kv: -kv[1])[:6]:
         name, _, msg = key.split("|", 2)
         lines.append(f"▸ {n}× `{name}` {msg[:110]}")
@@ -113,6 +122,7 @@ class HealthWatch(commands.Cog):
     # -- resumen diario ---------------------------------------------------------
     def _maybe_send_summary(self) -> None:
         from services.alerts import get_handler
+
         handler = get_handler()
         now = datetime.now(timezone.utc)
         today = now.strftime("%Y-%m-%d")
@@ -122,12 +132,18 @@ class HealthWatch(commands.Cog):
         counts, since = handler.take_counts()
         try:
             from services.ai_budget import ai_budget
+
             blocks = ai_budget.take_blocks()
         except Exception:
             blocks = {}
         restarted, self._restarted = self._restarted, {}
         text, needs_look = build_daily_summary(
-            counts, since, handler.started_at, blocks, restarted, guilds=len(self.bot.guilds),
+            counts,
+            since,
+            handler.started_at,
+            blocks,
+            restarted,
+            guilds=len(self.bot.guilds),
         )
         handler.notify("Resumen diario de salud", text, color=0xFEE75C if needs_look else 0x57F287)
 

@@ -1,5 +1,6 @@
 import unittest
 from unittest.mock import AsyncMock, MagicMock
+
 from services.nlp_service import NLPService
 
 
@@ -32,22 +33,20 @@ class TestTypeSafeAndPersona(unittest.IsolatedAsyncioTestCase):
     def test_format_user_prompt_other_game(self):
         """Verifica que al consultar sobre otro juego se inyecte la directriz de no mencionar osu!."""
         msg = self.nlp._format_user_prompt_with_context(
-            trigger="cómo mejoro mi crosshair en valorant?",
-            context="chat",
-            username="Gamer",
-            topic="other_game"
+            trigger="cómo mejoro mi crosshair en valorant?", context="chat", username="Gamer", topic="other_game"
         )
-        self.assertIn("[DIRECTRIZ ESTRICTA: La consulta es sobre otro juego. Prohibido mencionar o recomendar osu!", msg)
+        self.assertIn(
+            "[DIRECTRIZ ESTRICTA: La consulta es sobre otro juego. Prohibido mencionar o recomendar osu!", msg
+        )
 
     def test_format_user_prompt_comparison(self):
         """Verifica que al consultar comparativas se inyecte la directriz de tomar postura."""
         msg = self.nlp._format_user_prompt_with_context(
-            trigger="qué es mejor rust o go?",
-            context="chat",
-            username="Dev",
-            topic="comparison"
+            trigger="qué es mejor rust o go?", context="chat", username="Dev", topic="comparison"
         )
-        self.assertIn("[DIRECTRIZ ESTRICTA: El usuario pide comparar o elegir entre opciones. Prohibido ser neutral", msg)
+        self.assertIn(
+            "[DIRECTRIZ ESTRICTA: El usuario pide comparar o elegir entre opciones. Prohibido ser neutral", msg
+        )
 
     def test_format_user_prompt_linked_user_opinion(self):
         """Verifica que para usuario vinculado pidiendo opinión se indique usar herramientas y NO pedir comandos."""
@@ -56,10 +55,13 @@ class TestTypeSafeAndPersona(unittest.IsolatedAsyncioTestCase):
             context="chat",
             username="Juan",
             linked_osu_username="Juanlhx",
-            is_opinion_req=True
+            is_opinion_req=True,
         )
         self.assertIn("Cuenta osu! vinculada: Juanlhx", msg)
-        self.assertIn("usa tus herramientas para consultar sus datos en silencio y dale tu veredicto. ¡NO le pidas que ejecute comandos como /skills o /top!", msg)
+        self.assertIn(
+            "usa tus herramientas para consultar sus datos en silencio y dale tu veredicto. ¡NO le pidas que ejecute comandos como /skills o /top!",
+            msg,
+        )
 
     def test_format_user_prompt_unlinked_user_opinion(self):
         """Verifica que para usuario no vinculado pidiendo opinión se recomiende /link <usuario>."""
@@ -68,7 +70,7 @@ class TestTypeSafeAndPersona(unittest.IsolatedAsyncioTestCase):
             context="chat",
             username="Pedro",
             linked_osu_username=None,
-            is_opinion_req=True
+            is_opinion_req=True,
         )
         self.assertIn("Cuenta osu! vinculada: Ninguna vinculada", msg)
         self.assertIn("/link <usuario>", msg)
@@ -76,7 +78,9 @@ class TestTypeSafeAndPersona(unittest.IsolatedAsyncioTestCase):
     async def test_execute_osu_tool_fallback_to_linked_user(self):
         """Verifica que _execute_osu_tool resuelva automáticamente la cuenta enlazada si el usuario dice 'mi' o no pasa nick."""
         self.nlp.osu_repo.get_linked_username.return_value = "LinkedOsuNick"
-        self.nlp.osu_service.get_user = AsyncMock(return_value={"id": 9999, "username": "LinkedOsuNick", "statistics": {}})
+        self.nlp.osu_service.get_user = AsyncMock(
+            return_value={"id": 9999, "username": "LinkedOsuNick", "statistics": {}}
+        )
         self.nlp.osu_service.get_user_recent_scores = AsyncMock(return_value=[])
 
         res = await self.nlp._execute_osu_tool("get_recent_osu_play", {"username": "mi"}, user_id=123456789)

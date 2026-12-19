@@ -5,6 +5,7 @@ No es una respuesta de chat, así que no pasa por el prompt de personalidad de
 `ai_budget.check()` antes de llamar y el consumo se registra con
 `_record_telemetry_delta`, igual que cualquier otra generación.
 """
+
 from services.nlp._base import *  # noqa: F401,F403
 
 # Groq retiró llama-3.1-8b-instant. qwen/qwen3.8-27b responde una letra limpia con max_tokens=3;
@@ -20,8 +21,14 @@ _THINK_RE = re.compile(r"<think>.*?(</think>|$)", re.DOTALL | re.IGNORECASE)
 
 class JudgeMixin:
     async def _cheap_completion(
-        self, messages: list[dict], max_tokens: int, timeout: float, temperature: float,
-        order: tuple[str, ...] = ("groq", "deepseek"), model_env: dict | None = None, no_thinking: bool = False,
+        self,
+        messages: list[dict],
+        max_tokens: int,
+        timeout: float,
+        temperature: float,
+        order: tuple[str, ...] = ("groq", "deepseek"),
+        model_env: dict | None = None,
+        no_thinking: bool = False,
     ) -> str | None:
         """Una llamada corta al proveedor barato que esté sano. Registra tokens en el presupuesto."""
         model_env = model_env or {"groq": "GROQ_JUDGE_MODEL", "deepseek": "DEEPSEEK_MODEL"}
@@ -45,8 +52,10 @@ class JudgeMixin:
                 payload["thinking"] = {"type": "disabled"}
             try:
                 response = await self._http_client.post(
-                    url, headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-                    json=payload, timeout=timeout,
+                    url,
+                    headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                    json=payload,
+                    timeout=timeout,
                 )
                 if response.status_code != 200:
                     logger.debug(f"Llamada corta {provider} HTTP {response.status_code}")
@@ -69,14 +78,23 @@ class JudgeMixin:
     async def judge_short(self, prompt: str, max_tokens: int = 3, timeout: float = 3.0) -> str | None:
         """Devuelve el texto crudo del modelo más barato disponible, o None si no se pudo."""
         from services.ai_budget import ai_budget
+
         if ai_budget.check():
             return None
         return await self._cheap_completion(
-            [{"role": "user", "content": prompt}], max_tokens=max_tokens, timeout=timeout, temperature=0,
+            [{"role": "user", "content": prompt}],
+            max_tokens=max_tokens,
+            timeout=timeout,
+            temperature=0,
         )
 
     async def _quick_line(
-        self, prompt: str, system: str, max_tokens: int = 50, timeout: float = 4.0, temperature: float = 0.9,
+        self,
+        prompt: str,
+        system: str,
+        max_tokens: int = 50,
+        timeout: float = 4.0,
+        temperature: float = 0.9,
         no_thinking: bool = False,
     ) -> str | None:
         """Spec-029: una frase corta en su voz (tarjetas de osu!, resúmenes de momentos).
@@ -87,6 +105,10 @@ class JudgeMixin:
         """
         messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
         return await self._cheap_completion(
-            messages, max_tokens=max_tokens, timeout=timeout, temperature=temperature,
-            order=("deepseek", "groq"), no_thinking=no_thinking,
+            messages,
+            max_tokens=max_tokens,
+            timeout=timeout,
+            temperature=temperature,
+            order=("deepseek", "groq"),
+            no_thinking=no_thinking,
         )

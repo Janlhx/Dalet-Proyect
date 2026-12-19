@@ -1,17 +1,22 @@
 """NLPService: orquestador (Spec-020). La lógica vive en los mixins de services/nlp/."""
+
 from services.nlp._base import *  # noqa: F401,F403
-from services.nlp.telemetry import TelemetryMixin
-from services.nlp.text import TextMixin
+from services.nlp.judge import JudgeMixin
 from services.nlp.prompting import PromptMixin
-from services.nlp.routing import RoutingMixin
-from services.nlp.tool_exec import ToolExecMixin
 from services.nlp.providers.deepseek import DeepSeekMixin
 from services.nlp.providers.gemini import GeminiMixin
 from services.nlp.providers.groq import GroqMixin
 from services.nlp.providers.openrouter import OpenRouterMixin
-from services.nlp.judge import JudgeMixin
+from services.nlp.routing import RoutingMixin
+from services.nlp.telemetry import TelemetryMixin
+from services.nlp.text import TextMixin
+from services.nlp.tool_exec import ToolExecMixin
 from services.nlp.vision import (
-    fetch_image_data_url, max_images_per_message, seen_image_note, unseen_image_note, vision_enabled,
+    fetch_image_data_url,
+    max_images_per_message,
+    seen_image_note,
+    unseen_image_note,
+    vision_enabled,
 )
 
 
@@ -41,10 +46,7 @@ class NLPService(
         self.client = None
         if self.gemini_api_key:
             try:
-                self.client = genai.Client(
-                    api_key=self.gemini_api_key,
-                    http_options={'api_version': 'v1beta'}
-                )
+                self.client = genai.Client(api_key=self.gemini_api_key, http_options={'api_version': 'v1beta'})
             except Exception as e:
                 logger.error(f"Error inicializando cliente Gemini: {e}")
 
@@ -71,35 +73,11 @@ class NLPService(
         # Telemetría de tokens y latencia en RAM
         self.telemetry = {
             "start_time": time.time(),
-            "deepseek": {
-                "requests": 0,
-                "prompt_tokens": 0,
-                "completion_tokens": 0,
-                "errors": 0,
-                "latencies_ms": []
-            },
-            "gemini": {
-                "requests": 0,
-                "prompt_tokens": 0,
-                "completion_tokens": 0,
-                "errors": 0,
-                "latencies_ms": []
-            },
-            "groq": {
-                "requests": 0,
-                "prompt_tokens": 0,
-                "completion_tokens": 0,
-                "errors": 0,
-                "latencies_ms": []
-            },
-            "openrouter": {
-                "requests": 0,
-                "prompt_tokens": 0,
-                "completion_tokens": 0,
-                "errors": 0,
-                "latencies_ms": []
-            },
-            "recent_interactions": []  # Últimas 20 interacciones con detalle
+            "deepseek": {"requests": 0, "prompt_tokens": 0, "completion_tokens": 0, "errors": 0, "latencies_ms": []},
+            "gemini": {"requests": 0, "prompt_tokens": 0, "completion_tokens": 0, "errors": 0, "latencies_ms": []},
+            "groq": {"requests": 0, "prompt_tokens": 0, "completion_tokens": 0, "errors": 0, "latencies_ms": []},
+            "openrouter": {"requests": 0, "prompt_tokens": 0, "completion_tokens": 0, "errors": 0, "latencies_ms": []},
+            "recent_interactions": [],  # Últimas 20 interacciones con detalle
         }
 
         # Cargar métricas acumuladas desde disco si existen
@@ -126,12 +104,15 @@ class NLPService(
         """Spec-028: descarga hasta AI_VISION_MAX_IMAGES imágenes que quepan en el tope diario.
         Devuelve (data_urls, nota) donde la nota avisa de las imágenes que no se pudieron ver por límite."""
         from services.ai_budget import ai_budget
+
         urls = [u for u in (image_urls or []) if u]
         if not urls:
             return [], ""
         if not vision_enabled() or not self.deepseek_api_key:
-            return [], unseen_image_note(min(len(urls), max(1, max_images_per_message())), username, "unavailable", language)
-        wanted = urls[:max_images_per_message()]
+            return [], unseen_image_note(
+                min(len(urls), max(1, max_images_per_message())), username, "unavailable", language
+            )
+        wanted = urls[: max_images_per_message()]
         allowed = ai_budget.images_allowed(len(wanted))
         data_urls = []
         for url in wanted[:allowed]:
@@ -144,11 +125,18 @@ class NLPService(
         return data_urls, unseen_image_note(skipped, username, "limit", language)
 
     async def generate_reply(
-        self, trigger: str, context: str, username: str,
-        bot_name: str = "Dalet", image_urls: list = None, is_reactive: bool = False, **kwargs
+        self,
+        trigger: str,
+        context: str,
+        username: str,
+        bot_name: str = "Dalet",
+        image_urls: list = None,
+        is_reactive: bool = False,
+        **kwargs,
     ):
         # Spec-017: presupuesto diario por servidor/usuario y límite de respuestas por canal
         from services.ai_budget import ai_budget, get_ai_scope, over_budget_message
+
         is_chat_turn = bool(kwargs.get("channel_id")) and not kwargs.get("system_prompt_override")
         budget_block = ai_budget.check(count_channel_reply=is_chat_turn)
         if kwargs.get("quick_line"):
@@ -157,7 +145,8 @@ class NLPService(
                 return None
             quick_extra = {"no_thinking": True} if kwargs.get("quick_no_thinking") else {}
             return await self._quick_line(
-                trigger, system=kwargs.get("system_prompt_override") or "You are Dalet.",
+                trigger,
+                system=kwargs.get("system_prompt_override") or "You are Dalet.",
                 max_tokens=int(kwargs.get("max_tokens_override") or 50),
                 temperature=float(kwargs.get("quick_temperature", 0.9)),
                 timeout=float(kwargs.get("quick_timeout", 4.0)),  # Spec-032: el coach escribe más de una línea
@@ -175,7 +164,22 @@ class NLPService(
 
         trigger, context = self.sanitize_prompt_input(trigger, context)
 
-        search_keywords = ("busca", "googlea", "noticias", "noticia", "precio", "resultado", "quién es", "quien es", "clima", "actualmente", "hoy en día", "partido", "http://", "https://")
+        search_keywords = (
+            "busca",
+            "googlea",
+            "noticias",
+            "noticia",
+            "precio",
+            "resultado",
+            "quién es",
+            "quien es",
+            "clima",
+            "actualmente",
+            "hoy en día",
+            "partido",
+            "http://",
+            "https://",
+        )
         needs_web_search = any(kw in trigger.lower() for kw in search_keywords)
         is_proactive = bool(kwargs.get("is_proactive", False))
         if is_proactive:
@@ -253,7 +257,9 @@ class NLPService(
         kwargs["player_scope"] = player_scope
 
         chosen_provider = self._select_provider(has_images, needs_web_search, trigger, needs_tools=needs_tools)
-        logger.info(f"Load Balancer enrutó a '{chosen_provider}' para {username} (proactive={is_proactive}, web_search={needs_web_search}, imgs={has_images}, tools={needs_tools}, topic={topic}, mood={user_mood})")
+        logger.info(
+            f"Load Balancer enrutó a '{chosen_provider}' para {username} (proactive={is_proactive}, web_search={needs_web_search}, imgs={has_images}, tools={needs_tools}, topic={topic}, mood={user_mood})"
+        )
 
         # Cadena de proveedores a probar en orden
         provider_chain = [chosen_provider]
@@ -261,40 +267,64 @@ class NLPService(
             if p not in provider_chain:
                 provider_chain.append(p)
 
-
         # Spec-028: notas para el prompt. DeepSeek recibe las imágenes; los demás proveedores no ven
         # imágenes, así que se les avisa para que no finjan haberlas visto.
         lang = kwargs.get("language", "en")
         seen_note = seen_image_note(len(image_data_urls), username, lang)
         unseen_note = unseen_image_note(len(image_data_urls), username, "unavailable", lang)
-        deepseek_kwargs = dict(kwargs, image_data_urls=image_data_urls,
-                               image_note=" ".join(n for n in (seen_note, image_skip_note) if n))
+        deepseek_kwargs = dict(
+            kwargs, image_data_urls=image_data_urls, image_note=" ".join(n for n in (seen_note, image_skip_note) if n)
+        )
         other_kwargs = dict(kwargs, image_note=" ".join(n for n in (unseen_note, image_skip_note) if n))
 
         reply = None
         for provider in provider_chain:
             if provider == "deepseek" and (provider == chosen_provider or self._is_deepseek_healthy()):
                 reply = await self._generate_deepseek_reply(
-                    trigger, context, username, bot_name, image_description,
-                    is_fallback=(provider != chosen_provider), is_reactive=is_reactive, **deepseek_kwargs
+                    trigger,
+                    context,
+                    username,
+                    bot_name,
+                    image_description,
+                    is_fallback=(provider != chosen_provider),
+                    is_reactive=is_reactive,
+                    **deepseek_kwargs,
                 )
                 if reply and image_data_urls:
                     ai_budget.record_images(len(image_data_urls))
             elif provider == "groq" and (provider == chosen_provider or self._is_groq_healthy()):
                 reply = await self._generate_groq_reply(
-                    trigger, context, username, bot_name, image_description,
-                    is_fallback=(provider != chosen_provider), is_reactive=is_reactive, **other_kwargs
+                    trigger,
+                    context,
+                    username,
+                    bot_name,
+                    image_description,
+                    is_fallback=(provider != chosen_provider),
+                    is_reactive=is_reactive,
+                    **other_kwargs,
                 )
             elif provider == "gemini" and (provider == chosen_provider or self._is_gemini_healthy()):
                 reply = await self._generate_gemini_reply(
-                    trigger, context, username, bot_name, image_description,
-                    needs_web_search=needs_web_search, is_reactive=is_reactive,
-                    is_fallback=(provider != chosen_provider), **other_kwargs
+                    trigger,
+                    context,
+                    username,
+                    bot_name,
+                    image_description,
+                    needs_web_search=needs_web_search,
+                    is_reactive=is_reactive,
+                    is_fallback=(provider != chosen_provider),
+                    **other_kwargs,
                 )
             elif provider == "openrouter" and (provider == chosen_provider or self._is_openrouter_healthy()):
                 reply = await self._generate_openrouter_reply(
-                    trigger, context, username, bot_name, image_description,
-                    is_fallback=(provider != chosen_provider), is_reactive=is_reactive, **other_kwargs
+                    trigger,
+                    context,
+                    username,
+                    bot_name,
+                    image_description,
+                    is_fallback=(provider != chosen_provider),
+                    is_reactive=is_reactive,
+                    **other_kwargs,
                 )
 
             if reply:

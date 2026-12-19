@@ -9,6 +9,7 @@ Protecciones (sección 11.1 de la spec):
 - LZMA con límite de salida (`max_length`) contra bombas de compresión, y máximo de frames;
 - el bloque de lazer también con límite.
 """
+
 import json
 import lzma
 import struct
@@ -37,7 +38,7 @@ class _Reader:
     def take(self, n: int) -> bytes:
         if n < 0 or self.pos + n > len(self.data):
             raise OsrError("archivo truncado")
-        out = self.data[self.pos:self.pos + n]
+        out = self.data[self.pos : self.pos + n]
         self.pos += n
         return out
 
@@ -168,11 +169,23 @@ def scan(data: bytes) -> OsrInfo:
     if min(c300, c100, c50, miss, combo) < 0 or len(md5) != 32:
         raise OsrError("cabecera incoherente")
     return OsrInfo(
-        mode=mode, version=version, beatmap_md5=md5.lower(), player=player, replay_md5=replay_md5,
+        mode=mode,
+        version=version,
+        beatmap_md5=md5.lower(),
+        player=player,
+        replay_md5=replay_md5,
         counts={"300": c300, "100": c100, "50": c50, "geki": geki, "katu": katu, "miss": miss},
-        score=score, max_combo=combo, perfect=perfect, mods=mods, life=life, timestamp_ticks=ticks,
-        online_id=online_id, file_size=len(data), frames_text_size=len(frames_text),
-        lazer=lazer, frames_text=frames_text.decode("ascii", errors="replace"),
+        score=score,
+        max_combo=combo,
+        perfect=perfect,
+        mods=mods,
+        life=life,
+        timestamp_ticks=ticks,
+        online_id=online_id,
+        file_size=len(data),
+        frames_text_size=len(frames_text),
+        lazer=lazer,
+        frames_text=frames_text.decode("ascii", errors="replace"),
     )
 
 
@@ -217,15 +230,47 @@ def parse(data: bytes) -> OsrInfo:
 
 # -- mods -----------------------------------------------------------------------
 MOD_BITS = {
-    "NF": 1, "EZ": 2, "TD": 4, "HD": 8, "HR": 16, "SD": 32, "DT": 64, "RX": 128, "HT": 256,
-    "NC": 512, "FL": 1024, "AT": 2048, "SO": 4096, "AP": 8192, "PF": 16384, "V2": 1 << 29,
-    "CN": 1 << 22, "TP": TARGET_PRACTICE_BIT,
+    "NF": 1,
+    "EZ": 2,
+    "TD": 4,
+    "HD": 8,
+    "HR": 16,
+    "SD": 32,
+    "DT": 64,
+    "RX": 128,
+    "HT": 256,
+    "NC": 512,
+    "FL": 1024,
+    "AT": 2048,
+    "SO": 4096,
+    "AP": 8192,
+    "PF": 16384,
+    "V2": 1 << 29,
+    "CN": 1 << 22,
+    "TP": TARGET_PRACTICE_BIT,
 }
 # Lo que el coach no analiza (sección 5): no juega una persona, o cambia lo que se mide.
 REJECTED_MODS = {"RX", "AP", "AT", "CN", "TP", "AU", "SO"}
 # Mods de lazer que el juez entiende (los demás: se rechaza con un mensaje claro)
 SUPPORTED_LAZER_MODS = {
-    "NM", "NF", "EZ", "HD", "HR", "SD", "PF", "DT", "NC", "HT", "DC", "FL", "CL", "TD", "MR", "SV2", "V2", "BL",
+    "NM",
+    "NF",
+    "EZ",
+    "HD",
+    "HR",
+    "SD",
+    "PF",
+    "DT",
+    "NC",
+    "HT",
+    "DC",
+    "FL",
+    "CL",
+    "TD",
+    "MR",
+    "SV2",
+    "V2",
+    "BL",
 }
 
 
@@ -253,7 +298,9 @@ def unsupported_mods(info: OsrInfo) -> list[str]:
             settings = m.get("settings") or {}
             # Ajustes que cambian el mapa (CS/OD/AR personalizados en DA, etc.) quedan fuera
             if str(m.get("acronym", "")).upper() in ("EZ", "HR", "DT", "NC", "HT", "DC") and set(settings) - {
-                "speed_change", "adjust_pitch", "retries",
+                "speed_change",
+                "adjust_pitch",
+                "retries",
             }:
                 bad.add(str(m.get("acronym", "")).upper())
     return sorted(bad)
@@ -285,8 +332,10 @@ def lazer_counts(info: OsrInfo) -> dict | None:
     if not isinstance(stats, dict):
         return None
     return {
-        "300": int(stats.get("great") or 0), "100": int(stats.get("ok") or 0),
-        "50": int(stats.get("meh") or 0), "miss": int(stats.get("miss") or 0),
+        "300": int(stats.get("great") or 0),
+        "100": int(stats.get("ok") or 0),
+        "50": int(stats.get("meh") or 0),
+        "miss": int(stats.get("miss") or 0),
     }
 
 
@@ -297,8 +346,14 @@ def header_counts(info: OsrInfo) -> dict:
 
 # Pesos de lazer para la precisión (HitResult de osu!standard; los bonus no cuentan)
 _LAZER_ACC_WEIGHTS = {
-    "great": 300, "ok": 100, "meh": 50, "miss": 0,
-    "large_tick_hit": 30, "large_tick_miss": 0, "small_tick_hit": 10, "small_tick_miss": 0,
+    "great": 300,
+    "ok": 100,
+    "meh": 50,
+    "miss": 0,
+    "large_tick_hit": 30,
+    "large_tick_miss": 0,
+    "small_tick_hit": 10,
+    "small_tick_miss": 0,
     "slider_tail_hit": 150,
 }
 

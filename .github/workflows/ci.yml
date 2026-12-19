@@ -30,6 +30,11 @@ jobs:
       run: |
         python -m compileall -q .
 
+    - name: Lint y formato (ruff)
+      run: |
+        ruff check .
+        ruff format --check .
+
     - name: Ejecutar Pruebas Automatizadas (Pytest)
       run: |
         pytest tests/ -v

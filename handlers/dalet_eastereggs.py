@@ -8,6 +8,7 @@ Spec-023: easter eggs de Dalet.
 - No aparecen en /help (son secretos). No tienen versión slash a propósito: un slash command
   sería visible en el selector de comandos de Discord y dejaría de ser un easter egg.
 """
+
 import json
 import logging
 import os
@@ -70,7 +71,7 @@ def match_prefixed(content: str) -> list[str] | None:
     raw = (content or "").strip()
     for p in sorted(config.COMMAND_PREFIXES, key=len, reverse=True):
         if raw.lower().startswith(p.lower()):
-            word = raw[len(p):].strip().split(" ")[0].lower() if raw[len(p):].strip() else ""
+            word = raw[len(p) :].strip().split(" ")[0].lower() if raw[len(p) :].strip() else ""
             return _COMMANDS.get(word)
     return None
 
@@ -110,7 +111,8 @@ class EasterEggs(commands.Cog, name="Easter Eggs"):
         await self.repo.execute(
             "INSERT INTO ServerEasterEggs (ServerID, Enabled) VALUES (?, ?) "
             "ON CONFLICT(ServerID) DO UPDATE SET Enabled = excluded.Enabled",
-            guild_id, 1 if enabled else 0,
+            guild_id,
+            1 if enabled else 0,
         )
 
     def _take_cooldown(self, user_id: int, channel_id: int, now: float | None = None) -> bool:
@@ -151,7 +153,9 @@ class EasterEggs(commands.Cog, name="Easter Eggs"):
                 logger.debug(f"No se pudo enviar easter egg: {e}")
 
     # ---------------- toggle de admins (paridad slash / prefijo) ----------------
-    @app_commands.command(name="eastereggs", description="[ADMIN] Turns Dalet's secret easter egg replies on or off in this server.")
+    @app_commands.command(
+        name="eastereggs", description="[ADMIN] Turns Dalet's secret easter egg replies on or off in this server."
+    )
     @app_commands.describe(enabled="True to allow easter eggs, False to turn them off")
     @app_commands.checks.has_permissions(manage_guild=True)
     @app_commands.guild_only()

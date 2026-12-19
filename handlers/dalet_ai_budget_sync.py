@@ -2,6 +2,7 @@
 Spec-017: sincroniza el presupuesto de IA con la BD cada minuto (ver services/ai_budget_store.py).
 Al arrancar carga el uso de hoy; si el bot se reinicia, nadie recupera su cupo gratis.
 """
+
 import logging
 
 from discord.ext import commands, tasks

@@ -1,4 +1,5 @@
 """Ejecución de herramientas: web search/fetch, osu! y visión (Spec-020: extraído de nlp_service.py sin cambios de lógica)."""
+
 from services.nlp._base import *  # noqa: F401,F403
 from services.osu_service import mods_text
 
@@ -44,11 +45,13 @@ class ToolExecMixin:
                 summary_text = (item.get("summary") or item.get("snippet") or "").strip()
                 if len(summary_text) > 350:
                     summary_text = summary_text[:347] + "..."
-                compact_results.append({
-                    "title": (item.get("title") or "")[:120],
-                    "url": item.get("url") or "",
-                    "summary": summary_text,
-                })
+                compact_results.append(
+                    {
+                        "title": (item.get("title") or "")[:120],
+                        "url": item.get("url") or "",
+                        "summary": summary_text,
+                    }
+                )
 
             if not compact_results:
                 return json.dumps({"status": "no_results", "query": clean_query})
@@ -91,11 +94,14 @@ class ToolExecMixin:
             if len(content) > 2500:
                 content = content[:2500] + "\n...[contenido truncado]..."
 
-            return json.dumps({
-                "url": clean_url,
-                "title": title,
-                "content": content,
-            }, ensure_ascii=False)
+            return json.dumps(
+                {
+                    "url": clean_url,
+                    "title": title,
+                    "content": content,
+                },
+                ensure_ascii=False,
+            )
         except Exception as e:
             logger.error(f"Error ejecutando DeepSeek _execute_web_fetch ('{clean_url}'): {e}")
             return json.dumps({"error": f"Fallo al extraer contenido de la URL: {str(e)}"})
@@ -116,7 +122,25 @@ class ToolExecMixin:
             return json.dumps({"error": "El servicio de osu! no está configurado en el bot."})
 
         raw_user = (args.get("username") or "").strip()
-        self_terms = ("yo", "mi", "me", "conmigo", "mio", "mío", "my", "mine", "i", "self", "user", "usuario", "player", "jugador", "none", "null", "")
+        self_terms = (
+            "yo",
+            "mi",
+            "me",
+            "conmigo",
+            "mio",
+            "mío",
+            "my",
+            "mine",
+            "i",
+            "self",
+            "user",
+            "usuario",
+            "player",
+            "jugador",
+            "none",
+            "null",
+            "",
+        )
         linked = None
         if user_id and self.osu_repo:
             try:
@@ -143,7 +167,13 @@ class ToolExecMixin:
                 uid = user_obj["id"]
                 scores = await self.osu_service.get_user_recent_scores(uid, limit=1)
                 if not scores:
-                    return json.dumps({"status": "no_recent_plays", "player": raw_user, "message": "No ha jugado nada en las últimas 24 horas."})
+                    return json.dumps(
+                        {
+                            "status": "no_recent_plays",
+                            "player": raw_user,
+                            "message": "No ha jugado nada en las últimas 24 horas.",
+                        }
+                    )
 
                 s = scores[0]
                 bm = s.get("beatmapset", {})
@@ -157,16 +187,19 @@ class ToolExecMixin:
                 passed = s.get("passed", False)
                 misses = s.get("statistics", {}).get("count_miss", 0)
 
-                return json.dumps({
-                    "player": user_obj.get("username", raw_user),
-                    "beatmap": f"{artist} - {title} [{version}]",
-                    "grade": rank,
-                    "accuracy": f"{acc}%",
-                    "mods": mods,
-                    "pp": pp,
-                    "misses": misses,
-                    "passed": passed
-                }, ensure_ascii=False)
+                return json.dumps(
+                    {
+                        "player": user_obj.get("username", raw_user),
+                        "beatmap": f"{artist} - {title} [{version}]",
+                        "grade": rank,
+                        "accuracy": f"{acc}%",
+                        "mods": mods,
+                        "pp": pp,
+                        "misses": misses,
+                        "passed": passed,
+                    },
+                    ensure_ascii=False,
+                )
 
             elif name == "get_top_osu_play":
                 has_specific_index = "index" in args and args["index"] is not None and int(args.get("index", 0)) > 0
@@ -179,13 +212,27 @@ class ToolExecMixin:
                     return json.dumps({"error": f"No se encontró al jugador '{raw_user}' en osu!."})
 
                 uid = user_obj["id"]
-                scores = await self.osu_service.get_user_best_scores(uid, limit=5 if not has_specific_index else max(idx, 5))
+                scores = await self.osu_service.get_user_best_scores(
+                    uid, limit=5 if not has_specific_index else max(idx, 5)
+                )
                 if not scores:
-                    return json.dumps({"status": "no_top_plays", "player": raw_user, "message": "No tiene jugadas registradas en su top."})
+                    return json.dumps(
+                        {
+                            "status": "no_top_plays",
+                            "player": raw_user,
+                            "message": "No tiene jugadas registradas en su top.",
+                        }
+                    )
 
                 if has_specific_index:
                     if len(scores) < idx:
-                        return json.dumps({"status": "no_top_plays", "player": raw_user, "message": f"No tiene jugadas registradas hasta el top #{idx}."})
+                        return json.dumps(
+                            {
+                                "status": "no_top_plays",
+                                "player": raw_user,
+                                "message": f"No tiene jugadas registradas hasta el top #{idx}.",
+                            }
+                        )
 
                     s = scores[idx - 1]
                     bm = s.get("beatmapset", {})
@@ -197,15 +244,18 @@ class ToolExecMixin:
                     mods = mods_text(s.get("mods") or [])
                     pp = round(float(s.get("pp") or 0.0), 1)
 
-                    return json.dumps({
-                        "player": user_obj.get("username", raw_user),
-                        "position": f"Top #{idx}",
-                        "beatmap": f"{artist} - {title} [{version}]",
-                        "grade": rank,
-                        "accuracy": f"{acc}%",
-                        "mods": mods,
-                        "pp": f"{pp}pp"
-                    }, ensure_ascii=False)
+                    return json.dumps(
+                        {
+                            "player": user_obj.get("username", raw_user),
+                            "position": f"Top #{idx}",
+                            "beatmap": f"{artist} - {title} [{version}]",
+                            "grade": rank,
+                            "accuracy": f"{acc}%",
+                            "mods": mods,
+                            "pp": f"{pp}pp",
+                        },
+                        ensure_ascii=False,
+                    )
                 else:
                     top_list = []
                     for i, s in enumerate(scores[:5], 1):
@@ -219,12 +269,15 @@ class ToolExecMixin:
                         top_list.append(f"#{i}: {artist} - {title} [{version}] ({mods}) {acc}% -> {pp}pp")
 
                     stats = user_obj.get("statistics", {})
-                    return json.dumps({
-                        "player": user_obj.get("username", raw_user),
-                        "total_pp": f"{stats.get('pp', 0):,.0f}pp",
-                        "global_rank": f"#{stats.get('global_rank', 0):,}",
-                        "top_5_plays": top_list
-                    }, ensure_ascii=False)
+                    return json.dumps(
+                        {
+                            "player": user_obj.get("username", raw_user),
+                            "total_pp": f"{stats.get('pp', 0):,.0f}pp",
+                            "global_rank": f"#{stats.get('global_rank', 0):,}",
+                            "top_5_plays": top_list,
+                        },
+                        ensure_ascii=False,
+                    )
 
             elif name == "get_osu_user_profile":
                 user_obj = await self.osu_service.get_user(raw_user)
@@ -253,29 +306,36 @@ class ToolExecMixin:
                 medals_count = len(user_obj.get("user_achievements") or [])
                 replays_watched = int(stats.get("replays_watched_by_others", 0) or 0)
 
-                return json.dumps({
-                    "player": user_obj.get("username", raw_user),
-                    "country": country,
-                    "global_rank": f"#{global_rank:,}" if isinstance(global_rank, (int, float)) else str(global_rank),
-                    "country_rank": f"#{country_rank:,}" if isinstance(country_rank, (int, float)) else str(country_rank),
-                    "peak_rank": f"#{peak_rank:,}" if isinstance(peak_rank, (int, float)) else None,
-                    "pp": f"{pp:,}pp",
-                    "accuracy": f"{acc}%",
-                    "level": level_cur,
-                    "play_time_hours": play_time_hours,
-                    "play_count": play_count,
-                    "total_hits": total_hits,
-                    "avg_hits_per_play": avg_hits,
-                    "pp_per_hour": pp_per_hour,
-                    "max_combo": max_combo,
-                    "medals": medals_count,
-                    "replays_watched": replays_watched,
-                    "grades": {
-                        "ss": int((grades.get("ssh", 0) or 0) + (grades.get("ss", 0) or 0)),
-                        "s": int((grades.get("sh", 0) or 0) + (grades.get("s", 0) or 0)),
-                        "a": int(grades.get("a", 0) or 0),
+                return json.dumps(
+                    {
+                        "player": user_obj.get("username", raw_user),
+                        "country": country,
+                        "global_rank": f"#{global_rank:,}"
+                        if isinstance(global_rank, (int, float))
+                        else str(global_rank),
+                        "country_rank": f"#{country_rank:,}"
+                        if isinstance(country_rank, (int, float))
+                        else str(country_rank),
+                        "peak_rank": f"#{peak_rank:,}" if isinstance(peak_rank, (int, float)) else None,
+                        "pp": f"{pp:,}pp",
+                        "accuracy": f"{acc}%",
+                        "level": level_cur,
+                        "play_time_hours": play_time_hours,
+                        "play_count": play_count,
+                        "total_hits": total_hits,
+                        "avg_hits_per_play": avg_hits,
+                        "pp_per_hour": pp_per_hour,
+                        "max_combo": max_combo,
+                        "medals": medals_count,
+                        "replays_watched": replays_watched,
+                        "grades": {
+                            "ss": int((grades.get("ssh", 0) or 0) + (grades.get("ss", 0) or 0)),
+                            "s": int((grades.get("sh", 0) or 0) + (grades.get("s", 0) or 0)),
+                            "a": int(grades.get("a", 0) or 0),
+                        },
                     },
-                }, ensure_ascii=False)
+                    ensure_ascii=False,
+                )
 
             elif name == "get_osu_skills":
                 mode = args.get("mode") or "osu"
@@ -286,24 +346,32 @@ class ToolExecMixin:
                 if not user_obj or "id" not in user_obj:
                     return json.dumps({"error": f"No se encontró al jugador '{raw_user}' en osu!."})
 
-
                 uid = user_obj["id"]
                 best_plays = await self.osu_service.get_user_best_scores(uid, mode=mode, limit=100)
                 if not best_plays:
-                    return json.dumps({"status": "no_plays", "player": raw_user, "message": f"No tiene jugadas registradas en su top para calcular skills en {mode}."})
+                    return json.dumps(
+                        {
+                            "status": "no_plays",
+                            "player": raw_user,
+                            "message": f"No tiene jugadas registradas en su top para calcular skills en {mode}.",
+                        }
+                    )
 
                 skills_data = OsuAnalyzer.calculate_skills(best_plays, mode=mode)
                 active_skills = OsuAnalyzer.get_mode_skills(mode)
                 breakdown = {sk: f"{skills_data.get(sk, {}).get('stars', 0.0)}★" for sk in active_skills}
 
-                return json.dumps({
-                    "player": user_obj.get("username", raw_user),
-                    "mode": mode,
-                    "dominant_skill": skills_data.get("dominant_skill"),
-                    "weakest_skill": skills_data.get("weakest_skill"),
-                    "overall_stars": f"{skills_data.get('overall_skill_stars', 0.0)}★",
-                    "breakdown": breakdown
-                }, ensure_ascii=False)
+                return json.dumps(
+                    {
+                        "player": user_obj.get("username", raw_user),
+                        "mode": mode,
+                        "dominant_skill": skills_data.get("dominant_skill"),
+                        "weakest_skill": skills_data.get("weakest_skill"),
+                        "overall_stars": f"{skills_data.get('overall_skill_stars', 0.0)}★",
+                        "breakdown": breakdown,
+                    },
+                    ensure_ascii=False,
+                )
 
             elif name == "recommend_beatmaps":
                 vibe = args.get("vibe", "auto")
@@ -324,22 +392,28 @@ class ToolExecMixin:
                 )
                 recs = rec_data.get("recommendations") or []
                 if not recs:
-                    return json.dumps({
-                        "status": "no_results",
-                        "vibe": rec_data.get("vibe", vibe),
-                        "mode": mode,
-                        "message": f"No se encontraron beatmaps modernos para '{vibe}'."
-                    }, ensure_ascii=False)
+                    return json.dumps(
+                        {
+                            "status": "no_results",
+                            "vibe": rec_data.get("vibe", vibe),
+                            "mode": mode,
+                            "message": f"No se encontraron beatmaps modernos para '{vibe}'.",
+                        },
+                        ensure_ascii=False,
+                    )
 
-                return json.dumps({
-                    "vibe": rec_data.get("vibe"),
-                    "mode": mode,
-                    "mods": rec_data.get("mods"),
-                    "target_sr": rec_data.get("target_sr"),
-                    "profile_summary": rec_data.get("profile_summary"),
-                    "count": len(recs),
-                    "recommendations": recs,
-                }, ensure_ascii=False)
+                return json.dumps(
+                    {
+                        "vibe": rec_data.get("vibe"),
+                        "mode": mode,
+                        "mods": rec_data.get("mods"),
+                        "target_sr": rec_data.get("target_sr"),
+                        "profile_summary": rec_data.get("profile_summary"),
+                        "count": len(recs),
+                        "recommendations": recs,
+                    },
+                    ensure_ascii=False,
+                )
 
             elif name == "get_osu_most_played":
                 limit = min(max(int(args.get("limit") or 5), 1), 10)
@@ -353,7 +427,9 @@ class ToolExecMixin:
                 uid = user_obj["id"]
                 most_played = await self.osu_service.get_user_most_played(uid, limit=limit)
                 if not most_played:
-                    return json.dumps({"status": "no_plays", "player": raw_user, "message": "No tiene mapas más jugados registrados."})
+                    return json.dumps(
+                        {"status": "no_plays", "player": raw_user, "message": "No tiene mapas más jugados registrados."}
+                    )
 
                 maps_data = []
                 for item in most_played[:limit]:
@@ -363,16 +439,11 @@ class ToolExecMixin:
                     version = bm.get("version", "")
                     count = item.get("count", 0)
                     stars = bm.get("difficulty_rating", 0.0)
-                    maps_data.append({
-                        "beatmap": f"{title} [{version}]",
-                        "stars": f"{stars}★",
-                        "plays": count
-                    })
+                    maps_data.append({"beatmap": f"{title} [{version}]", "stars": f"{stars}★", "plays": count})
 
-                return json.dumps({
-                    "player": user_obj.get("username", raw_user),
-                    "most_played": maps_data
-                }, ensure_ascii=False)
+                return json.dumps(
+                    {"player": user_obj.get("username", raw_user), "most_played": maps_data}, ensure_ascii=False
+                )
 
             return json.dumps({"error": f"Herramienta desconocida: {name}"})
         except Exception as e:

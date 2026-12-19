@@ -1,5 +1,6 @@
-import unittest
 import re
+import unittest
+
 from services.nlp_service import NLPService
 
 
@@ -209,7 +210,7 @@ class TestAIGuardrails(unittest.TestCase):
             trigger="dalet te quiero",
             context="[Participante: Litxe]: dalet te quiero\n[Participante: cnchamster (habla ahora)]: pero no me dejes hablando sola",
             username="cnchamster",
-            language="es"
+            language="es",
         )
         self.assertIn("ATRIBUCIÓN ESTRICTA DE PARTICIPANTES EN EL HISTORIAL", formatted)
         self.assertIn("Son participantes distintos en la misma sala", formatted)
@@ -228,14 +229,17 @@ class TestAIGuardrails(unittest.TestCase):
     def test_custom_emoji_resolution_and_prompt_injection(self):
         """Verifica que Dalet pueda resolver emojis propios [CUSTOM_EMOJI: ...] e inyectarlos al prompt."""
         from types import SimpleNamespace
+
         from ui.atoms import DaletAtoms
 
         DaletAtoms.CUSTOM_EMOJIS.clear()
         try:
-            DaletAtoms.load_application_emojis([
-                SimpleNamespace(name="dalet_stare", id=9901, animated=False),
-                SimpleNamespace(name="dalet_meh", id=9902, animated=False),
-            ])
+            DaletAtoms.load_application_emojis(
+                [
+                    SimpleNamespace(name="dalet_stare", id=9901, animated=False),
+                    SimpleNamespace(name="dalet_meh", id=9902, animated=False),
+                ]
+            )
             # Respuesta compuesta únicamente por un emoji (estilo sticker gigante en Discord)
             self.assertEqual(NLPService.resolve_custom_emojis("[CUSTOM_EMOJI: dalet_stare]"), "<:dalet_stare:9901>")
             # Respuesta mixta y etiqueta desconocida limpia
@@ -270,6 +274,7 @@ class TestAIGuardrails(unittest.TestCase):
         import os
         from types import SimpleNamespace
         from unittest.mock import AsyncMock, patch
+
         from services.memory_service import MemoryService
 
         class _FakeResponse:
@@ -284,18 +289,25 @@ class TestAIGuardrails(unittest.TestCase):
             async def post(self, url, **kwargs):
                 if "generativelanguage.googleapis.com" in url:
                     return _FakeResponse(404, {})
-                return _FakeResponse(200, {
-                    "choices": [{
-                        "message": {
-                            "content": json.dumps({
-                                "save": False,
-                                "lesson_type": "positive",
-                                "critique": "El remate corto generó risa inmediata",
-                                "style_lesson": "Mantener remates secos de 1 línea en bromas de osu!",
-                            })
-                        }
-                    }]
-                })
+                return _FakeResponse(
+                    200,
+                    {
+                        "choices": [
+                            {
+                                "message": {
+                                    "content": json.dumps(
+                                        {
+                                            "save": False,
+                                            "lesson_type": "positive",
+                                            "critique": "El remate corto generó risa inmediata",
+                                            "style_lesson": "Mantener remates secos de 1 línea en bromas de osu!",
+                                        }
+                                    )
+                                }
+                            }
+                        ]
+                    },
+                )
 
         fake_repo = SimpleNamespace(
             add_persona_insight=AsyncMock(),
@@ -327,5 +339,3 @@ class TestAIGuardrails(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
-
-

@@ -11,6 +11,7 @@ Cascada de costo (de más barata a más cara):
 
 Este módulo no habla con Discord salvo `add_line_field`, que agrega el campo al embed.
 """
+
 import json
 import logging
 import os
@@ -72,7 +73,12 @@ def play_facts(play: dict, mode: str = "osu") -> dict:
         v = stats.get(old)
         return _int(v if v is not None else stats.get(new))
 
-    c300, c100, c50, miss = stat("count_300", "great"), stat("count_100", "ok"), stat("count_50", "meh"), stat("count_miss", "miss")
+    c300, c100, c50, miss = (
+        stat("count_300", "great"),
+        stat("count_100", "ok"),
+        stat("count_50", "meh"),
+        stat("count_miss", "miss"),
+    )
     rank = str(play.get("rank") or "").upper()
     passed = not ((play.get("passed") is False) or rank == "F")
     total_objects = _int(bm.get("count_circles")) + _int(bm.get("count_sliders")) + _int(bm.get("count_spinners"))
@@ -186,9 +192,7 @@ class OsuVoice:
     # -- IA ------------------------------------------------------------------
     @staticmethod
     def _recent_prompt(facts: dict, reason: str, username: str, lang: str) -> str:
-        status = (
-            f"FAILED at {facts['completion']:.1f}% of the map" if not facts["passed"] else "PASSED"
-        )
+        status = f"FAILED at {facts['completion']:.1f}% of the map" if not facts["passed"] else "PASSED"
         pp = f"{facts['pp']:.0f}pp" if facts.get("pp") is not None else "no pp"
         why = {
             "near_miss": "They failed very close to the end.",
@@ -218,12 +222,17 @@ class OsuVoice:
 
     async def _ai_line(self, nlp_service, prompt: str) -> str | None:
         from services.ai_budget import ai_budget
+
         if nlp_service is None or not ai_budget.osu_line_allowed():
             return None
         try:
             raw = await nlp_service.generate_reply(
-                prompt, "osu! card line", "osu", quick_line=True,
-                system_prompt_override=SYSTEM_PROMPT, max_tokens_override=50,
+                prompt,
+                "osu! card line",
+                "osu",
+                quick_line=True,
+                system_prompt_override=SYSTEM_PROMPT,
+                max_tokens_override=50,
             )
         except Exception as e:
             logger.debug(f"Línea de osu! con IA falló: {e}")
@@ -234,8 +243,14 @@ class OsuVoice:
         return line
 
     async def line_for_recent(
-        self, nlp_service, play: dict, mode: str, lang: str, username: str,
-        osu_user_id=None, total_pp: float | None = None,
+        self,
+        nlp_service,
+        play: dict,
+        mode: str,
+        lang: str,
+        username: str,
+        osu_user_id=None,
+        total_pp: float | None = None,
     ) -> str | None:
         if not enabled() or not play:
             return None
@@ -258,7 +273,14 @@ class OsuVoice:
         return line
 
     async def line_for_top(
-        self, nlp_service, scores: list, mode: str, lang: str, username: str, osu_user_id=None, sort_by: str = "pp",
+        self,
+        nlp_service,
+        scores: list,
+        mode: str,
+        lang: str,
+        username: str,
+        osu_user_id=None,
+        sort_by: str = "pp",
     ) -> str | None:
         if not enabled() or not scores:
             return None
@@ -277,6 +299,7 @@ def add_line_field(embed, line: str | None):
     if not line:
         return embed
     from ui.atoms import DaletAtoms
+
     clean = str(line).strip().replace("*", "").replace('"', "")[:MAX_LINE_CHARS]
     embed.add_field(name=f"{DaletAtoms.GLYPH_VERDICT} dalet", value=f"> *{clean}*", inline=False)
     return embed

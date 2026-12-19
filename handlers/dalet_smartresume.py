@@ -1,6 +1,8 @@
+import logging
+
 import discord
 from discord.ext import commands
-import logging
+
 from ui.atoms import DaletAtoms
 from ui.molecules import DaletMolecules
 
@@ -33,7 +35,9 @@ class ResumenInteligente(commands.Cog, name="Resumen Inteligente"):
                     break
 
             if len(raw_messages) < 3:
-                return await ctx.send(f"{DaletAtoms.GLYPH_POINTER} No hay suficientes mensajes recientes en este canal para generar un resumen.")
+                return await ctx.send(
+                    f"{DaletAtoms.GLYPH_POINTER} No hay suficientes mensajes recientes en este canal para generar un resumen."
+                )
 
             # Invertir para leer en orden cronológico (antiguo -> reciente)
             raw_messages.reverse()
@@ -93,7 +97,7 @@ class ResumenInteligente(commands.Cog, name="Resumen Inteligente"):
                 "Resumen de Chat",
                 ctx.author.display_name or ctx.author.name,
                 system_prompt_override=system_prompt,
-                max_tokens=550
+                max_tokens=550,
             )
 
             if not resumen_generado:
@@ -105,11 +109,11 @@ class ResumenInteligente(commands.Cog, name="Resumen Inteligente"):
             embed = discord.Embed(
                 title=f"{DaletAtoms.EMOJI_DALET} Resumen del Canal │ {estilo_label}",
                 description=resumen_generado,
-                color=color
+                color=color,
             )
             embed.set_author(
                 name=f"#{getattr(channel, 'name', 'chat')} │ {len(raw_messages)} mensajes analizados",
-                icon_url=ctx.guild.icon.url if ctx.guild and ctx.guild.icon else None
+                icon_url=ctx.guild.icon.url if ctx.guild and ctx.guild.icon else None,
             )
             DaletMolecules.add_standard_footer(embed, context_text="Resumen Inteligente con IA")
             await ctx.send(embed=embed)

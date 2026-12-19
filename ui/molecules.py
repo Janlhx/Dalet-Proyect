@@ -1,5 +1,5 @@
 import discord
-from ui.atoms import DaletAtoms
+
 
 class DaletMolecules:
     """Componentes visuales reutilizables de Dalet."""
@@ -29,4 +29,3 @@ class DaletMolecules:
     def create_button(label: str, style=discord.ButtonStyle.grey, emoji=None, custom_id=None, disabled=False):
         """Crea un botón de Discord con el estilo Dalet."""
         return discord.ui.Button(label=label, style=style, emoji=emoji, custom_id=custom_id, disabled=disabled)
-
