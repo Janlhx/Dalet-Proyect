@@ -217,8 +217,8 @@ class OsuAnalyzer:
             weakest_skill = min(calibrated_skills, key=lambda k: skills_result[k]['points'])
             sorted_stars = sorted([skills_result[k]['stars'] for k in calibrated_skills], reverse=True)
         else:
-            dominant_skill = skills_def[0] if skills_def else "N/A"
-            weakest_skill = skills_def[-1] if skills_def else "N/A"
+            dominant_skill = "N/A"
+            weakest_skill = "N/A"
             sorted_stars = [0.0]
 
         # Promedio Ponderado General de habilidades calibradas
@@ -1197,23 +1197,41 @@ def _eligible_skills(f: PlayFeatures, mode_clean: str, raw_weights: dict, benchm
     return eligible_skills
 
 
+MIN_SKILL_MAPS = 3
+
+
+def _top_map_row(m: dict, skill: str) -> dict:
+    return {
+        'title': m['title'],
+        'version': m['version'],
+        'beatmap_id': m['beatmap_id'],
+        'mods_str': m['mods_str'],
+        'sr': m['sr'],
+        'skill_score': round(m['scores'].get(skill, 0.0), 2),
+        'skill_points': OsuAnalyzer.score_to_points(m['scores'].get(skill, 0.0)),
+        'pp': round(m['pp'], 1),
+        'acc': m['acc'],
+    }
+
+
 def _aggregate_skill(skill: str, scored_plays: list, lang: str) -> dict:
     """Nota final de una skill: media ponderada (0.88^i) de sus 15 mejores mapas elegibles."""
-    # Filtrar jugadas cualificadas para esta habilidad; si hay < 3, complementar suavemente con las mejores secundarias (factor 0.90)
+    # Solo cuentan los mapas que ponen a prueba esta skill de verdad (compuerta de elegibilidad).
+    # Con menos de MIN_SKILL_MAPS la skill sale "sin datos": no se rellena con otros mapas y no entra
+    # en fuerte/débil ni en la nota general (antes se completaba con mapas no elegibles al 90%).
     qualifying_plays = [p for p in scored_plays if skill in p.get('eligible_skills', set())]
-    if len(qualifying_plays) < 3 and scored_plays:
-        existing_ids = {id(p) for p in qualifying_plays}
-        fallback_candidates = sorted(
-            [p for p in scored_plays if id(p) not in existing_ids],
-            key=lambda x: x['scores'].get(skill, 0.0),
-            reverse=True,
-        )
-        for fb in fallback_candidates[: (3 - len(qualifying_plays))]:
-            fb_copy = dict(fb)
-            fb_scores = dict(fb['scores'])
-            fb_scores[skill] = round(fb_scores.get(skill, 0.0) * 0.90, 2)
-            fb_copy['scores'] = fb_scores
-            qualifying_plays.append(fb_copy)
+    eligible_maps = len(qualifying_plays)
+    if eligible_maps < MIN_SKILL_MAPS:
+        top = sorted(qualifying_plays, key=lambda x: x['scores'].get(skill, 0.0), reverse=True)[:3]
+        return {
+            'points': 0.0,
+            'stars': 0.0,
+            'tier_glyph': '▫',
+            'tier_name': t("osu.tier_unranked", lang),
+            'top_maps': [_top_map_row(m, skill) for m in top],
+            'has_data': False,
+            'eligible_maps': eligible_maps,
+        }
 
     if not qualifying_plays:
         tier_uncalibrated = t("osu.tier_unranked", lang)
@@ -1247,20 +1265,8 @@ def _aggregate_skill(skill: str, scored_plays: list, lang: str) -> dict:
         'tier_glyph': tier_glyph,
         'tier_name': tier_name,
         'has_data': True,
-        'top_maps': [
-            {
-                'title': m['title'],
-                'version': m['version'],
-                'beatmap_id': m['beatmap_id'],
-                'mods_str': m['mods_str'],
-                'sr': m['sr'],
-                'skill_score': round(m['scores'].get(skill, 0.0), 2),
-                'skill_points': OsuAnalyzer.score_to_points(m['scores'].get(skill, 0.0)),
-                'pp': round(m['pp'], 1),
-                'acc': m['acc'],
-            }
-            for m in top_3
-        ],
+        'top_maps': [_top_map_row(m, skill) for m in top_3],
+        'eligible_maps': eligible_maps,
     }
 
 

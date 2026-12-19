@@ -255,8 +255,16 @@ class OsuProfileCards:
 
             no_data_msg = t("osu.skills_no_qualifying", lang)
             field_val = "\n".join(lines) if lines else no_data_msg
+            n_maps = int(sk_info.get("eligible_maps", len(top_maps)) or 0)
+            if sk_info.get("has_data", True):
+                field_name = (
+                    f"{icon} {sk_name} │ `{bar_str}` `{pts:.1f} pts` {t_glyph} `[{t_name}]`"
+                    f" · {t('osu.skills_maps', lang, n=n_maps)}"
+                )
+            else:
+                field_name = f"{icon} {sk_name} │ {t('osu.skills_not_enough', lang, n=n_maps, min=3)}"
             embed.add_field(
-                name=f"{icon} {sk_name} │ `{bar_str}` `{pts:.1f} pts` {t_glyph} `[{t_name}]`",
+                name=field_name,
                 value=field_val,
                 inline=False,
             )
