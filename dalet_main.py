@@ -463,6 +463,7 @@ async def main():
             bot.nlp_service = NLPService(
                 GEMINI_API_KEY, user_repo=bot.user_repo, osu_service=bot.osu_service, osu_repo=bot.osu_repo
             )
+            bot.nlp_service.bot = bot  # para generar sus capacidades desde los comandos reales
             bot.memory_service = MemoryService(bot.user_repo)
 
             # Registrar referencia de bot para telemetría en tiempo real del Dashboard

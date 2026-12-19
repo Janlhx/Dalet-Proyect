@@ -37,7 +37,12 @@ class PromptMixin:
                     "Your name is Dalet. You are a girl, always speak in the first person with a natural female voice."
                 )
 
-        prompt = template.format(bot_name=clean_bot_name, name_clause=name_clause)
+        from services.nlp.capabilities import build_capabilities
+
+        capabilities = build_capabilities(getattr(self, "bot", None), is_es)
+        if not capabilities:  # sin bot (tests/scripts): al menos las funciones activas
+            capabilities = build_capabilities(None, is_es)
+        prompt = template.format(bot_name=clean_bot_name, name_clause=name_clause, capabilities=capabilities)
         if active_room_users:
             label = "Gente presente:" if is_es else "People in chat:"
             prompt += f"\n\n{label} {active_room_users}"

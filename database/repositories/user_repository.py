@@ -511,6 +511,19 @@ class UserRepository(BaseRepository):
         self._cache.pop(f"memories_{user_id}", None)
         return res
 
+    async def forget_user_memories_about(self, user_id: int, about: str) -> int:
+        """Borra los átomos L1 de ESTE usuario que mencionen `about`. Devuelve cuántos borró."""
+        like = f"%{about.strip().lower()}%"
+        where = (
+            "UserID = ? AND (LOWER(Content) LIKE ? OR LOWER(Topic) LIKE ? OR LOWER(COALESCE(UserMessage, '')) LIKE ?)"
+        )
+        rows = await self.fetch_all(f"SELECT MemoryID FROM UserMemories WHERE {where}", user_id, like, like, like)
+        count = len(rows or [])
+        if count:
+            await self.execute(f"DELETE FROM UserMemories WHERE {where}", user_id, like, like, like)
+        self._cache.pop(f"memories_{user_id}", None)
+        return count
+
     async def add_user_memory(
         self,
         user_id: int,

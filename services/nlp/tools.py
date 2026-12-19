@@ -128,6 +128,32 @@ OSU_TOOLS = [
     },
 ]
 
+# Olvidar un recuerdo concreto de quien habla (nunca de otra persona)
+MEMORY_TOOLS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "forget_memory",
+            "description": (
+                "Borra de tu memoria los recuerdos sobre la PERSONA QUE TE HABLA que mencionen un tema concreto. "
+                "Úsala SOLO cuando esa persona te pida explícitamente olvidar o borrar algo suyo (\"olvida lo de WoW\", \"borra que juego LoL\"). "
+                "Solo afecta a sus propios recuerdos. Confirma el borrado únicamente si el resultado dice que se borró algo."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "about": {
+                        "type": "string",
+                        "description": "Palabra o frase corta del tema a olvidar (ej. 'WoW', 'League of Legends').",
+                    }
+                },
+                "required": ["about"],
+            },
+        },
+    },
+]
+
+
 # Herramientas de Búsqueda Web y Lectura de URLs nativas de DeepSeek (/v1/tools/search y /v1/tools/fetch)
 WEB_TOOLS = [
     {
