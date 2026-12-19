@@ -69,3 +69,20 @@ async def test_authenticate_resets_token_on_failure():
 
     assert service.token is None
     assert service.token_expiry == 0
+
+
+@pytest.mark.asyncio
+async def test_token_429_backs_off_instead_of_retrying_every_command():
+    from services.osu_service import OsuRateLimitedError
+
+    service = OsuService(client_id=123, client_secret="secret")
+    req = httpx.Request("POST", "https://osu.ppy.sh/oauth/token")
+    mock_client = AsyncMock()
+    mock_client.post = AsyncMock(return_value=httpx.Response(429, headers={"Retry-After": "90"}, request=req))
+    service._client = lambda: mock_client
+
+    with pytest.raises(httpx.HTTPStatusError):
+        await service._authenticate()
+    with pytest.raises(OsuRateLimitedError):
+        await service._authenticate()  # dentro de la espera: ni siquiera llama a osu!
+    assert mock_client.post.await_count == 1
