@@ -1,0 +1,5747 @@
+{
+ "fruits-en-attrs": {
+  "Agility": {
+   "has_data": true,
+   "points": 74.4,
+   "stars": 5.34,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 97.55,
+     "beatmap_id": 1008,
+     "mods_str": "+HR",
+     "pp": 545.1,
+     "skill_points": 91.1,
+     "skill_score": 7.31,
+     "sr": 8.18,
+     "title": "Song 8",
+     "version": "Diff 8"
+    },
+    {
+     "acc": 98.87,
+     "beatmap_id": 1023,
+     "mods_str": "+FL",
+     "pp": 127.6,
+     "skill_points": 77.9,
+     "skill_score": 5.69,
+     "sr": 7.89,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 91.53,
+     "beatmap_id": 1017,
+     "mods_str": "+HDHR",
+     "pp": 534.9,
+     "skill_points": 77.7,
+     "skill_score": 5.67,
+     "sr": 7.13,
+     "title": "Song 17",
+     "version": "Diff 17"
+    }
+   ]
+  },
+  "Precision": {
+   "has_data": true,
+   "points": 63.4,
+   "stars": 4.33,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 98.72,
+     "beatmap_id": 1019,
+     "mods_str": "+HDHR",
+     "pp": 171.9,
+     "skill_points": 75.0,
+     "skill_score": 5.4,
+     "sr": 6.61,
+     "title": "Song 19",
+     "version": "Diff 19"
+    },
+    {
+     "acc": 91.53,
+     "beatmap_id": 1017,
+     "mods_str": "+HDHR",
+     "pp": 534.9,
+     "skill_points": 71.0,
+     "skill_score": 5.01,
+     "sr": 7.13,
+     "title": "Song 17",
+     "version": "Diff 17"
+    },
+    {
+     "acc": 97.51,
+     "beatmap_id": 1020,
+     "mods_str": "+HR",
+     "pp": 519.9,
+     "skill_points": 69.1,
+     "skill_score": 4.84,
+     "sr": 7.73,
+     "title": "Song 20",
+     "version": "Diff 20"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 66.2,
+   "stars": 4.58,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 98.87,
+     "beatmap_id": 1023,
+     "mods_str": "+FL",
+     "pp": 127.6,
+     "skill_points": 86.0,
+     "skill_score": 6.62,
+     "sr": 7.89,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 91.53,
+     "beatmap_id": 1017,
+     "mods_str": "+HDHR",
+     "pp": 534.9,
+     "skill_points": 71.1,
+     "skill_score": 5.02,
+     "sr": 7.13,
+     "title": "Song 17",
+     "version": "Diff 17"
+    },
+    {
+     "acc": 98.72,
+     "beatmap_id": 1019,
+     "mods_str": "+HDHR",
+     "pp": 171.9,
+     "skill_points": 70.7,
+     "skill_score": 4.99,
+     "sr": 6.61,
+     "title": "Song 19",
+     "version": "Diff 19"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 76.1,
+   "stars": 5.51,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 92.14,
+     "beatmap_id": 1016,
+     "mods_str": "+NCHD",
+     "pp": 237.1,
+     "skill_points": 85.6,
+     "skill_score": 6.56,
+     "sr": 7.78,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 97.55,
+     "beatmap_id": 1008,
+     "mods_str": "+HR",
+     "pp": 545.1,
+     "skill_points": 83.6,
+     "skill_score": 6.32,
+     "sr": 8.18,
+     "title": "Song 8",
+     "version": "Diff 8"
+    },
+    {
+     "acc": 91.53,
+     "beatmap_id": 1017,
+     "mods_str": "+HDHR",
+     "pp": 534.9,
+     "skill_points": 81.9,
+     "skill_score": 6.13,
+     "sr": 7.13,
+     "title": "Song 17",
+     "version": "Diff 17"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 71.7,
+   "stars": 5.08,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 97.55,
+     "beatmap_id": 1008,
+     "mods_str": "+HR",
+     "pp": 545.1,
+     "skill_points": 92.8,
+     "skill_score": 7.57,
+     "sr": 8.18,
+     "title": "Song 8",
+     "version": "Diff 8"
+    },
+    {
+     "acc": 91.53,
+     "beatmap_id": 1017,
+     "mods_str": "+HDHR",
+     "pp": 534.9,
+     "skill_points": 79.3,
+     "skill_score": 5.84,
+     "sr": 7.13,
+     "title": "Song 17",
+     "version": "Diff 17"
+    },
+    {
+     "acc": 93.09,
+     "beatmap_id": 1024,
+     "mods_str": "+HT",
+     "pp": 125.1,
+     "skill_points": 74.7,
+     "skill_score": 5.37,
+     "sr": 6.64,
+     "title": "Song 24",
+     "version": "Diff 24"
+    }
+   ]
+  },
+  "dominant_skill": "Speed",
+  "overall_skill_points": 73.2,
+  "overall_skill_stars": 5.22,
+  "overall_tier_glyph": "▲",
+  "overall_tier_name": "Advanced",
+  "weakest_skill": "Precision"
+ },
+ "fruits-en-lazer": {
+  "Agility": {
+   "has_data": true,
+   "points": 70.3,
+   "stars": 4.95,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 97.64,
+     "beatmap_id": 1023,
+     "mods_str": "+HDHR",
+     "pp": 641.7,
+     "skill_points": 82.2,
+     "skill_score": 6.16,
+     "sr": 7.49,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 99.34,
+     "beatmap_id": 1014,
+     "mods_str": "+HDDT",
+     "pp": 214.3,
+     "skill_points": 77.5,
+     "skill_score": 5.65,
+     "sr": 6.88,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 98.14,
+     "beatmap_id": 1017,
+     "mods_str": "+HT",
+     "pp": 420.2,
+     "skill_points": 74.7,
+     "skill_score": 5.37,
+     "sr": 6.95,
+     "title": "Song 17",
+     "version": "Diff 17"
+    }
+   ]
+  },
+  "Precision": {
+   "has_data": true,
+   "points": 65.9,
+   "stars": 4.55,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 97.64,
+     "beatmap_id": 1023,
+     "mods_str": "+HDHR",
+     "pp": 641.7,
+     "skill_points": 83.9,
+     "skill_score": 6.36,
+     "sr": 7.49,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 99.34,
+     "beatmap_id": 1014,
+     "mods_str": "+HDDT",
+     "pp": 214.3,
+     "skill_points": 76.9,
+     "skill_score": 5.59,
+     "sr": 6.88,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 98.14,
+     "beatmap_id": 1017,
+     "mods_str": "+HT",
+     "pp": 420.2,
+     "skill_points": 74.1,
+     "skill_score": 5.31,
+     "sr": 6.95,
+     "title": "Song 17",
+     "version": "Diff 17"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 60.1,
+   "stars": 4.06,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 97.64,
+     "beatmap_id": 1023,
+     "mods_str": "+HDHR",
+     "pp": 641.7,
+     "skill_points": 75.5,
+     "skill_score": 5.45,
+     "sr": 7.49,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 99.34,
+     "beatmap_id": 1014,
+     "mods_str": "+HDDT",
+     "pp": 214.3,
+     "skill_points": 72.9,
+     "skill_score": 5.19,
+     "sr": 6.88,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 94.36,
+     "beatmap_id": 1015,
+     "mods_str": "+HDDT",
+     "pp": 389.7,
+     "skill_points": 68.6,
+     "skill_score": 4.79,
+     "sr": 7.32,
+     "title": "Song 15",
+     "version": "Diff 15"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 75.1,
+   "stars": 5.41,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 94.36,
+     "beatmap_id": 1015,
+     "mods_str": "+HDDT",
+     "pp": 389.7,
+     "skill_points": 83.7,
+     "skill_score": 6.33,
+     "sr": 7.32,
+     "title": "Song 15",
+     "version": "Diff 15"
+    },
+    {
+     "acc": 99.34,
+     "beatmap_id": 1014,
+     "mods_str": "+HDDT",
+     "pp": 214.3,
+     "skill_points": 82.5,
+     "skill_score": 6.2,
+     "sr": 6.88,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 90.3,
+     "beatmap_id": 1021,
+     "mods_str": "+DT",
+     "pp": 189.6,
+     "skill_points": 81.6,
+     "skill_score": 6.1,
+     "sr": 7.32,
+     "title": "Song 21",
+     "version": "Diff 21"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 57.5,
+   "stars": 3.84,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 97.64,
+     "beatmap_id": 1023,
+     "mods_str": "+HDHR",
+     "pp": 641.7,
+     "skill_points": 71.3,
+     "skill_score": 5.04,
+     "sr": 7.49,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 90.3,
+     "beatmap_id": 1021,
+     "mods_str": "+DT",
+     "pp": 189.6,
+     "skill_points": 68.9,
+     "skill_score": 4.82,
+     "sr": 7.32,
+     "title": "Song 21",
+     "version": "Diff 21"
+    },
+    {
+     "acc": 93.32,
+     "beatmap_id": 1018,
+     "mods_str": "+HD",
+     "pp": 309.8,
+     "skill_points": 64.4,
+     "skill_score": 4.42,
+     "sr": 6.21,
+     "title": "Song 18",
+     "version": "Diff 18"
+    }
+   ]
+  },
+  "dominant_skill": "Speed",
+  "overall_skill_points": 69.8,
+  "overall_skill_stars": 4.9,
+  "overall_tier_glyph": "▸",
+  "overall_tier_name": "Competent",
+  "weakest_skill": "Stamina"
+ },
+ "fruits-en-noattrs": {
+  "Agility": {
+   "has_data": true,
+   "points": 78.7,
+   "stars": 5.78,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 97.64,
+     "beatmap_id": 1003,
+     "mods_str": "+NCHD",
+     "pp": 575.9,
+     "skill_points": 99.7,
+     "skill_score": 9.2,
+     "sr": 12.18,
+     "title": "Song 3",
+     "version": "Diff 3"
+    },
+    {
+     "acc": 92.51,
+     "beatmap_id": 1001,
+     "mods_str": "+HR",
+     "pp": 452.0,
+     "skill_points": 82.7,
+     "skill_score": 6.22,
+     "sr": 9.09,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 95.49,
+     "beatmap_id": 1009,
+     "mods_str": "+HR",
+     "pp": 415.8,
+     "skill_points": 80.6,
+     "skill_score": 5.98,
+     "sr": 6.88,
+     "title": "Song 9",
+     "version": "Diff 9"
+    }
+   ]
+  },
+  "Precision": {
+   "has_data": true,
+   "points": 65.9,
+   "stars": 4.55,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 92.51,
+     "beatmap_id": 1001,
+     "mods_str": "+HR",
+     "pp": 452.0,
+     "skill_points": 81.0,
+     "skill_score": 6.03,
+     "sr": 9.09,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 92.42,
+     "beatmap_id": 1013,
+     "mods_str": "+FL",
+     "pp": 579.8,
+     "skill_points": 79.3,
+     "skill_score": 5.84,
+     "sr": 7.41,
+     "title": "Song 13",
+     "version": "Diff 13"
+    },
+    {
+     "acc": 99.66,
+     "beatmap_id": 1011,
+     "mods_str": "+HR",
+     "pp": 340.8,
+     "skill_points": 70.7,
+     "skill_score": 4.99,
+     "sr": 6.09,
+     "title": "Song 11",
+     "version": "Diff 11"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 73.8,
+   "stars": 5.28,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 97.64,
+     "beatmap_id": 1003,
+     "mods_str": "+NCHD",
+     "pp": 575.9,
+     "skill_points": 97.4,
+     "skill_score": 8.47,
+     "sr": 12.18,
+     "title": "Song 3",
+     "version": "Diff 3"
+    },
+    {
+     "acc": 92.42,
+     "beatmap_id": 1013,
+     "mods_str": "+FL",
+     "pp": 579.8,
+     "skill_points": 82.4,
+     "skill_score": 6.18,
+     "sr": 7.41,
+     "title": "Song 13",
+     "version": "Diff 13"
+    },
+    {
+     "acc": 96.04,
+     "beatmap_id": 1017,
+     "mods_str": "+HD",
+     "pp": 571.3,
+     "skill_points": 81.5,
+     "skill_score": 6.08,
+     "sr": 8.47,
+     "title": "Song 17",
+     "version": "Diff 17"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 80.5,
+   "stars": 5.97,
+   "tier_glyph": "◆",
+   "tier_name": "Master",
+   "top_maps": [
+    {
+     "acc": 97.64,
+     "beatmap_id": 1003,
+     "mods_str": "+NCHD",
+     "pp": 575.9,
+     "skill_points": 100.0,
+     "skill_score": 10.1,
+     "sr": 12.18,
+     "title": "Song 3",
+     "version": "Diff 3"
+    },
+    {
+     "acc": 98.84,
+     "beatmap_id": 1015,
+     "mods_str": "+NCHD",
+     "pp": 560.7,
+     "skill_points": 91.6,
+     "skill_score": 7.39,
+     "sr": 8.49,
+     "title": "Song 15",
+     "version": "Diff 15"
+    },
+    {
+     "acc": 92.42,
+     "beatmap_id": 1013,
+     "mods_str": "+FL",
+     "pp": 579.8,
+     "skill_points": 85.1,
+     "skill_score": 6.5,
+     "sr": 7.41,
+     "title": "Song 13",
+     "version": "Diff 13"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 68.9,
+   "stars": 4.82,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 96.04,
+     "beatmap_id": 1017,
+     "mods_str": "+HD",
+     "pp": 571.3,
+     "skill_points": 89.6,
+     "skill_score": 7.09,
+     "sr": 8.47,
+     "title": "Song 17",
+     "version": "Diff 17"
+    },
+    {
+     "acc": 92.51,
+     "beatmap_id": 1001,
+     "mods_str": "+HR",
+     "pp": 452.0,
+     "skill_points": 84.2,
+     "skill_score": 6.4,
+     "sr": 9.09,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 98.84,
+     "beatmap_id": 1015,
+     "mods_str": "+NCHD",
+     "pp": 560.7,
+     "skill_points": 75.4,
+     "skill_score": 5.44,
+     "sr": 8.49,
+     "title": "Song 15",
+     "version": "Diff 15"
+    }
+   ]
+  },
+  "dominant_skill": "Speed",
+  "overall_skill_points": 76.9,
+  "overall_skill_stars": 5.59,
+  "overall_tier_glyph": "▲",
+  "overall_tier_name": "Advanced",
+  "weakest_skill": "Precision"
+ },
+ "fruits-es-attrs": {
+  "Agility": {
+   "has_data": true,
+   "points": 74.4,
+   "stars": 5.34,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 97.55,
+     "beatmap_id": 1008,
+     "mods_str": "+HR",
+     "pp": 545.1,
+     "skill_points": 91.1,
+     "skill_score": 7.31,
+     "sr": 8.18,
+     "title": "Song 8",
+     "version": "Diff 8"
+    },
+    {
+     "acc": 98.87,
+     "beatmap_id": 1023,
+     "mods_str": "+FL",
+     "pp": 127.6,
+     "skill_points": 77.9,
+     "skill_score": 5.69,
+     "sr": 7.89,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 91.53,
+     "beatmap_id": 1017,
+     "mods_str": "+HDHR",
+     "pp": 534.9,
+     "skill_points": 77.7,
+     "skill_score": 5.67,
+     "sr": 7.13,
+     "title": "Song 17",
+     "version": "Diff 17"
+    }
+   ]
+  },
+  "Precision": {
+   "has_data": true,
+   "points": 63.4,
+   "stars": 4.33,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 98.72,
+     "beatmap_id": 1019,
+     "mods_str": "+HDHR",
+     "pp": 171.9,
+     "skill_points": 75.0,
+     "skill_score": 5.4,
+     "sr": 6.61,
+     "title": "Song 19",
+     "version": "Diff 19"
+    },
+    {
+     "acc": 91.53,
+     "beatmap_id": 1017,
+     "mods_str": "+HDHR",
+     "pp": 534.9,
+     "skill_points": 71.0,
+     "skill_score": 5.01,
+     "sr": 7.13,
+     "title": "Song 17",
+     "version": "Diff 17"
+    },
+    {
+     "acc": 97.51,
+     "beatmap_id": 1020,
+     "mods_str": "+HR",
+     "pp": 519.9,
+     "skill_points": 69.1,
+     "skill_score": 4.84,
+     "sr": 7.73,
+     "title": "Song 20",
+     "version": "Diff 20"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 66.2,
+   "stars": 4.58,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 98.87,
+     "beatmap_id": 1023,
+     "mods_str": "+FL",
+     "pp": 127.6,
+     "skill_points": 86.0,
+     "skill_score": 6.62,
+     "sr": 7.89,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 91.53,
+     "beatmap_id": 1017,
+     "mods_str": "+HDHR",
+     "pp": 534.9,
+     "skill_points": 71.1,
+     "skill_score": 5.02,
+     "sr": 7.13,
+     "title": "Song 17",
+     "version": "Diff 17"
+    },
+    {
+     "acc": 98.72,
+     "beatmap_id": 1019,
+     "mods_str": "+HDHR",
+     "pp": 171.9,
+     "skill_points": 70.7,
+     "skill_score": 4.99,
+     "sr": 6.61,
+     "title": "Song 19",
+     "version": "Diff 19"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 76.1,
+   "stars": 5.51,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 92.14,
+     "beatmap_id": 1016,
+     "mods_str": "+NCHD",
+     "pp": 237.1,
+     "skill_points": 85.6,
+     "skill_score": 6.56,
+     "sr": 7.78,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 97.55,
+     "beatmap_id": 1008,
+     "mods_str": "+HR",
+     "pp": 545.1,
+     "skill_points": 83.6,
+     "skill_score": 6.32,
+     "sr": 8.18,
+     "title": "Song 8",
+     "version": "Diff 8"
+    },
+    {
+     "acc": 91.53,
+     "beatmap_id": 1017,
+     "mods_str": "+HDHR",
+     "pp": 534.9,
+     "skill_points": 81.9,
+     "skill_score": 6.13,
+     "sr": 7.13,
+     "title": "Song 17",
+     "version": "Diff 17"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 71.7,
+   "stars": 5.08,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 97.55,
+     "beatmap_id": 1008,
+     "mods_str": "+HR",
+     "pp": 545.1,
+     "skill_points": 92.8,
+     "skill_score": 7.57,
+     "sr": 8.18,
+     "title": "Song 8",
+     "version": "Diff 8"
+    },
+    {
+     "acc": 91.53,
+     "beatmap_id": 1017,
+     "mods_str": "+HDHR",
+     "pp": 534.9,
+     "skill_points": 79.3,
+     "skill_score": 5.84,
+     "sr": 7.13,
+     "title": "Song 17",
+     "version": "Diff 17"
+    },
+    {
+     "acc": 93.09,
+     "beatmap_id": 1024,
+     "mods_str": "+HT",
+     "pp": 125.1,
+     "skill_points": 74.7,
+     "skill_score": 5.37,
+     "sr": 6.64,
+     "title": "Song 24",
+     "version": "Diff 24"
+    }
+   ]
+  },
+  "dominant_skill": "Speed",
+  "overall_skill_points": 73.2,
+  "overall_skill_stars": 5.22,
+  "overall_tier_glyph": "▲",
+  "overall_tier_name": "Avanzado",
+  "weakest_skill": "Precision"
+ },
+ "fruits-es-lazer": {
+  "Agility": {
+   "has_data": true,
+   "points": 70.3,
+   "stars": 4.95,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 97.64,
+     "beatmap_id": 1023,
+     "mods_str": "+HDHR",
+     "pp": 641.7,
+     "skill_points": 82.2,
+     "skill_score": 6.16,
+     "sr": 7.49,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 99.34,
+     "beatmap_id": 1014,
+     "mods_str": "+HDDT",
+     "pp": 214.3,
+     "skill_points": 77.5,
+     "skill_score": 5.65,
+     "sr": 6.88,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 98.14,
+     "beatmap_id": 1017,
+     "mods_str": "+HT",
+     "pp": 420.2,
+     "skill_points": 74.7,
+     "skill_score": 5.37,
+     "sr": 6.95,
+     "title": "Song 17",
+     "version": "Diff 17"
+    }
+   ]
+  },
+  "Precision": {
+   "has_data": true,
+   "points": 65.9,
+   "stars": 4.55,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 97.64,
+     "beatmap_id": 1023,
+     "mods_str": "+HDHR",
+     "pp": 641.7,
+     "skill_points": 83.9,
+     "skill_score": 6.36,
+     "sr": 7.49,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 99.34,
+     "beatmap_id": 1014,
+     "mods_str": "+HDDT",
+     "pp": 214.3,
+     "skill_points": 76.9,
+     "skill_score": 5.59,
+     "sr": 6.88,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 98.14,
+     "beatmap_id": 1017,
+     "mods_str": "+HT",
+     "pp": 420.2,
+     "skill_points": 74.1,
+     "skill_score": 5.31,
+     "sr": 6.95,
+     "title": "Song 17",
+     "version": "Diff 17"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 60.1,
+   "stars": 4.06,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 97.64,
+     "beatmap_id": 1023,
+     "mods_str": "+HDHR",
+     "pp": 641.7,
+     "skill_points": 75.5,
+     "skill_score": 5.45,
+     "sr": 7.49,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 99.34,
+     "beatmap_id": 1014,
+     "mods_str": "+HDDT",
+     "pp": 214.3,
+     "skill_points": 72.9,
+     "skill_score": 5.19,
+     "sr": 6.88,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 94.36,
+     "beatmap_id": 1015,
+     "mods_str": "+HDDT",
+     "pp": 389.7,
+     "skill_points": 68.6,
+     "skill_score": 4.79,
+     "sr": 7.32,
+     "title": "Song 15",
+     "version": "Diff 15"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 75.1,
+   "stars": 5.41,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 94.36,
+     "beatmap_id": 1015,
+     "mods_str": "+HDDT",
+     "pp": 389.7,
+     "skill_points": 83.7,
+     "skill_score": 6.33,
+     "sr": 7.32,
+     "title": "Song 15",
+     "version": "Diff 15"
+    },
+    {
+     "acc": 99.34,
+     "beatmap_id": 1014,
+     "mods_str": "+HDDT",
+     "pp": 214.3,
+     "skill_points": 82.5,
+     "skill_score": 6.2,
+     "sr": 6.88,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 90.3,
+     "beatmap_id": 1021,
+     "mods_str": "+DT",
+     "pp": 189.6,
+     "skill_points": 81.6,
+     "skill_score": 6.1,
+     "sr": 7.32,
+     "title": "Song 21",
+     "version": "Diff 21"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 57.5,
+   "stars": 3.84,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": [
+    {
+     "acc": 97.64,
+     "beatmap_id": 1023,
+     "mods_str": "+HDHR",
+     "pp": 641.7,
+     "skill_points": 71.3,
+     "skill_score": 5.04,
+     "sr": 7.49,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 90.3,
+     "beatmap_id": 1021,
+     "mods_str": "+DT",
+     "pp": 189.6,
+     "skill_points": 68.9,
+     "skill_score": 4.82,
+     "sr": 7.32,
+     "title": "Song 21",
+     "version": "Diff 21"
+    },
+    {
+     "acc": 93.32,
+     "beatmap_id": 1018,
+     "mods_str": "+HD",
+     "pp": 309.8,
+     "skill_points": 64.4,
+     "skill_score": 4.42,
+     "sr": 6.21,
+     "title": "Song 18",
+     "version": "Diff 18"
+    }
+   ]
+  },
+  "dominant_skill": "Speed",
+  "overall_skill_points": 69.8,
+  "overall_skill_stars": 4.9,
+  "overall_tier_glyph": "▸",
+  "overall_tier_name": "Competente",
+  "weakest_skill": "Stamina"
+ },
+ "fruits-es-noattrs": {
+  "Agility": {
+   "has_data": true,
+   "points": 78.7,
+   "stars": 5.78,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 97.64,
+     "beatmap_id": 1003,
+     "mods_str": "+NCHD",
+     "pp": 575.9,
+     "skill_points": 99.7,
+     "skill_score": 9.2,
+     "sr": 12.18,
+     "title": "Song 3",
+     "version": "Diff 3"
+    },
+    {
+     "acc": 92.51,
+     "beatmap_id": 1001,
+     "mods_str": "+HR",
+     "pp": 452.0,
+     "skill_points": 82.7,
+     "skill_score": 6.22,
+     "sr": 9.09,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 95.49,
+     "beatmap_id": 1009,
+     "mods_str": "+HR",
+     "pp": 415.8,
+     "skill_points": 80.6,
+     "skill_score": 5.98,
+     "sr": 6.88,
+     "title": "Song 9",
+     "version": "Diff 9"
+    }
+   ]
+  },
+  "Precision": {
+   "has_data": true,
+   "points": 65.9,
+   "stars": 4.55,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 92.51,
+     "beatmap_id": 1001,
+     "mods_str": "+HR",
+     "pp": 452.0,
+     "skill_points": 81.0,
+     "skill_score": 6.03,
+     "sr": 9.09,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 92.42,
+     "beatmap_id": 1013,
+     "mods_str": "+FL",
+     "pp": 579.8,
+     "skill_points": 79.3,
+     "skill_score": 5.84,
+     "sr": 7.41,
+     "title": "Song 13",
+     "version": "Diff 13"
+    },
+    {
+     "acc": 99.66,
+     "beatmap_id": 1011,
+     "mods_str": "+HR",
+     "pp": 340.8,
+     "skill_points": 70.7,
+     "skill_score": 4.99,
+     "sr": 6.09,
+     "title": "Song 11",
+     "version": "Diff 11"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 73.8,
+   "stars": 5.28,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 97.64,
+     "beatmap_id": 1003,
+     "mods_str": "+NCHD",
+     "pp": 575.9,
+     "skill_points": 97.4,
+     "skill_score": 8.47,
+     "sr": 12.18,
+     "title": "Song 3",
+     "version": "Diff 3"
+    },
+    {
+     "acc": 92.42,
+     "beatmap_id": 1013,
+     "mods_str": "+FL",
+     "pp": 579.8,
+     "skill_points": 82.4,
+     "skill_score": 6.18,
+     "sr": 7.41,
+     "title": "Song 13",
+     "version": "Diff 13"
+    },
+    {
+     "acc": 96.04,
+     "beatmap_id": 1017,
+     "mods_str": "+HD",
+     "pp": 571.3,
+     "skill_points": 81.5,
+     "skill_score": 6.08,
+     "sr": 8.47,
+     "title": "Song 17",
+     "version": "Diff 17"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 80.5,
+   "stars": 5.97,
+   "tier_glyph": "◆",
+   "tier_name": "Maestro",
+   "top_maps": [
+    {
+     "acc": 97.64,
+     "beatmap_id": 1003,
+     "mods_str": "+NCHD",
+     "pp": 575.9,
+     "skill_points": 100.0,
+     "skill_score": 10.1,
+     "sr": 12.18,
+     "title": "Song 3",
+     "version": "Diff 3"
+    },
+    {
+     "acc": 98.84,
+     "beatmap_id": 1015,
+     "mods_str": "+NCHD",
+     "pp": 560.7,
+     "skill_points": 91.6,
+     "skill_score": 7.39,
+     "sr": 8.49,
+     "title": "Song 15",
+     "version": "Diff 15"
+    },
+    {
+     "acc": 92.42,
+     "beatmap_id": 1013,
+     "mods_str": "+FL",
+     "pp": 579.8,
+     "skill_points": 85.1,
+     "skill_score": 6.5,
+     "sr": 7.41,
+     "title": "Song 13",
+     "version": "Diff 13"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 68.9,
+   "stars": 4.82,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 96.04,
+     "beatmap_id": 1017,
+     "mods_str": "+HD",
+     "pp": 571.3,
+     "skill_points": 89.6,
+     "skill_score": 7.09,
+     "sr": 8.47,
+     "title": "Song 17",
+     "version": "Diff 17"
+    },
+    {
+     "acc": 92.51,
+     "beatmap_id": 1001,
+     "mods_str": "+HR",
+     "pp": 452.0,
+     "skill_points": 84.2,
+     "skill_score": 6.4,
+     "sr": 9.09,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 98.84,
+     "beatmap_id": 1015,
+     "mods_str": "+NCHD",
+     "pp": 560.7,
+     "skill_points": 75.4,
+     "skill_score": 5.44,
+     "sr": 8.49,
+     "title": "Song 15",
+     "version": "Diff 15"
+    }
+   ]
+  },
+  "dominant_skill": "Speed",
+  "overall_skill_points": 76.9,
+  "overall_skill_stars": 5.59,
+  "overall_tier_glyph": "▲",
+  "overall_tier_name": "Avanzado",
+  "weakest_skill": "Precision"
+ },
+ "mania-en-attrs": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 50.2,
+   "stars": 3.28,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 95.69,
+     "beatmap_id": 1021,
+     "mods_str": "+FL",
+     "pp": 324.0,
+     "skill_points": 72.6,
+     "skill_score": 5.17,
+     "sr": 7.25,
+     "title": "Song 21",
+     "version": "Diff 21"
+    },
+    {
+     "acc": 96.64,
+     "beatmap_id": 1014,
+     "mods_str": "+HDDT",
+     "pp": 472.3,
+     "skill_points": 53.5,
+     "skill_score": 3.53,
+     "sr": 6.27,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 94.92,
+     "beatmap_id": 1022,
+     "mods_str": "+HDDT",
+     "pp": 378.3,
+     "skill_points": 49.0,
+     "skill_score": 3.18,
+     "sr": 5.22,
+     "title": "Song 22",
+     "version": "Diff 22"
+    }
+   ]
+  },
+  "Chordjack": {
+   "has_data": true,
+   "points": 34.7,
+   "stars": 2.16,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 99.99,
+     "beatmap_id": 1020,
+     "mods_str": "+NCHD",
+     "pp": 413.6,
+     "skill_points": 44.2,
+     "skill_score": 2.83,
+     "sr": 7.53,
+     "title": "Song 20",
+     "version": "Diff 20"
+    },
+    {
+     "acc": 92.28,
+     "beatmap_id": 1009,
+     "mods_str": "+NM",
+     "pp": 421.2,
+     "skill_points": 33.5,
+     "skill_score": 2.08,
+     "sr": 4.73,
+     "title": "Song 9",
+     "version": "Diff 9"
+    },
+    {
+     "acc": 95.69,
+     "beatmap_id": 1021,
+     "mods_str": "+FL",
+     "pp": 324.0,
+     "skill_points": 27.8,
+     "skill_score": 1.7,
+     "sr": 7.25,
+     "title": "Song 21",
+     "version": "Diff 21"
+    }
+   ]
+  },
+  "LN": {
+   "has_data": true,
+   "points": 71.0,
+   "stars": 5.02,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 96.34,
+     "beatmap_id": 1005,
+     "mods_str": "+NM",
+     "pp": 695.1,
+     "skill_points": 89.1,
+     "skill_score": 7.02,
+     "sr": 8.46,
+     "title": "Song 5",
+     "version": "Diff 5"
+    },
+    {
+     "acc": 98.67,
+     "beatmap_id": 1012,
+     "mods_str": "+HDHR",
+     "pp": 651.8,
+     "skill_points": 87.7,
+     "skill_score": 6.83,
+     "sr": 7.59,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 94.41,
+     "beatmap_id": 1008,
+     "mods_str": "+HT",
+     "pp": 667.4,
+     "skill_points": 82.4,
+     "skill_score": 6.19,
+     "sr": 6.99,
+     "title": "Song 8",
+     "version": "Diff 8"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 74.5,
+   "stars": 5.35,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 93.01,
+     "beatmap_id": 1023,
+     "mods_str": "+NCHD",
+     "pp": 346.2,
+     "skill_points": 89.8,
+     "skill_score": 7.12,
+     "sr": 7.93,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 91.72,
+     "beatmap_id": 1016,
+     "mods_str": "+HDHR",
+     "pp": 233.3,
+     "skill_points": 68.7,
+     "skill_score": 4.8,
+     "sr": 6.81,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 99.99,
+     "beatmap_id": 1020,
+     "mods_str": "+NCHD",
+     "pp": 413.6,
+     "skill_points": 64.9,
+     "skill_score": 4.46,
+     "sr": 7.53,
+     "title": "Song 20",
+     "version": "Diff 20"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 60.9,
+   "stars": 4.12,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 93.01,
+     "beatmap_id": 1023,
+     "mods_str": "+NCHD",
+     "pp": 346.2,
+     "skill_points": 81.9,
+     "skill_score": 6.13,
+     "sr": 7.93,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 91.72,
+     "beatmap_id": 1016,
+     "mods_str": "+HDHR",
+     "pp": 233.3,
+     "skill_points": 76.3,
+     "skill_score": 5.53,
+     "sr": 6.81,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 96.34,
+     "beatmap_id": 1005,
+     "mods_str": "+NM",
+     "pp": 695.1,
+     "skill_points": 69.1,
+     "skill_score": 4.84,
+     "sr": 8.46,
+     "title": "Song 5",
+     "version": "Diff 5"
+    }
+   ]
+  },
+  "Tech": {
+   "has_data": true,
+   "points": 65.2,
+   "stars": 4.49,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 99.99,
+     "beatmap_id": 1020,
+     "mods_str": "+NCHD",
+     "pp": 413.6,
+     "skill_points": 83.6,
+     "skill_score": 6.32,
+     "sr": 7.53,
+     "title": "Song 20",
+     "version": "Diff 20"
+    },
+    {
+     "acc": 95.69,
+     "beatmap_id": 1021,
+     "mods_str": "+FL",
+     "pp": 324.0,
+     "skill_points": 79.4,
+     "skill_score": 5.85,
+     "sr": 7.25,
+     "title": "Song 21",
+     "version": "Diff 21"
+    },
+    {
+     "acc": 91.72,
+     "beatmap_id": 1016,
+     "mods_str": "+HDHR",
+     "pp": 233.3,
+     "skill_points": 75.1,
+     "skill_score": 5.41,
+     "sr": 6.81,
+     "title": "Song 16",
+     "version": "Diff 16"
+    }
+   ]
+  },
+  "dominant_skill": "Speed",
+  "overall_skill_points": 68.1,
+  "overall_skill_stars": 4.75,
+  "overall_tier_glyph": "▸",
+  "overall_tier_name": "Competent",
+  "weakest_skill": "Chordjack"
+ },
+ "mania-en-lazer": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 63.0,
+   "stars": 4.3,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 99.3,
+     "beatmap_id": 1003,
+     "mods_str": "+NM",
+     "pp": 531.5,
+     "skill_points": 86.4,
+     "skill_score": 6.66,
+     "sr": 8.07,
+     "title": "Song 3",
+     "version": "Diff 3"
+    },
+    {
+     "acc": 98.7,
+     "beatmap_id": 1015,
+     "mods_str": "+EZ",
+     "pp": 684.0,
+     "skill_points": 80.9,
+     "skill_score": 6.02,
+     "sr": 7.79,
+     "title": "Song 15",
+     "version": "Diff 15"
+    },
+    {
+     "acc": 94.56,
+     "beatmap_id": 1013,
+     "mods_str": "+HDDT",
+     "pp": 216.3,
+     "skill_points": 58.3,
+     "skill_score": 3.91,
+     "sr": 6.74,
+     "title": "Song 13",
+     "version": "Diff 13"
+    }
+   ]
+  },
+  "Chordjack": {
+   "has_data": true,
+   "points": 51.4,
+   "stars": 3.37,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 92.29,
+     "beatmap_id": 1006,
+     "mods_str": "+HT",
+     "pp": 533.3,
+     "skill_points": 57.3,
+     "skill_score": 3.83,
+     "sr": 8.33,
+     "title": "Song 6",
+     "version": "Diff 6"
+    },
+    {
+     "acc": 90.24,
+     "beatmap_id": 1007,
+     "mods_str": "+EZ",
+     "pp": 189.7,
+     "skill_points": 57.2,
+     "skill_score": 3.82,
+     "sr": 4.58,
+     "title": "Song 7",
+     "version": "Diff 7"
+    },
+    {
+     "acc": 98.7,
+     "beatmap_id": 1015,
+     "mods_str": "+EZ",
+     "pp": 684.0,
+     "skill_points": 42.8,
+     "skill_score": 2.73,
+     "sr": 7.79,
+     "title": "Song 15",
+     "version": "Diff 15"
+    }
+   ]
+  },
+  "LN": {
+   "has_data": true,
+   "points": 60.3,
+   "stars": 4.07,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 96.25,
+     "beatmap_id": 1001,
+     "mods_str": "+HDDT",
+     "pp": 166.3,
+     "skill_points": 75.1,
+     "skill_score": 5.41,
+     "sr": 7.45,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 94.38,
+     "beatmap_id": 1009,
+     "mods_str": "+DT",
+     "pp": 512.9,
+     "skill_points": 73.5,
+     "skill_score": 5.25,
+     "sr": 6.12,
+     "title": "Song 9",
+     "version": "Diff 9"
+    },
+    {
+     "acc": 95.96,
+     "beatmap_id": 1004,
+     "mods_str": "+HD",
+     "pp": 576.4,
+     "skill_points": 69.8,
+     "skill_score": 4.9,
+     "sr": 5.25,
+     "title": "Song 4",
+     "version": "Diff 4"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 59.1,
+   "stars": 3.97,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 91.66,
+     "beatmap_id": 1021,
+     "mods_str": "+NM",
+     "pp": 552.2,
+     "skill_points": 68.1,
+     "skill_score": 4.75,
+     "sr": 7.24,
+     "title": "Song 21",
+     "version": "Diff 21"
+    },
+    {
+     "acc": 99.5,
+     "beatmap_id": 1011,
+     "mods_str": "+NCHD",
+     "pp": 339.9,
+     "skill_points": 63.7,
+     "skill_score": 4.36,
+     "sr": 5.26,
+     "title": "Song 11",
+     "version": "Diff 11"
+    },
+    {
+     "acc": 95.6,
+     "beatmap_id": 1016,
+     "mods_str": "+HR",
+     "pp": 200.8,
+     "skill_points": 51.2,
+     "skill_score": 3.35,
+     "sr": 5.34,
+     "title": "Song 16",
+     "version": "Diff 16"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 61.0,
+   "stars": 4.13,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 97.9,
+     "beatmap_id": 1023,
+     "mods_str": "+DT",
+     "pp": 514.9,
+     "skill_points": 71.3,
+     "skill_score": 5.04,
+     "sr": 8.11,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 92.29,
+     "beatmap_id": 1006,
+     "mods_str": "+HT",
+     "pp": 533.3,
+     "skill_points": 69.0,
+     "skill_score": 4.83,
+     "sr": 8.33,
+     "title": "Song 6",
+     "version": "Diff 6"
+    },
+    {
+     "acc": 98.7,
+     "beatmap_id": 1015,
+     "mods_str": "+EZ",
+     "pp": 684.0,
+     "skill_points": 66.8,
+     "skill_score": 4.63,
+     "sr": 7.79,
+     "title": "Song 15",
+     "version": "Diff 15"
+    }
+   ]
+  },
+  "Tech": {
+   "has_data": true,
+   "points": 73.5,
+   "stars": 5.25,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 99.3,
+     "beatmap_id": 1003,
+     "mods_str": "+NM",
+     "pp": 531.5,
+     "skill_points": 86.5,
+     "skill_score": 6.68,
+     "sr": 8.07,
+     "title": "Song 3",
+     "version": "Diff 3"
+    },
+    {
+     "acc": 97.9,
+     "beatmap_id": 1023,
+     "mods_str": "+DT",
+     "pp": 514.9,
+     "skill_points": 85.5,
+     "skill_score": 6.55,
+     "sr": 8.11,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 96.86,
+     "beatmap_id": 1012,
+     "mods_str": "+NM",
+     "pp": 152.5,
+     "skill_points": 81.9,
+     "skill_score": 6.13,
+     "sr": 7.4,
+     "title": "Song 12",
+     "version": "Diff 12"
+    }
+   ]
+  },
+  "dominant_skill": "Tech",
+  "overall_skill_points": 65.8,
+  "overall_skill_stars": 4.54,
+  "overall_tier_glyph": "▸",
+  "overall_tier_name": "Competent",
+  "weakest_skill": "Chordjack"
+ },
+ "mania-en-noattrs": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 47.7,
+   "stars": 3.08,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 96.6,
+     "beatmap_id": 1015,
+     "mods_str": "+HD",
+     "pp": 165.7,
+     "skill_points": 70.4,
+     "skill_score": 4.96,
+     "sr": 7.39,
+     "title": "Song 15",
+     "version": "Diff 15"
+    },
+    {
+     "acc": 94.04,
+     "beatmap_id": 1002,
+     "mods_str": "+EZ",
+     "pp": 467.3,
+     "skill_points": 53.4,
+     "skill_score": 3.52,
+     "sr": 4.7,
+     "title": "Song 2",
+     "version": "Diff 2"
+    },
+    {
+     "acc": 96.22,
+     "beatmap_id": 1013,
+     "mods_str": "+HD",
+     "pp": 247.4,
+     "skill_points": 33.8,
+     "skill_score": 2.1,
+     "sr": 4.25,
+     "title": "Song 13",
+     "version": "Diff 13"
+    }
+   ]
+  },
+  "Chordjack": {
+   "has_data": true,
+   "points": 41.2,
+   "stars": 2.61,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 96.7,
+     "beatmap_id": 1001,
+     "mods_str": "+HDHR",
+     "pp": 691.7,
+     "skill_points": 57.3,
+     "skill_score": 3.83,
+     "sr": 6.99,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 99.28,
+     "beatmap_id": 1014,
+     "mods_str": "+FL",
+     "pp": 229.4,
+     "skill_points": 38.0,
+     "skill_score": 2.39,
+     "sr": 7.89,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 98.79,
+     "beatmap_id": 1011,
+     "mods_str": "+DT",
+     "pp": 592.1,
+     "skill_points": 27.3,
+     "skill_score": 1.67,
+     "sr": 9.5,
+     "title": "Song 11",
+     "version": "Diff 11"
+    }
+   ]
+  },
+  "LN": {
+   "has_data": true,
+   "points": 70.0,
+   "stars": 4.93,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 97.12,
+     "beatmap_id": 1007,
+     "mods_str": "+HDDT",
+     "pp": 117.7,
+     "skill_points": 90.1,
+     "skill_score": 7.16,
+     "sr": 8.58,
+     "title": "Song 7",
+     "version": "Diff 7"
+    },
+    {
+     "acc": 91.98,
+     "beatmap_id": 1020,
+     "mods_str": "+NCHD",
+     "pp": 278.8,
+     "skill_points": 83.7,
+     "skill_score": 6.33,
+     "sr": 8.81,
+     "title": "Song 20",
+     "version": "Diff 20"
+    },
+    {
+     "acc": 91.07,
+     "beatmap_id": 1010,
+     "mods_str": "+EZ",
+     "pp": 673.4,
+     "skill_points": 75.4,
+     "skill_score": 5.44,
+     "sr": 5.78,
+     "title": "Song 10",
+     "version": "Diff 10"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 78.9,
+   "stars": 5.8,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 98.79,
+     "beatmap_id": 1011,
+     "mods_str": "+DT",
+     "pp": 592.1,
+     "skill_points": 94.1,
+     "skill_score": 7.79,
+     "sr": 9.5,
+     "title": "Song 11",
+     "version": "Diff 11"
+    },
+    {
+     "acc": 99.28,
+     "beatmap_id": 1014,
+     "mods_str": "+FL",
+     "pp": 229.4,
+     "skill_points": 74.9,
+     "skill_score": 5.39,
+     "sr": 7.89,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 90.49,
+     "beatmap_id": 1008,
+     "mods_str": "+HDDT",
+     "pp": 353.4,
+     "skill_points": 65.7,
+     "skill_score": 4.53,
+     "sr": 6.29,
+     "title": "Song 8",
+     "version": "Diff 8"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 61.9,
+   "stars": 4.21,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 92.67,
+     "beatmap_id": 1005,
+     "mods_str": "+NM",
+     "pp": 341.7,
+     "skill_points": 74.2,
+     "skill_score": 5.32,
+     "sr": 7.33,
+     "title": "Song 5",
+     "version": "Diff 5"
+    },
+    {
+     "acc": 99.28,
+     "beatmap_id": 1014,
+     "mods_str": "+FL",
+     "pp": 229.4,
+     "skill_points": 73.0,
+     "skill_score": 5.2,
+     "sr": 7.89,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 93.72,
+     "beatmap_id": 1022,
+     "mods_str": "+EZ",
+     "pp": 396.1,
+     "skill_points": 72.6,
+     "skill_score": 5.17,
+     "sr": 5.68,
+     "title": "Song 22",
+     "version": "Diff 22"
+    }
+   ]
+  },
+  "Tech": {
+   "has_data": true,
+   "points": 70.9,
+   "stars": 5.0,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 98.79,
+     "beatmap_id": 1011,
+     "mods_str": "+DT",
+     "pp": 592.1,
+     "skill_points": 93.6,
+     "skill_score": 7.71,
+     "sr": 9.5,
+     "title": "Song 11",
+     "version": "Diff 11"
+    },
+    {
+     "acc": 96.6,
+     "beatmap_id": 1015,
+     "mods_str": "+HD",
+     "pp": 165.7,
+     "skill_points": 83.4,
+     "skill_score": 6.3,
+     "sr": 7.39,
+     "title": "Song 15",
+     "version": "Diff 15"
+    },
+    {
+     "acc": 99.28,
+     "beatmap_id": 1014,
+     "mods_str": "+FL",
+     "pp": 229.4,
+     "skill_points": 76.6,
+     "skill_score": 5.56,
+     "sr": 7.89,
+     "title": "Song 14",
+     "version": "Diff 14"
+    }
+   ]
+  },
+  "dominant_skill": "Speed",
+  "overall_skill_points": 70.9,
+  "overall_skill_stars": 5.0,
+  "overall_tier_glyph": "▲",
+  "overall_tier_name": "Advanced",
+  "weakest_skill": "Chordjack"
+ },
+ "mania-es-attrs": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 50.2,
+   "stars": 3.28,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": [
+    {
+     "acc": 95.69,
+     "beatmap_id": 1021,
+     "mods_str": "+FL",
+     "pp": 324.0,
+     "skill_points": 72.6,
+     "skill_score": 5.17,
+     "sr": 7.25,
+     "title": "Song 21",
+     "version": "Diff 21"
+    },
+    {
+     "acc": 96.64,
+     "beatmap_id": 1014,
+     "mods_str": "+HDDT",
+     "pp": 472.3,
+     "skill_points": 53.5,
+     "skill_score": 3.53,
+     "sr": 6.27,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 94.92,
+     "beatmap_id": 1022,
+     "mods_str": "+HDDT",
+     "pp": 378.3,
+     "skill_points": 49.0,
+     "skill_score": 3.18,
+     "sr": 5.22,
+     "title": "Song 22",
+     "version": "Diff 22"
+    }
+   ]
+  },
+  "Chordjack": {
+   "has_data": true,
+   "points": 34.7,
+   "stars": 2.16,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": [
+    {
+     "acc": 99.99,
+     "beatmap_id": 1020,
+     "mods_str": "+NCHD",
+     "pp": 413.6,
+     "skill_points": 44.2,
+     "skill_score": 2.83,
+     "sr": 7.53,
+     "title": "Song 20",
+     "version": "Diff 20"
+    },
+    {
+     "acc": 92.28,
+     "beatmap_id": 1009,
+     "mods_str": "+NM",
+     "pp": 421.2,
+     "skill_points": 33.5,
+     "skill_score": 2.08,
+     "sr": 4.73,
+     "title": "Song 9",
+     "version": "Diff 9"
+    },
+    {
+     "acc": 95.69,
+     "beatmap_id": 1021,
+     "mods_str": "+FL",
+     "pp": 324.0,
+     "skill_points": 27.8,
+     "skill_score": 1.7,
+     "sr": 7.25,
+     "title": "Song 21",
+     "version": "Diff 21"
+    }
+   ]
+  },
+  "LN": {
+   "has_data": true,
+   "points": 71.0,
+   "stars": 5.02,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 96.34,
+     "beatmap_id": 1005,
+     "mods_str": "+NM",
+     "pp": 695.1,
+     "skill_points": 89.1,
+     "skill_score": 7.02,
+     "sr": 8.46,
+     "title": "Song 5",
+     "version": "Diff 5"
+    },
+    {
+     "acc": 98.67,
+     "beatmap_id": 1012,
+     "mods_str": "+HDHR",
+     "pp": 651.8,
+     "skill_points": 87.7,
+     "skill_score": 6.83,
+     "sr": 7.59,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 94.41,
+     "beatmap_id": 1008,
+     "mods_str": "+HT",
+     "pp": 667.4,
+     "skill_points": 82.4,
+     "skill_score": 6.19,
+     "sr": 6.99,
+     "title": "Song 8",
+     "version": "Diff 8"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 74.5,
+   "stars": 5.35,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 93.01,
+     "beatmap_id": 1023,
+     "mods_str": "+NCHD",
+     "pp": 346.2,
+     "skill_points": 89.8,
+     "skill_score": 7.12,
+     "sr": 7.93,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 91.72,
+     "beatmap_id": 1016,
+     "mods_str": "+HDHR",
+     "pp": 233.3,
+     "skill_points": 68.7,
+     "skill_score": 4.8,
+     "sr": 6.81,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 99.99,
+     "beatmap_id": 1020,
+     "mods_str": "+NCHD",
+     "pp": 413.6,
+     "skill_points": 64.9,
+     "skill_score": 4.46,
+     "sr": 7.53,
+     "title": "Song 20",
+     "version": "Diff 20"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 60.9,
+   "stars": 4.12,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 93.01,
+     "beatmap_id": 1023,
+     "mods_str": "+NCHD",
+     "pp": 346.2,
+     "skill_points": 81.9,
+     "skill_score": 6.13,
+     "sr": 7.93,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 91.72,
+     "beatmap_id": 1016,
+     "mods_str": "+HDHR",
+     "pp": 233.3,
+     "skill_points": 76.3,
+     "skill_score": 5.53,
+     "sr": 6.81,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 96.34,
+     "beatmap_id": 1005,
+     "mods_str": "+NM",
+     "pp": 695.1,
+     "skill_points": 69.1,
+     "skill_score": 4.84,
+     "sr": 8.46,
+     "title": "Song 5",
+     "version": "Diff 5"
+    }
+   ]
+  },
+  "Tech": {
+   "has_data": true,
+   "points": 65.2,
+   "stars": 4.49,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 99.99,
+     "beatmap_id": 1020,
+     "mods_str": "+NCHD",
+     "pp": 413.6,
+     "skill_points": 83.6,
+     "skill_score": 6.32,
+     "sr": 7.53,
+     "title": "Song 20",
+     "version": "Diff 20"
+    },
+    {
+     "acc": 95.69,
+     "beatmap_id": 1021,
+     "mods_str": "+FL",
+     "pp": 324.0,
+     "skill_points": 79.4,
+     "skill_score": 5.85,
+     "sr": 7.25,
+     "title": "Song 21",
+     "version": "Diff 21"
+    },
+    {
+     "acc": 91.72,
+     "beatmap_id": 1016,
+     "mods_str": "+HDHR",
+     "pp": 233.3,
+     "skill_points": 75.1,
+     "skill_score": 5.41,
+     "sr": 6.81,
+     "title": "Song 16",
+     "version": "Diff 16"
+    }
+   ]
+  },
+  "dominant_skill": "Speed",
+  "overall_skill_points": 68.1,
+  "overall_skill_stars": 4.75,
+  "overall_tier_glyph": "▸",
+  "overall_tier_name": "Competente",
+  "weakest_skill": "Chordjack"
+ },
+ "mania-es-lazer": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 63.0,
+   "stars": 4.3,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 99.3,
+     "beatmap_id": 1003,
+     "mods_str": "+NM",
+     "pp": 531.5,
+     "skill_points": 86.4,
+     "skill_score": 6.66,
+     "sr": 8.07,
+     "title": "Song 3",
+     "version": "Diff 3"
+    },
+    {
+     "acc": 98.7,
+     "beatmap_id": 1015,
+     "mods_str": "+EZ",
+     "pp": 684.0,
+     "skill_points": 80.9,
+     "skill_score": 6.02,
+     "sr": 7.79,
+     "title": "Song 15",
+     "version": "Diff 15"
+    },
+    {
+     "acc": 94.56,
+     "beatmap_id": 1013,
+     "mods_str": "+HDDT",
+     "pp": 216.3,
+     "skill_points": 58.3,
+     "skill_score": 3.91,
+     "sr": 6.74,
+     "title": "Song 13",
+     "version": "Diff 13"
+    }
+   ]
+  },
+  "Chordjack": {
+   "has_data": true,
+   "points": 51.4,
+   "stars": 3.37,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": [
+    {
+     "acc": 92.29,
+     "beatmap_id": 1006,
+     "mods_str": "+HT",
+     "pp": 533.3,
+     "skill_points": 57.3,
+     "skill_score": 3.83,
+     "sr": 8.33,
+     "title": "Song 6",
+     "version": "Diff 6"
+    },
+    {
+     "acc": 90.24,
+     "beatmap_id": 1007,
+     "mods_str": "+EZ",
+     "pp": 189.7,
+     "skill_points": 57.2,
+     "skill_score": 3.82,
+     "sr": 4.58,
+     "title": "Song 7",
+     "version": "Diff 7"
+    },
+    {
+     "acc": 98.7,
+     "beatmap_id": 1015,
+     "mods_str": "+EZ",
+     "pp": 684.0,
+     "skill_points": 42.8,
+     "skill_score": 2.73,
+     "sr": 7.79,
+     "title": "Song 15",
+     "version": "Diff 15"
+    }
+   ]
+  },
+  "LN": {
+   "has_data": true,
+   "points": 60.3,
+   "stars": 4.07,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 96.25,
+     "beatmap_id": 1001,
+     "mods_str": "+HDDT",
+     "pp": 166.3,
+     "skill_points": 75.1,
+     "skill_score": 5.41,
+     "sr": 7.45,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 94.38,
+     "beatmap_id": 1009,
+     "mods_str": "+DT",
+     "pp": 512.9,
+     "skill_points": 73.5,
+     "skill_score": 5.25,
+     "sr": 6.12,
+     "title": "Song 9",
+     "version": "Diff 9"
+    },
+    {
+     "acc": 95.96,
+     "beatmap_id": 1004,
+     "mods_str": "+HD",
+     "pp": 576.4,
+     "skill_points": 69.8,
+     "skill_score": 4.9,
+     "sr": 5.25,
+     "title": "Song 4",
+     "version": "Diff 4"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 59.1,
+   "stars": 3.97,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": [
+    {
+     "acc": 91.66,
+     "beatmap_id": 1021,
+     "mods_str": "+NM",
+     "pp": 552.2,
+     "skill_points": 68.1,
+     "skill_score": 4.75,
+     "sr": 7.24,
+     "title": "Song 21",
+     "version": "Diff 21"
+    },
+    {
+     "acc": 99.5,
+     "beatmap_id": 1011,
+     "mods_str": "+NCHD",
+     "pp": 339.9,
+     "skill_points": 63.7,
+     "skill_score": 4.36,
+     "sr": 5.26,
+     "title": "Song 11",
+     "version": "Diff 11"
+    },
+    {
+     "acc": 95.6,
+     "beatmap_id": 1016,
+     "mods_str": "+HR",
+     "pp": 200.8,
+     "skill_points": 51.2,
+     "skill_score": 3.35,
+     "sr": 5.34,
+     "title": "Song 16",
+     "version": "Diff 16"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 61.0,
+   "stars": 4.13,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 97.9,
+     "beatmap_id": 1023,
+     "mods_str": "+DT",
+     "pp": 514.9,
+     "skill_points": 71.3,
+     "skill_score": 5.04,
+     "sr": 8.11,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 92.29,
+     "beatmap_id": 1006,
+     "mods_str": "+HT",
+     "pp": 533.3,
+     "skill_points": 69.0,
+     "skill_score": 4.83,
+     "sr": 8.33,
+     "title": "Song 6",
+     "version": "Diff 6"
+    },
+    {
+     "acc": 98.7,
+     "beatmap_id": 1015,
+     "mods_str": "+EZ",
+     "pp": 684.0,
+     "skill_points": 66.8,
+     "skill_score": 4.63,
+     "sr": 7.79,
+     "title": "Song 15",
+     "version": "Diff 15"
+    }
+   ]
+  },
+  "Tech": {
+   "has_data": true,
+   "points": 73.5,
+   "stars": 5.25,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 99.3,
+     "beatmap_id": 1003,
+     "mods_str": "+NM",
+     "pp": 531.5,
+     "skill_points": 86.5,
+     "skill_score": 6.68,
+     "sr": 8.07,
+     "title": "Song 3",
+     "version": "Diff 3"
+    },
+    {
+     "acc": 97.9,
+     "beatmap_id": 1023,
+     "mods_str": "+DT",
+     "pp": 514.9,
+     "skill_points": 85.5,
+     "skill_score": 6.55,
+     "sr": 8.11,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 96.86,
+     "beatmap_id": 1012,
+     "mods_str": "+NM",
+     "pp": 152.5,
+     "skill_points": 81.9,
+     "skill_score": 6.13,
+     "sr": 7.4,
+     "title": "Song 12",
+     "version": "Diff 12"
+    }
+   ]
+  },
+  "dominant_skill": "Tech",
+  "overall_skill_points": 65.8,
+  "overall_skill_stars": 4.54,
+  "overall_tier_glyph": "▸",
+  "overall_tier_name": "Competente",
+  "weakest_skill": "Chordjack"
+ },
+ "mania-es-noattrs": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 47.7,
+   "stars": 3.08,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": [
+    {
+     "acc": 96.6,
+     "beatmap_id": 1015,
+     "mods_str": "+HD",
+     "pp": 165.7,
+     "skill_points": 70.4,
+     "skill_score": 4.96,
+     "sr": 7.39,
+     "title": "Song 15",
+     "version": "Diff 15"
+    },
+    {
+     "acc": 94.04,
+     "beatmap_id": 1002,
+     "mods_str": "+EZ",
+     "pp": 467.3,
+     "skill_points": 53.4,
+     "skill_score": 3.52,
+     "sr": 4.7,
+     "title": "Song 2",
+     "version": "Diff 2"
+    },
+    {
+     "acc": 96.22,
+     "beatmap_id": 1013,
+     "mods_str": "+HD",
+     "pp": 247.4,
+     "skill_points": 33.8,
+     "skill_score": 2.1,
+     "sr": 4.25,
+     "title": "Song 13",
+     "version": "Diff 13"
+    }
+   ]
+  },
+  "Chordjack": {
+   "has_data": true,
+   "points": 41.2,
+   "stars": 2.61,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": [
+    {
+     "acc": 96.7,
+     "beatmap_id": 1001,
+     "mods_str": "+HDHR",
+     "pp": 691.7,
+     "skill_points": 57.3,
+     "skill_score": 3.83,
+     "sr": 6.99,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 99.28,
+     "beatmap_id": 1014,
+     "mods_str": "+FL",
+     "pp": 229.4,
+     "skill_points": 38.0,
+     "skill_score": 2.39,
+     "sr": 7.89,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 98.79,
+     "beatmap_id": 1011,
+     "mods_str": "+DT",
+     "pp": 592.1,
+     "skill_points": 27.3,
+     "skill_score": 1.67,
+     "sr": 9.5,
+     "title": "Song 11",
+     "version": "Diff 11"
+    }
+   ]
+  },
+  "LN": {
+   "has_data": true,
+   "points": 70.0,
+   "stars": 4.93,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 97.12,
+     "beatmap_id": 1007,
+     "mods_str": "+HDDT",
+     "pp": 117.7,
+     "skill_points": 90.1,
+     "skill_score": 7.16,
+     "sr": 8.58,
+     "title": "Song 7",
+     "version": "Diff 7"
+    },
+    {
+     "acc": 91.98,
+     "beatmap_id": 1020,
+     "mods_str": "+NCHD",
+     "pp": 278.8,
+     "skill_points": 83.7,
+     "skill_score": 6.33,
+     "sr": 8.81,
+     "title": "Song 20",
+     "version": "Diff 20"
+    },
+    {
+     "acc": 91.07,
+     "beatmap_id": 1010,
+     "mods_str": "+EZ",
+     "pp": 673.4,
+     "skill_points": 75.4,
+     "skill_score": 5.44,
+     "sr": 5.78,
+     "title": "Song 10",
+     "version": "Diff 10"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 78.9,
+   "stars": 5.8,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 98.79,
+     "beatmap_id": 1011,
+     "mods_str": "+DT",
+     "pp": 592.1,
+     "skill_points": 94.1,
+     "skill_score": 7.79,
+     "sr": 9.5,
+     "title": "Song 11",
+     "version": "Diff 11"
+    },
+    {
+     "acc": 99.28,
+     "beatmap_id": 1014,
+     "mods_str": "+FL",
+     "pp": 229.4,
+     "skill_points": 74.9,
+     "skill_score": 5.39,
+     "sr": 7.89,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 90.49,
+     "beatmap_id": 1008,
+     "mods_str": "+HDDT",
+     "pp": 353.4,
+     "skill_points": 65.7,
+     "skill_score": 4.53,
+     "sr": 6.29,
+     "title": "Song 8",
+     "version": "Diff 8"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 61.9,
+   "stars": 4.21,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 92.67,
+     "beatmap_id": 1005,
+     "mods_str": "+NM",
+     "pp": 341.7,
+     "skill_points": 74.2,
+     "skill_score": 5.32,
+     "sr": 7.33,
+     "title": "Song 5",
+     "version": "Diff 5"
+    },
+    {
+     "acc": 99.28,
+     "beatmap_id": 1014,
+     "mods_str": "+FL",
+     "pp": 229.4,
+     "skill_points": 73.0,
+     "skill_score": 5.2,
+     "sr": 7.89,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 93.72,
+     "beatmap_id": 1022,
+     "mods_str": "+EZ",
+     "pp": 396.1,
+     "skill_points": 72.6,
+     "skill_score": 5.17,
+     "sr": 5.68,
+     "title": "Song 22",
+     "version": "Diff 22"
+    }
+   ]
+  },
+  "Tech": {
+   "has_data": true,
+   "points": 70.9,
+   "stars": 5.0,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 98.79,
+     "beatmap_id": 1011,
+     "mods_str": "+DT",
+     "pp": 592.1,
+     "skill_points": 93.6,
+     "skill_score": 7.71,
+     "sr": 9.5,
+     "title": "Song 11",
+     "version": "Diff 11"
+    },
+    {
+     "acc": 96.6,
+     "beatmap_id": 1015,
+     "mods_str": "+HD",
+     "pp": 165.7,
+     "skill_points": 83.4,
+     "skill_score": 6.3,
+     "sr": 7.39,
+     "title": "Song 15",
+     "version": "Diff 15"
+    },
+    {
+     "acc": 99.28,
+     "beatmap_id": 1014,
+     "mods_str": "+FL",
+     "pp": 229.4,
+     "skill_points": 76.6,
+     "skill_score": 5.56,
+     "sr": 7.89,
+     "title": "Song 14",
+     "version": "Diff 14"
+    }
+   ]
+  },
+  "dominant_skill": "Speed",
+  "overall_skill_points": 70.9,
+  "overall_skill_stars": 5.0,
+  "overall_tier_glyph": "▲",
+  "overall_tier_name": "Avanzado",
+  "weakest_skill": "Chordjack"
+ },
+ "osu-en-attrs": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 58.2,
+   "stars": 3.9,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 95.26,
+     "beatmap_id": 1017,
+     "mods_str": "+HR",
+     "pp": 640.4,
+     "skill_points": 76.7,
+     "skill_score": 5.57,
+     "sr": 7.88,
+     "title": "Song 17",
+     "version": "Diff 17"
+    },
+    {
+     "acc": 96.59,
+     "beatmap_id": 1016,
+     "mods_str": "+HDHR",
+     "pp": 622.3,
+     "skill_points": 70.4,
+     "skill_score": 4.96,
+     "sr": 6.82,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 99.95,
+     "beatmap_id": 1011,
+     "mods_str": "+HR",
+     "pp": 429.3,
+     "skill_points": 54.7,
+     "skill_score": 3.62,
+     "sr": 5.15,
+     "title": "Song 11",
+     "version": "Diff 11"
+    }
+   ]
+  },
+  "Aim": {
+   "has_data": true,
+   "points": 76.1,
+   "stars": 5.51,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 99.81,
+     "beatmap_id": 1020,
+     "mods_str": "+NCHD",
+     "pp": 692.6,
+     "skill_points": 87.1,
+     "skill_score": 6.76,
+     "sr": 6.42,
+     "title": "Song 20",
+     "version": "Diff 20"
+    },
+    {
+     "acc": 94.05,
+     "beatmap_id": 1008,
+     "mods_str": "+FL",
+     "pp": 437.7,
+     "skill_points": 82.5,
+     "skill_score": 6.2,
+     "sr": 7.0,
+     "title": "Song 8",
+     "version": "Diff 8"
+    },
+    {
+     "acc": 90.64,
+     "beatmap_id": 1003,
+     "mods_str": "+HDHR",
+     "pp": 223.8,
+     "skill_points": 78.0,
+     "skill_score": 5.71,
+     "sr": 6.9,
+     "title": "Song 3",
+     "version": "Diff 3"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 60.6,
+   "stars": 4.1,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 94.05,
+     "beatmap_id": 1008,
+     "mods_str": "+FL",
+     "pp": 437.7,
+     "skill_points": 79.1,
+     "skill_score": 5.82,
+     "sr": 7.0,
+     "title": "Song 8",
+     "version": "Diff 8"
+    },
+    {
+     "acc": 92.69,
+     "beatmap_id": 1014,
+     "mods_str": "+FL",
+     "pp": 122.1,
+     "skill_points": 67.9,
+     "skill_score": 4.73,
+     "sr": 5.8,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 95.26,
+     "beatmap_id": 1017,
+     "mods_str": "+HR",
+     "pp": 640.4,
+     "skill_points": 66.0,
+     "skill_score": 4.56,
+     "sr": 7.88,
+     "title": "Song 17",
+     "version": "Diff 17"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 63.5,
+   "stars": 4.34,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 99.81,
+     "beatmap_id": 1020,
+     "mods_str": "+NCHD",
+     "pp": 692.6,
+     "skill_points": 80.0,
+     "skill_score": 5.92,
+     "sr": 6.42,
+     "title": "Song 20",
+     "version": "Diff 20"
+    },
+    {
+     "acc": 95.26,
+     "beatmap_id": 1017,
+     "mods_str": "+HR",
+     "pp": 640.4,
+     "skill_points": 68.9,
+     "skill_score": 4.82,
+     "sr": 7.88,
+     "title": "Song 17",
+     "version": "Diff 17"
+    },
+    {
+     "acc": 93.83,
+     "beatmap_id": 1019,
+     "mods_str": "+NCHD",
+     "pp": 181.6,
+     "skill_points": 65.3,
+     "skill_score": 4.5,
+     "sr": 6.89,
+     "title": "Song 19",
+     "version": "Diff 19"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 67.4,
+   "stars": 4.68,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 95.26,
+     "beatmap_id": 1017,
+     "mods_str": "+HR",
+     "pp": 640.4,
+     "skill_points": 85.2,
+     "skill_score": 6.51,
+     "sr": 7.88,
+     "title": "Song 17",
+     "version": "Diff 17"
+    },
+    {
+     "acc": 96.59,
+     "beatmap_id": 1016,
+     "mods_str": "+HDHR",
+     "pp": 622.3,
+     "skill_points": 75.5,
+     "skill_score": 5.45,
+     "sr": 6.82,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 90.64,
+     "beatmap_id": 1003,
+     "mods_str": "+HDHR",
+     "pp": 223.8,
+     "skill_points": 73.6,
+     "skill_score": 5.26,
+     "sr": 6.9,
+     "title": "Song 3",
+     "version": "Diff 3"
+    }
+   ]
+  },
+  "dominant_skill": "Aim",
+  "overall_skill_points": 69.0,
+  "overall_skill_stars": 4.83,
+  "overall_tier_glyph": "▸",
+  "overall_tier_name": "Competent",
+  "weakest_skill": "Accuracy"
+ },
+ "osu-en-few": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 35.3,
+   "stars": 2.2,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 97.76,
+     "beatmap_id": 1000,
+     "mods_str": "+HDDT",
+     "pp": 252.8,
+     "skill_points": 47.2,
+     "skill_score": 3.05,
+     "sr": 5.63,
+     "title": "Song 0",
+     "version": "Diff 0"
+    },
+    {
+     "acc": 95.24,
+     "beatmap_id": 1002,
+     "mods_str": "+HR",
+     "pp": 438.1,
+     "skill_points": 31.6,
+     "skill_score": 1.95,
+     "sr": 3.25,
+     "title": "Song 2",
+     "version": "Diff 2"
+    },
+    {
+     "acc": 94.47,
+     "beatmap_id": 1001,
+     "mods_str": "+NCHD",
+     "pp": 119.7,
+     "skill_points": 27.9,
+     "skill_score": 1.71,
+     "sr": 6.1,
+     "title": "Song 1",
+     "version": "Diff 1"
+    }
+   ]
+  },
+  "Aim": {
+   "has_data": true,
+   "points": 53.9,
+   "stars": 3.56,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 97.76,
+     "beatmap_id": 1000,
+     "mods_str": "+HDDT",
+     "pp": 252.8,
+     "skill_points": 62.3,
+     "skill_score": 4.24,
+     "sr": 5.63,
+     "title": "Song 0",
+     "version": "Diff 0"
+    },
+    {
+     "acc": 94.47,
+     "beatmap_id": 1001,
+     "mods_str": "+NCHD",
+     "pp": 119.7,
+     "skill_points": 60.0,
+     "skill_score": 4.05,
+     "sr": 6.1,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 95.24,
+     "beatmap_id": 1002,
+     "mods_str": "+HR",
+     "pp": 438.1,
+     "skill_points": 41.3,
+     "skill_score": 2.62,
+     "sr": 3.25,
+     "title": "Song 2",
+     "version": "Diff 2"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 33.6,
+   "stars": 2.09,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 97.76,
+     "beatmap_id": 1000,
+     "mods_str": "+HDDT",
+     "pp": 252.8,
+     "skill_points": 42.7,
+     "skill_score": 2.72,
+     "sr": 5.63,
+     "title": "Song 0",
+     "version": "Diff 0"
+    },
+    {
+     "acc": 94.47,
+     "beatmap_id": 1001,
+     "mods_str": "+NCHD",
+     "pp": 119.7,
+     "skill_points": 35.4,
+     "skill_score": 2.21,
+     "sr": 6.1,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 95.24,
+     "beatmap_id": 1002,
+     "mods_str": "+HR",
+     "pp": 438.1,
+     "skill_points": 23.6,
+     "skill_score": 1.43,
+     "sr": 3.25,
+     "title": "Song 2",
+     "version": "Diff 2"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 41.9,
+   "stars": 2.66,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 94.47,
+     "beatmap_id": 1001,
+     "mods_str": "+NCHD",
+     "pp": 119.7,
+     "skill_points": 53.7,
+     "skill_score": 3.54,
+     "sr": 6.1,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 97.76,
+     "beatmap_id": 1000,
+     "mods_str": "+HDDT",
+     "pp": 252.8,
+     "skill_points": 50.8,
+     "skill_score": 3.32,
+     "sr": 5.63,
+     "title": "Song 0",
+     "version": "Diff 0"
+    },
+    {
+     "acc": 95.24,
+     "beatmap_id": 1002,
+     "mods_str": "+HR",
+     "pp": 438.1,
+     "skill_points": 19.5,
+     "skill_score": 1.17,
+     "sr": 3.25,
+     "title": "Song 2",
+     "version": "Diff 2"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 36.5,
+   "stars": 2.29,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 97.76,
+     "beatmap_id": 1000,
+     "mods_str": "+HDDT",
+     "pp": 252.8,
+     "skill_points": 53.9,
+     "skill_score": 3.56,
+     "sr": 5.63,
+     "title": "Song 0",
+     "version": "Diff 0"
+    },
+    {
+     "acc": 95.24,
+     "beatmap_id": 1002,
+     "mods_str": "+HR",
+     "pp": 438.1,
+     "skill_points": 28.5,
+     "skill_score": 1.75,
+     "sr": 3.25,
+     "title": "Song 2",
+     "version": "Diff 2"
+    },
+    {
+     "acc": 94.47,
+     "beatmap_id": 1001,
+     "mods_str": "+NCHD",
+     "pp": 119.7,
+     "skill_points": 25.9,
+     "skill_score": 1.58,
+     "sr": 6.1,
+     "title": "Song 1",
+     "version": "Diff 1"
+    }
+   ]
+  },
+  "dominant_skill": "Aim",
+  "overall_skill_points": 44.6,
+  "overall_skill_stars": 2.86,
+  "overall_tier_glyph": "▫",
+  "overall_tier_name": "Novice",
+  "weakest_skill": "Reading"
+ },
+ "osu-en-lazer": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 52.1,
+   "stars": 3.42,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 97.48,
+     "beatmap_id": 1001,
+     "mods_str": "+HDHR",
+     "pp": 524.5,
+     "skill_points": 76.9,
+     "skill_score": 5.59,
+     "sr": 7.56,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 99.17,
+     "beatmap_id": 1012,
+     "mods_str": "+HT",
+     "pp": 255.3,
+     "skill_points": 50.9,
+     "skill_score": 3.33,
+     "sr": 4.16,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 95.09,
+     "beatmap_id": 1010,
+     "mods_str": "+HR",
+     "pp": 427.2,
+     "skill_points": 44.6,
+     "skill_score": 2.86,
+     "sr": 5.93,
+     "title": "Song 10",
+     "version": "Diff 10"
+    }
+   ]
+  },
+  "Aim": {
+   "has_data": true,
+   "points": 73.4,
+   "stars": 5.24,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 97.48,
+     "beatmap_id": 1001,
+     "mods_str": "+HDHR",
+     "pp": 524.5,
+     "skill_points": 88.1,
+     "skill_score": 6.89,
+     "sr": 7.56,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 92.93,
+     "beatmap_id": 1007,
+     "mods_str": "+HDDT",
+     "pp": 477.4,
+     "skill_points": 81.9,
+     "skill_score": 6.13,
+     "sr": 7.63,
+     "title": "Song 7",
+     "version": "Diff 7"
+    },
+    {
+     "acc": 95.02,
+     "beatmap_id": 1020,
+     "mods_str": "+FL",
+     "pp": 617.0,
+     "skill_points": 81.3,
+     "skill_score": 6.06,
+     "sr": 8.07,
+     "title": "Song 20",
+     "version": "Diff 20"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 61.2,
+   "stars": 4.15,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 95.02,
+     "beatmap_id": 1020,
+     "mods_str": "+FL",
+     "pp": 617.0,
+     "skill_points": 79.9,
+     "skill_score": 5.91,
+     "sr": 8.07,
+     "title": "Song 20",
+     "version": "Diff 20"
+    },
+    {
+     "acc": 97.48,
+     "beatmap_id": 1001,
+     "mods_str": "+HDHR",
+     "pp": 524.5,
+     "skill_points": 67.5,
+     "skill_score": 4.69,
+     "sr": 7.56,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 93.24,
+     "beatmap_id": 1003,
+     "mods_str": "+EZ",
+     "pp": 364.9,
+     "skill_points": 64.9,
+     "skill_score": 4.46,
+     "sr": 5.32,
+     "title": "Song 3",
+     "version": "Diff 3"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 57.5,
+   "stars": 3.85,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 92.21,
+     "beatmap_id": 1004,
+     "mods_str": "+HDDT",
+     "pp": 207.9,
+     "skill_points": 78.2,
+     "skill_score": 5.73,
+     "sr": 7.95,
+     "title": "Song 4",
+     "version": "Diff 4"
+    },
+    {
+     "acc": 99.88,
+     "beatmap_id": 1013,
+     "mods_str": "+NCHD",
+     "pp": 644.7,
+     "skill_points": 68.1,
+     "skill_score": 4.75,
+     "sr": 5.5,
+     "title": "Song 13",
+     "version": "Diff 13"
+    },
+    {
+     "acc": 99.27,
+     "beatmap_id": 1024,
+     "mods_str": "+NM",
+     "pp": 448.1,
+     "skill_points": 67.5,
+     "skill_score": 4.69,
+     "sr": 5.01,
+     "title": "Song 24",
+     "version": "Diff 24"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 63.5,
+   "stars": 4.34,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 95.02,
+     "beatmap_id": 1020,
+     "mods_str": "+FL",
+     "pp": 617.0,
+     "skill_points": 77.8,
+     "skill_score": 5.68,
+     "sr": 8.07,
+     "title": "Song 20",
+     "version": "Diff 20"
+    },
+    {
+     "acc": 92.93,
+     "beatmap_id": 1007,
+     "mods_str": "+HDDT",
+     "pp": 477.4,
+     "skill_points": 75.6,
+     "skill_score": 5.46,
+     "sr": 7.63,
+     "title": "Song 7",
+     "version": "Diff 7"
+    },
+    {
+     "acc": 99.88,
+     "beatmap_id": 1013,
+     "mods_str": "+NCHD",
+     "pp": 644.7,
+     "skill_points": 66.2,
+     "skill_score": 4.58,
+     "sr": 5.5,
+     "title": "Song 13",
+     "version": "Diff 13"
+    }
+   ]
+  },
+  "dominant_skill": "Aim",
+  "overall_skill_points": 65.8,
+  "overall_skill_stars": 4.54,
+  "overall_tier_glyph": "▸",
+  "overall_tier_name": "Competent",
+  "weakest_skill": "Accuracy"
+ },
+ "osu-en-noattrs": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 57.2,
+   "stars": 3.82,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 99.8,
+     "beatmap_id": 1007,
+     "mods_str": "+HR",
+     "pp": 124.0,
+     "skill_points": 70.5,
+     "skill_score": 4.97,
+     "sr": 8.06,
+     "title": "Song 7",
+     "version": "Diff 7"
+    },
+    {
+     "acc": 95.21,
+     "beatmap_id": 1019,
+     "mods_str": "+FL",
+     "pp": 613.5,
+     "skill_points": 61.8,
+     "skill_score": 4.2,
+     "sr": 7.03,
+     "title": "Song 19",
+     "version": "Diff 19"
+    },
+    {
+     "acc": 98.86,
+     "beatmap_id": 1001,
+     "mods_str": "+HDHR",
+     "pp": 500.1,
+     "skill_points": 53.9,
+     "skill_score": 3.56,
+     "sr": 4.37,
+     "title": "Song 1",
+     "version": "Diff 1"
+    }
+   ]
+  },
+  "Aim": {
+   "has_data": true,
+   "points": 86.6,
+   "stars": 6.68,
+   "tier_glyph": "◆",
+   "tier_name": "Master",
+   "top_maps": [
+    {
+     "acc": 92.65,
+     "beatmap_id": 1024,
+     "mods_str": "+HDDT",
+     "pp": 578.5,
+     "skill_points": 98.8,
+     "skill_score": 8.86,
+     "sr": 11.78,
+     "title": "Song 24",
+     "version": "Diff 24"
+    },
+    {
+     "acc": 98.34,
+     "beatmap_id": 1012,
+     "mods_str": "+DT",
+     "pp": 664.0,
+     "skill_points": 98.6,
+     "skill_score": 8.8,
+     "sr": 10.51,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 97.93,
+     "beatmap_id": 1022,
+     "mods_str": "+NCHD",
+     "pp": 645.2,
+     "skill_points": 95.4,
+     "skill_score": 8.03,
+     "sr": 9.23,
+     "title": "Song 22",
+     "version": "Diff 22"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 70.8,
+   "stars": 4.99,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 95.21,
+     "beatmap_id": 1019,
+     "mods_str": "+FL",
+     "pp": 613.5,
+     "skill_points": 81.2,
+     "skill_score": 6.05,
+     "sr": 7.03,
+     "title": "Song 19",
+     "version": "Diff 19"
+    },
+    {
+     "acc": 92.65,
+     "beatmap_id": 1024,
+     "mods_str": "+HDDT",
+     "pp": 578.5,
+     "skill_points": 79.7,
+     "skill_score": 5.89,
+     "sr": 11.78,
+     "title": "Song 24",
+     "version": "Diff 24"
+    },
+    {
+     "acc": 98.34,
+     "beatmap_id": 1012,
+     "mods_str": "+DT",
+     "pp": 664.0,
+     "skill_points": 73.5,
+     "skill_score": 5.25,
+     "sr": 10.51,
+     "title": "Song 12",
+     "version": "Diff 12"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 76.3,
+   "stars": 5.53,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 90.72,
+     "beatmap_id": 1016,
+     "mods_str": "+NCHD",
+     "pp": 646.3,
+     "skill_points": 91.5,
+     "skill_score": 7.37,
+     "sr": 9.95,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 98.34,
+     "beatmap_id": 1012,
+     "mods_str": "+DT",
+     "pp": 664.0,
+     "skill_points": 91.1,
+     "skill_score": 7.31,
+     "sr": 10.51,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 92.65,
+     "beatmap_id": 1024,
+     "mods_str": "+HDDT",
+     "pp": 578.5,
+     "skill_points": 90.6,
+     "skill_score": 7.24,
+     "sr": 11.78,
+     "title": "Song 24",
+     "version": "Diff 24"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 70.8,
+   "stars": 4.99,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 98.34,
+     "beatmap_id": 1012,
+     "mods_str": "+DT",
+     "pp": 664.0,
+     "skill_points": 92.5,
+     "skill_score": 7.53,
+     "sr": 10.51,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 95.21,
+     "beatmap_id": 1019,
+     "mods_str": "+FL",
+     "pp": 613.5,
+     "skill_points": 78.0,
+     "skill_score": 5.7,
+     "sr": 7.03,
+     "title": "Song 19",
+     "version": "Diff 19"
+    },
+    {
+     "acc": 92.65,
+     "beatmap_id": 1024,
+     "mods_str": "+HDDT",
+     "pp": 578.5,
+     "skill_points": 75.3,
+     "skill_score": 5.43,
+     "sr": 11.78,
+     "title": "Song 24",
+     "version": "Diff 24"
+    }
+   ]
+  },
+  "dominant_skill": "Aim",
+  "overall_skill_points": 78.0,
+  "overall_skill_stars": 5.71,
+  "overall_tier_glyph": "▲",
+  "overall_tier_name": "Advanced",
+  "weakest_skill": "Accuracy"
+ },
+ "osu-es-attrs": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 58.2,
+   "stars": 3.9,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": [
+    {
+     "acc": 95.26,
+     "beatmap_id": 1017,
+     "mods_str": "+HR",
+     "pp": 640.4,
+     "skill_points": 76.7,
+     "skill_score": 5.57,
+     "sr": 7.88,
+     "title": "Song 17",
+     "version": "Diff 17"
+    },
+    {
+     "acc": 96.59,
+     "beatmap_id": 1016,
+     "mods_str": "+HDHR",
+     "pp": 622.3,
+     "skill_points": 70.4,
+     "skill_score": 4.96,
+     "sr": 6.82,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 99.95,
+     "beatmap_id": 1011,
+     "mods_str": "+HR",
+     "pp": 429.3,
+     "skill_points": 54.7,
+     "skill_score": 3.62,
+     "sr": 5.15,
+     "title": "Song 11",
+     "version": "Diff 11"
+    }
+   ]
+  },
+  "Aim": {
+   "has_data": true,
+   "points": 76.1,
+   "stars": 5.51,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 99.81,
+     "beatmap_id": 1020,
+     "mods_str": "+NCHD",
+     "pp": 692.6,
+     "skill_points": 87.1,
+     "skill_score": 6.76,
+     "sr": 6.42,
+     "title": "Song 20",
+     "version": "Diff 20"
+    },
+    {
+     "acc": 94.05,
+     "beatmap_id": 1008,
+     "mods_str": "+FL",
+     "pp": 437.7,
+     "skill_points": 82.5,
+     "skill_score": 6.2,
+     "sr": 7.0,
+     "title": "Song 8",
+     "version": "Diff 8"
+    },
+    {
+     "acc": 90.64,
+     "beatmap_id": 1003,
+     "mods_str": "+HDHR",
+     "pp": 223.8,
+     "skill_points": 78.0,
+     "skill_score": 5.71,
+     "sr": 6.9,
+     "title": "Song 3",
+     "version": "Diff 3"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 60.6,
+   "stars": 4.1,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 94.05,
+     "beatmap_id": 1008,
+     "mods_str": "+FL",
+     "pp": 437.7,
+     "skill_points": 79.1,
+     "skill_score": 5.82,
+     "sr": 7.0,
+     "title": "Song 8",
+     "version": "Diff 8"
+    },
+    {
+     "acc": 92.69,
+     "beatmap_id": 1014,
+     "mods_str": "+FL",
+     "pp": 122.1,
+     "skill_points": 67.9,
+     "skill_score": 4.73,
+     "sr": 5.8,
+     "title": "Song 14",
+     "version": "Diff 14"
+    },
+    {
+     "acc": 95.26,
+     "beatmap_id": 1017,
+     "mods_str": "+HR",
+     "pp": 640.4,
+     "skill_points": 66.0,
+     "skill_score": 4.56,
+     "sr": 7.88,
+     "title": "Song 17",
+     "version": "Diff 17"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 63.5,
+   "stars": 4.34,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 99.81,
+     "beatmap_id": 1020,
+     "mods_str": "+NCHD",
+     "pp": 692.6,
+     "skill_points": 80.0,
+     "skill_score": 5.92,
+     "sr": 6.42,
+     "title": "Song 20",
+     "version": "Diff 20"
+    },
+    {
+     "acc": 95.26,
+     "beatmap_id": 1017,
+     "mods_str": "+HR",
+     "pp": 640.4,
+     "skill_points": 68.9,
+     "skill_score": 4.82,
+     "sr": 7.88,
+     "title": "Song 17",
+     "version": "Diff 17"
+    },
+    {
+     "acc": 93.83,
+     "beatmap_id": 1019,
+     "mods_str": "+NCHD",
+     "pp": 181.6,
+     "skill_points": 65.3,
+     "skill_score": 4.5,
+     "sr": 6.89,
+     "title": "Song 19",
+     "version": "Diff 19"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 67.4,
+   "stars": 4.68,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 95.26,
+     "beatmap_id": 1017,
+     "mods_str": "+HR",
+     "pp": 640.4,
+     "skill_points": 85.2,
+     "skill_score": 6.51,
+     "sr": 7.88,
+     "title": "Song 17",
+     "version": "Diff 17"
+    },
+    {
+     "acc": 96.59,
+     "beatmap_id": 1016,
+     "mods_str": "+HDHR",
+     "pp": 622.3,
+     "skill_points": 75.5,
+     "skill_score": 5.45,
+     "sr": 6.82,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 90.64,
+     "beatmap_id": 1003,
+     "mods_str": "+HDHR",
+     "pp": 223.8,
+     "skill_points": 73.6,
+     "skill_score": 5.26,
+     "sr": 6.9,
+     "title": "Song 3",
+     "version": "Diff 3"
+    }
+   ]
+  },
+  "dominant_skill": "Aim",
+  "overall_skill_points": 69.0,
+  "overall_skill_stars": 4.83,
+  "overall_tier_glyph": "▸",
+  "overall_tier_name": "Competente",
+  "weakest_skill": "Accuracy"
+ },
+ "osu-es-empty": {
+  "Accuracy": {
+   "points": 0.0,
+   "stars": 0.0,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": []
+  },
+  "Aim": {
+   "points": 0.0,
+   "stars": 0.0,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": []
+  },
+  "Reading": {
+   "points": 0.0,
+   "stars": 0.0,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": []
+  },
+  "Speed": {
+   "points": 0.0,
+   "stars": 0.0,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": []
+  },
+  "Stamina": {
+   "points": 0.0,
+   "stars": 0.0,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": []
+  },
+  "dominant_skill": "N/A",
+  "overall_skill_points": 0.0,
+  "overall_skill_stars": 0.0,
+  "overall_tier_glyph": "▫",
+  "overall_tier_name": "Aprendiz",
+  "weakest_skill": "N/A"
+ },
+ "osu-es-lazer": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 52.1,
+   "stars": 3.42,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": [
+    {
+     "acc": 97.48,
+     "beatmap_id": 1001,
+     "mods_str": "+HDHR",
+     "pp": 524.5,
+     "skill_points": 76.9,
+     "skill_score": 5.59,
+     "sr": 7.56,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 99.17,
+     "beatmap_id": 1012,
+     "mods_str": "+HT",
+     "pp": 255.3,
+     "skill_points": 50.9,
+     "skill_score": 3.33,
+     "sr": 4.16,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 95.09,
+     "beatmap_id": 1010,
+     "mods_str": "+HR",
+     "pp": 427.2,
+     "skill_points": 44.6,
+     "skill_score": 2.86,
+     "sr": 5.93,
+     "title": "Song 10",
+     "version": "Diff 10"
+    }
+   ]
+  },
+  "Aim": {
+   "has_data": true,
+   "points": 73.4,
+   "stars": 5.24,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 97.48,
+     "beatmap_id": 1001,
+     "mods_str": "+HDHR",
+     "pp": 524.5,
+     "skill_points": 88.1,
+     "skill_score": 6.89,
+     "sr": 7.56,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 92.93,
+     "beatmap_id": 1007,
+     "mods_str": "+HDDT",
+     "pp": 477.4,
+     "skill_points": 81.9,
+     "skill_score": 6.13,
+     "sr": 7.63,
+     "title": "Song 7",
+     "version": "Diff 7"
+    },
+    {
+     "acc": 95.02,
+     "beatmap_id": 1020,
+     "mods_str": "+FL",
+     "pp": 617.0,
+     "skill_points": 81.3,
+     "skill_score": 6.06,
+     "sr": 8.07,
+     "title": "Song 20",
+     "version": "Diff 20"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 61.2,
+   "stars": 4.15,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 95.02,
+     "beatmap_id": 1020,
+     "mods_str": "+FL",
+     "pp": 617.0,
+     "skill_points": 79.9,
+     "skill_score": 5.91,
+     "sr": 8.07,
+     "title": "Song 20",
+     "version": "Diff 20"
+    },
+    {
+     "acc": 97.48,
+     "beatmap_id": 1001,
+     "mods_str": "+HDHR",
+     "pp": 524.5,
+     "skill_points": 67.5,
+     "skill_score": 4.69,
+     "sr": 7.56,
+     "title": "Song 1",
+     "version": "Diff 1"
+    },
+    {
+     "acc": 93.24,
+     "beatmap_id": 1003,
+     "mods_str": "+EZ",
+     "pp": 364.9,
+     "skill_points": 64.9,
+     "skill_score": 4.46,
+     "sr": 5.32,
+     "title": "Song 3",
+     "version": "Diff 3"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 57.5,
+   "stars": 3.85,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": [
+    {
+     "acc": 92.21,
+     "beatmap_id": 1004,
+     "mods_str": "+HDDT",
+     "pp": 207.9,
+     "skill_points": 78.2,
+     "skill_score": 5.73,
+     "sr": 7.95,
+     "title": "Song 4",
+     "version": "Diff 4"
+    },
+    {
+     "acc": 99.88,
+     "beatmap_id": 1013,
+     "mods_str": "+NCHD",
+     "pp": 644.7,
+     "skill_points": 68.1,
+     "skill_score": 4.75,
+     "sr": 5.5,
+     "title": "Song 13",
+     "version": "Diff 13"
+    },
+    {
+     "acc": 99.27,
+     "beatmap_id": 1024,
+     "mods_str": "+NM",
+     "pp": 448.1,
+     "skill_points": 67.5,
+     "skill_score": 4.69,
+     "sr": 5.01,
+     "title": "Song 24",
+     "version": "Diff 24"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 63.5,
+   "stars": 4.34,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 95.02,
+     "beatmap_id": 1020,
+     "mods_str": "+FL",
+     "pp": 617.0,
+     "skill_points": 77.8,
+     "skill_score": 5.68,
+     "sr": 8.07,
+     "title": "Song 20",
+     "version": "Diff 20"
+    },
+    {
+     "acc": 92.93,
+     "beatmap_id": 1007,
+     "mods_str": "+HDDT",
+     "pp": 477.4,
+     "skill_points": 75.6,
+     "skill_score": 5.46,
+     "sr": 7.63,
+     "title": "Song 7",
+     "version": "Diff 7"
+    },
+    {
+     "acc": 99.88,
+     "beatmap_id": 1013,
+     "mods_str": "+NCHD",
+     "pp": 644.7,
+     "skill_points": 66.2,
+     "skill_score": 4.58,
+     "sr": 5.5,
+     "title": "Song 13",
+     "version": "Diff 13"
+    }
+   ]
+  },
+  "dominant_skill": "Aim",
+  "overall_skill_points": 65.8,
+  "overall_skill_stars": 4.54,
+  "overall_tier_glyph": "▸",
+  "overall_tier_name": "Competente",
+  "weakest_skill": "Accuracy"
+ },
+ "osu-es-noattrs": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 57.2,
+   "stars": 3.82,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": [
+    {
+     "acc": 99.8,
+     "beatmap_id": 1007,
+     "mods_str": "+HR",
+     "pp": 124.0,
+     "skill_points": 70.5,
+     "skill_score": 4.97,
+     "sr": 8.06,
+     "title": "Song 7",
+     "version": "Diff 7"
+    },
+    {
+     "acc": 95.21,
+     "beatmap_id": 1019,
+     "mods_str": "+FL",
+     "pp": 613.5,
+     "skill_points": 61.8,
+     "skill_score": 4.2,
+     "sr": 7.03,
+     "title": "Song 19",
+     "version": "Diff 19"
+    },
+    {
+     "acc": 98.86,
+     "beatmap_id": 1001,
+     "mods_str": "+HDHR",
+     "pp": 500.1,
+     "skill_points": 53.9,
+     "skill_score": 3.56,
+     "sr": 4.37,
+     "title": "Song 1",
+     "version": "Diff 1"
+    }
+   ]
+  },
+  "Aim": {
+   "has_data": true,
+   "points": 86.6,
+   "stars": 6.68,
+   "tier_glyph": "◆",
+   "tier_name": "Maestro",
+   "top_maps": [
+    {
+     "acc": 92.65,
+     "beatmap_id": 1024,
+     "mods_str": "+HDDT",
+     "pp": 578.5,
+     "skill_points": 98.8,
+     "skill_score": 8.86,
+     "sr": 11.78,
+     "title": "Song 24",
+     "version": "Diff 24"
+    },
+    {
+     "acc": 98.34,
+     "beatmap_id": 1012,
+     "mods_str": "+DT",
+     "pp": 664.0,
+     "skill_points": 98.6,
+     "skill_score": 8.8,
+     "sr": 10.51,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 97.93,
+     "beatmap_id": 1022,
+     "mods_str": "+NCHD",
+     "pp": 645.2,
+     "skill_points": 95.4,
+     "skill_score": 8.03,
+     "sr": 9.23,
+     "title": "Song 22",
+     "version": "Diff 22"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 70.8,
+   "stars": 4.99,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 95.21,
+     "beatmap_id": 1019,
+     "mods_str": "+FL",
+     "pp": 613.5,
+     "skill_points": 81.2,
+     "skill_score": 6.05,
+     "sr": 7.03,
+     "title": "Song 19",
+     "version": "Diff 19"
+    },
+    {
+     "acc": 92.65,
+     "beatmap_id": 1024,
+     "mods_str": "+HDDT",
+     "pp": 578.5,
+     "skill_points": 79.7,
+     "skill_score": 5.89,
+     "sr": 11.78,
+     "title": "Song 24",
+     "version": "Diff 24"
+    },
+    {
+     "acc": 98.34,
+     "beatmap_id": 1012,
+     "mods_str": "+DT",
+     "pp": 664.0,
+     "skill_points": 73.5,
+     "skill_score": 5.25,
+     "sr": 10.51,
+     "title": "Song 12",
+     "version": "Diff 12"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 76.3,
+   "stars": 5.53,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 90.72,
+     "beatmap_id": 1016,
+     "mods_str": "+NCHD",
+     "pp": 646.3,
+     "skill_points": 91.5,
+     "skill_score": 7.37,
+     "sr": 9.95,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 98.34,
+     "beatmap_id": 1012,
+     "mods_str": "+DT",
+     "pp": 664.0,
+     "skill_points": 91.1,
+     "skill_score": 7.31,
+     "sr": 10.51,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 92.65,
+     "beatmap_id": 1024,
+     "mods_str": "+HDDT",
+     "pp": 578.5,
+     "skill_points": 90.6,
+     "skill_score": 7.24,
+     "sr": 11.78,
+     "title": "Song 24",
+     "version": "Diff 24"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 70.8,
+   "stars": 4.99,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 98.34,
+     "beatmap_id": 1012,
+     "mods_str": "+DT",
+     "pp": 664.0,
+     "skill_points": 92.5,
+     "skill_score": 7.53,
+     "sr": 10.51,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 95.21,
+     "beatmap_id": 1019,
+     "mods_str": "+FL",
+     "pp": 613.5,
+     "skill_points": 78.0,
+     "skill_score": 5.7,
+     "sr": 7.03,
+     "title": "Song 19",
+     "version": "Diff 19"
+    },
+    {
+     "acc": 92.65,
+     "beatmap_id": 1024,
+     "mods_str": "+HDDT",
+     "pp": 578.5,
+     "skill_points": 75.3,
+     "skill_score": 5.43,
+     "sr": 11.78,
+     "title": "Song 24",
+     "version": "Diff 24"
+    }
+   ]
+  },
+  "dominant_skill": "Aim",
+  "overall_skill_points": 78.0,
+  "overall_skill_stars": 5.71,
+  "overall_tier_glyph": "▲",
+  "overall_tier_name": "Avanzado",
+  "weakest_skill": "Accuracy"
+ },
+ "taiko-en-attrs": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 66.0,
+   "stars": 4.56,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 97.61,
+     "beatmap_id": 1024,
+     "mods_str": "+HR",
+     "pp": 428.4,
+     "skill_points": 86.0,
+     "skill_score": 6.61,
+     "sr": 7.82,
+     "title": "Song 24",
+     "version": "Diff 24"
+    },
+    {
+     "acc": 95.31,
+     "beatmap_id": 1010,
+     "mods_str": "+HDHR",
+     "pp": 164.5,
+     "skill_points": 78.3,
+     "skill_score": 5.74,
+     "sr": 8.39,
+     "title": "Song 10",
+     "version": "Diff 10"
+    },
+    {
+     "acc": 95.01,
+     "beatmap_id": 1009,
+     "mods_str": "+HT",
+     "pp": 689.5,
+     "skill_points": 76.7,
+     "skill_score": 5.57,
+     "sr": 7.85,
+     "title": "Song 9",
+     "version": "Diff 9"
+    }
+   ]
+  },
+  "Patterning": {
+   "has_data": true,
+   "points": 76.2,
+   "stars": 5.52,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 95.01,
+     "beatmap_id": 1009,
+     "mods_str": "+HT",
+     "pp": 689.5,
+     "skill_points": 86.3,
+     "skill_score": 6.65,
+     "sr": 7.85,
+     "title": "Song 9",
+     "version": "Diff 9"
+    },
+    {
+     "acc": 95.31,
+     "beatmap_id": 1010,
+     "mods_str": "+HDHR",
+     "pp": 164.5,
+     "skill_points": 84.2,
+     "skill_score": 6.39,
+     "sr": 8.39,
+     "title": "Song 10",
+     "version": "Diff 10"
+    },
+    {
+     "acc": 97.61,
+     "beatmap_id": 1024,
+     "mods_str": "+HR",
+     "pp": 428.4,
+     "skill_points": 83.1,
+     "skill_score": 6.26,
+     "sr": 7.82,
+     "title": "Song 24",
+     "version": "Diff 24"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 70.6,
+   "stars": 4.98,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 95.14,
+     "beatmap_id": 1016,
+     "mods_str": "+FL",
+     "pp": 231.2,
+     "skill_points": 83.6,
+     "skill_score": 6.32,
+     "sr": 8.14,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 94.99,
+     "beatmap_id": 1021,
+     "mods_str": "+HDDT",
+     "pp": 291.8,
+     "skill_points": 79.3,
+     "skill_score": 5.84,
+     "sr": 8.38,
+     "title": "Song 21",
+     "version": "Diff 21"
+    },
+    {
+     "acc": 95.31,
+     "beatmap_id": 1010,
+     "mods_str": "+HDHR",
+     "pp": 164.5,
+     "skill_points": 77.0,
+     "skill_score": 5.6,
+     "sr": 8.39,
+     "title": "Song 10",
+     "version": "Diff 10"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 74.0,
+   "stars": 5.3,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 94.99,
+     "beatmap_id": 1021,
+     "mods_str": "+HDDT",
+     "pp": 291.8,
+     "skill_points": 90.6,
+     "skill_score": 7.23,
+     "sr": 8.38,
+     "title": "Song 21",
+     "version": "Diff 21"
+    },
+    {
+     "acc": 95.14,
+     "beatmap_id": 1016,
+     "mods_str": "+FL",
+     "pp": 231.2,
+     "skill_points": 85.6,
+     "skill_score": 6.56,
+     "sr": 8.14,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 97.61,
+     "beatmap_id": 1024,
+     "mods_str": "+HR",
+     "pp": 428.4,
+     "skill_points": 85.3,
+     "skill_score": 6.53,
+     "sr": 7.82,
+     "title": "Song 24",
+     "version": "Diff 24"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 63.4,
+   "stars": 4.33,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 94.99,
+     "beatmap_id": 1021,
+     "mods_str": "+HDDT",
+     "pp": 291.8,
+     "skill_points": 73.1,
+     "skill_score": 5.21,
+     "sr": 8.38,
+     "title": "Song 21",
+     "version": "Diff 21"
+    },
+    {
+     "acc": 99.2,
+     "beatmap_id": 1022,
+     "mods_str": "+FL",
+     "pp": 231.1,
+     "skill_points": 71.5,
+     "skill_score": 5.06,
+     "sr": 7.04,
+     "title": "Song 22",
+     "version": "Diff 22"
+    },
+    {
+     "acc": 95.14,
+     "beatmap_id": 1016,
+     "mods_str": "+FL",
+     "pp": 231.2,
+     "skill_points": 71.1,
+     "skill_score": 5.02,
+     "sr": 8.14,
+     "title": "Song 16",
+     "version": "Diff 16"
+    }
+   ]
+  },
+  "dominant_skill": "Patterning",
+  "overall_skill_points": 72.9,
+  "overall_skill_stars": 5.19,
+  "overall_tier_glyph": "▲",
+  "overall_tier_name": "Advanced",
+  "weakest_skill": "Stamina"
+ },
+ "taiko-en-lazer": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 48.1,
+   "stars": 3.12,
+   "tier_glyph": "▫",
+   "tier_name": "Novice",
+   "top_maps": [
+    {
+     "acc": 96.56,
+     "beatmap_id": 1002,
+     "mods_str": "+HDDT",
+     "pp": 331.3,
+     "skill_points": 63.5,
+     "skill_score": 4.34,
+     "sr": 7.05,
+     "title": "Song 2",
+     "version": "Diff 2"
+    },
+    {
+     "acc": 96.01,
+     "beatmap_id": 1004,
+     "mods_str": "+NM",
+     "pp": 557.2,
+     "skill_points": 56.1,
+     "skill_score": 3.73,
+     "sr": 8.41,
+     "title": "Song 4",
+     "version": "Diff 4"
+    },
+    {
+     "acc": 95.62,
+     "beatmap_id": 1022,
+     "mods_str": "+HR",
+     "pp": 513.2,
+     "skill_points": 50.4,
+     "skill_score": 3.29,
+     "sr": 3.66,
+     "title": "Song 22",
+     "version": "Diff 22"
+    }
+   ]
+  },
+  "Patterning": {
+   "has_data": true,
+   "points": 68.9,
+   "stars": 4.82,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 90.38,
+     "beatmap_id": 1013,
+     "mods_str": "+FL",
+     "pp": 693.3,
+     "skill_points": 77.5,
+     "skill_score": 5.65,
+     "sr": 7.37,
+     "title": "Song 13",
+     "version": "Diff 13"
+    },
+    {
+     "acc": 96.01,
+     "beatmap_id": 1004,
+     "mods_str": "+NM",
+     "pp": 557.2,
+     "skill_points": 73.8,
+     "skill_score": 5.28,
+     "sr": 8.41,
+     "title": "Song 4",
+     "version": "Diff 4"
+    },
+    {
+     "acc": 92.06,
+     "beatmap_id": 1019,
+     "mods_str": "+EZ",
+     "pp": 163.7,
+     "skill_points": 72.0,
+     "skill_score": 5.11,
+     "sr": 7.28,
+     "title": "Song 19",
+     "version": "Diff 19"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 65.3,
+   "stars": 4.5,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 90.38,
+     "beatmap_id": 1013,
+     "mods_str": "+FL",
+     "pp": 693.3,
+     "skill_points": 79.2,
+     "skill_score": 5.83,
+     "sr": 7.37,
+     "title": "Song 13",
+     "version": "Diff 13"
+    },
+    {
+     "acc": 92.06,
+     "beatmap_id": 1019,
+     "mods_str": "+EZ",
+     "pp": 163.7,
+     "skill_points": 72.2,
+     "skill_score": 5.13,
+     "sr": 7.28,
+     "title": "Song 19",
+     "version": "Diff 19"
+    },
+    {
+     "acc": 96.56,
+     "beatmap_id": 1002,
+     "mods_str": "+HDDT",
+     "pp": 331.3,
+     "skill_points": 67.9,
+     "skill_score": 4.73,
+     "sr": 7.05,
+     "title": "Song 2",
+     "version": "Diff 2"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 64.6,
+   "stars": 4.44,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 91.7,
+     "beatmap_id": 1023,
+     "mods_str": "+NCHD",
+     "pp": 647.6,
+     "skill_points": 74.1,
+     "skill_score": 5.31,
+     "sr": 6.94,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 90.38,
+     "beatmap_id": 1013,
+     "mods_str": "+FL",
+     "pp": 693.3,
+     "skill_points": 73.3,
+     "skill_score": 5.23,
+     "sr": 7.37,
+     "title": "Song 13",
+     "version": "Diff 13"
+    },
+    {
+     "acc": 91.35,
+     "beatmap_id": 1024,
+     "mods_str": "+NCHD",
+     "pp": 633.0,
+     "skill_points": 70.7,
+     "skill_score": 4.99,
+     "sr": 6.47,
+     "title": "Song 24",
+     "version": "Diff 24"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 68.3,
+   "stars": 4.76,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 96.01,
+     "beatmap_id": 1004,
+     "mods_str": "+NM",
+     "pp": 557.2,
+     "skill_points": 78.5,
+     "skill_score": 5.76,
+     "sr": 8.41,
+     "title": "Song 4",
+     "version": "Diff 4"
+    },
+    {
+     "acc": 90.38,
+     "beatmap_id": 1013,
+     "mods_str": "+FL",
+     "pp": 693.3,
+     "skill_points": 74.9,
+     "skill_score": 5.39,
+     "sr": 7.37,
+     "title": "Song 13",
+     "version": "Diff 13"
+    },
+    {
+     "acc": 92.06,
+     "beatmap_id": 1019,
+     "mods_str": "+EZ",
+     "pp": 163.7,
+     "skill_points": 74.0,
+     "skill_score": 5.3,
+     "sr": 7.28,
+     "title": "Song 19",
+     "version": "Diff 19"
+    }
+   ]
+  },
+  "dominant_skill": "Patterning",
+  "overall_skill_points": 66.6,
+  "overall_skill_stars": 4.61,
+  "overall_tier_glyph": "▸",
+  "overall_tier_name": "Competent",
+  "weakest_skill": "Accuracy"
+ },
+ "taiko-en-noattrs": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 68.6,
+   "stars": 4.79,
+   "tier_glyph": "▸",
+   "tier_name": "Competent",
+   "top_maps": [
+    {
+     "acc": 97.21,
+     "beatmap_id": 1012,
+     "mods_str": "+DT",
+     "pp": 645.5,
+     "skill_points": 96.9,
+     "skill_score": 8.34,
+     "sr": 13.15,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 98.57,
+     "beatmap_id": 1024,
+     "mods_str": "+HR",
+     "pp": 346.8,
+     "skill_points": 85.6,
+     "skill_score": 6.57,
+     "sr": 8.02,
+     "title": "Song 24",
+     "version": "Diff 24"
+    },
+    {
+     "acc": 99.48,
+     "beatmap_id": 1003,
+     "mods_str": "+HD",
+     "pp": 259.9,
+     "skill_points": 67.4,
+     "skill_score": 4.68,
+     "sr": 6.1,
+     "title": "Song 3",
+     "version": "Diff 3"
+    }
+   ]
+  },
+  "Patterning": {
+   "has_data": true,
+   "points": 82.8,
+   "stars": 6.23,
+   "tier_glyph": "◆",
+   "tier_name": "Master",
+   "top_maps": [
+    {
+     "acc": 93.53,
+     "beatmap_id": 1010,
+     "mods_str": "+DT",
+     "pp": 525.6,
+     "skill_points": 98.9,
+     "skill_score": 8.89,
+     "sr": 10.54,
+     "title": "Song 10",
+     "version": "Diff 10"
+    },
+    {
+     "acc": 97.21,
+     "beatmap_id": 1012,
+     "mods_str": "+DT",
+     "pp": 645.5,
+     "skill_points": 98.6,
+     "skill_score": 8.77,
+     "sr": 13.15,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 92.58,
+     "beatmap_id": 1005,
+     "mods_str": "+DT",
+     "pp": 220.6,
+     "skill_points": 82.7,
+     "skill_score": 6.22,
+     "sr": 8.86,
+     "title": "Song 5",
+     "version": "Diff 5"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 73.0,
+   "stars": 5.2,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 97.21,
+     "beatmap_id": 1012,
+     "mods_str": "+DT",
+     "pp": 645.5,
+     "skill_points": 91.6,
+     "skill_score": 7.39,
+     "sr": 13.15,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 93.53,
+     "beatmap_id": 1010,
+     "mods_str": "+DT",
+     "pp": 525.6,
+     "skill_points": 90.1,
+     "skill_score": 7.16,
+     "sr": 10.54,
+     "title": "Song 10",
+     "version": "Diff 10"
+    },
+    {
+     "acc": 92.58,
+     "beatmap_id": 1005,
+     "mods_str": "+DT",
+     "pp": 220.6,
+     "skill_points": 71.6,
+     "skill_score": 5.07,
+     "sr": 8.86,
+     "title": "Song 5",
+     "version": "Diff 5"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 85.5,
+   "stars": 6.55,
+   "tier_glyph": "◆",
+   "tier_name": "Master",
+   "top_maps": [
+    {
+     "acc": 97.21,
+     "beatmap_id": 1012,
+     "mods_str": "+DT",
+     "pp": 645.5,
+     "skill_points": 100.0,
+     "skill_score": 11.15,
+     "sr": 13.15,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 93.53,
+     "beatmap_id": 1010,
+     "mods_str": "+DT",
+     "pp": 525.6,
+     "skill_points": 99.5,
+     "skill_score": 9.1,
+     "sr": 10.54,
+     "title": "Song 10",
+     "version": "Diff 10"
+    },
+    {
+     "acc": 92.58,
+     "beatmap_id": 1005,
+     "mods_str": "+DT",
+     "pp": 220.6,
+     "skill_points": 93.3,
+     "skill_score": 7.65,
+     "sr": 8.86,
+     "title": "Song 5",
+     "version": "Diff 5"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 76.6,
+   "stars": 5.56,
+   "tier_glyph": "▲",
+   "tier_name": "Advanced",
+   "top_maps": [
+    {
+     "acc": 93.53,
+     "beatmap_id": 1010,
+     "mods_str": "+DT",
+     "pp": 525.6,
+     "skill_points": 99.2,
+     "skill_score": 8.98,
+     "sr": 10.54,
+     "title": "Song 10",
+     "version": "Diff 10"
+    },
+    {
+     "acc": 98.57,
+     "beatmap_id": 1024,
+     "mods_str": "+HR",
+     "pp": 346.8,
+     "skill_points": 83.4,
+     "skill_score": 6.3,
+     "sr": 8.02,
+     "title": "Song 24",
+     "version": "Diff 24"
+    },
+    {
+     "acc": 92.58,
+     "beatmap_id": 1005,
+     "mods_str": "+DT",
+     "pp": 220.6,
+     "skill_points": 81.1,
+     "skill_score": 6.04,
+     "sr": 8.86,
+     "title": "Song 5",
+     "version": "Diff 5"
+    }
+   ]
+  },
+  "dominant_skill": "Speed",
+  "overall_skill_points": 81.1,
+  "overall_skill_stars": 6.04,
+  "overall_tier_glyph": "◆",
+  "overall_tier_name": "Master",
+  "weakest_skill": "Accuracy"
+ },
+ "taiko-es-attrs": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 66.0,
+   "stars": 4.56,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 97.61,
+     "beatmap_id": 1024,
+     "mods_str": "+HR",
+     "pp": 428.4,
+     "skill_points": 86.0,
+     "skill_score": 6.61,
+     "sr": 7.82,
+     "title": "Song 24",
+     "version": "Diff 24"
+    },
+    {
+     "acc": 95.31,
+     "beatmap_id": 1010,
+     "mods_str": "+HDHR",
+     "pp": 164.5,
+     "skill_points": 78.3,
+     "skill_score": 5.74,
+     "sr": 8.39,
+     "title": "Song 10",
+     "version": "Diff 10"
+    },
+    {
+     "acc": 95.01,
+     "beatmap_id": 1009,
+     "mods_str": "+HT",
+     "pp": 689.5,
+     "skill_points": 76.7,
+     "skill_score": 5.57,
+     "sr": 7.85,
+     "title": "Song 9",
+     "version": "Diff 9"
+    }
+   ]
+  },
+  "Patterning": {
+   "has_data": true,
+   "points": 76.2,
+   "stars": 5.52,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 95.01,
+     "beatmap_id": 1009,
+     "mods_str": "+HT",
+     "pp": 689.5,
+     "skill_points": 86.3,
+     "skill_score": 6.65,
+     "sr": 7.85,
+     "title": "Song 9",
+     "version": "Diff 9"
+    },
+    {
+     "acc": 95.31,
+     "beatmap_id": 1010,
+     "mods_str": "+HDHR",
+     "pp": 164.5,
+     "skill_points": 84.2,
+     "skill_score": 6.39,
+     "sr": 8.39,
+     "title": "Song 10",
+     "version": "Diff 10"
+    },
+    {
+     "acc": 97.61,
+     "beatmap_id": 1024,
+     "mods_str": "+HR",
+     "pp": 428.4,
+     "skill_points": 83.1,
+     "skill_score": 6.26,
+     "sr": 7.82,
+     "title": "Song 24",
+     "version": "Diff 24"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 70.6,
+   "stars": 4.98,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 95.14,
+     "beatmap_id": 1016,
+     "mods_str": "+FL",
+     "pp": 231.2,
+     "skill_points": 83.6,
+     "skill_score": 6.32,
+     "sr": 8.14,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 94.99,
+     "beatmap_id": 1021,
+     "mods_str": "+HDDT",
+     "pp": 291.8,
+     "skill_points": 79.3,
+     "skill_score": 5.84,
+     "sr": 8.38,
+     "title": "Song 21",
+     "version": "Diff 21"
+    },
+    {
+     "acc": 95.31,
+     "beatmap_id": 1010,
+     "mods_str": "+HDHR",
+     "pp": 164.5,
+     "skill_points": 77.0,
+     "skill_score": 5.6,
+     "sr": 8.39,
+     "title": "Song 10",
+     "version": "Diff 10"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 74.0,
+   "stars": 5.3,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 94.99,
+     "beatmap_id": 1021,
+     "mods_str": "+HDDT",
+     "pp": 291.8,
+     "skill_points": 90.6,
+     "skill_score": 7.23,
+     "sr": 8.38,
+     "title": "Song 21",
+     "version": "Diff 21"
+    },
+    {
+     "acc": 95.14,
+     "beatmap_id": 1016,
+     "mods_str": "+FL",
+     "pp": 231.2,
+     "skill_points": 85.6,
+     "skill_score": 6.56,
+     "sr": 8.14,
+     "title": "Song 16",
+     "version": "Diff 16"
+    },
+    {
+     "acc": 97.61,
+     "beatmap_id": 1024,
+     "mods_str": "+HR",
+     "pp": 428.4,
+     "skill_points": 85.3,
+     "skill_score": 6.53,
+     "sr": 7.82,
+     "title": "Song 24",
+     "version": "Diff 24"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 63.4,
+   "stars": 4.33,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 94.99,
+     "beatmap_id": 1021,
+     "mods_str": "+HDDT",
+     "pp": 291.8,
+     "skill_points": 73.1,
+     "skill_score": 5.21,
+     "sr": 8.38,
+     "title": "Song 21",
+     "version": "Diff 21"
+    },
+    {
+     "acc": 99.2,
+     "beatmap_id": 1022,
+     "mods_str": "+FL",
+     "pp": 231.1,
+     "skill_points": 71.5,
+     "skill_score": 5.06,
+     "sr": 7.04,
+     "title": "Song 22",
+     "version": "Diff 22"
+    },
+    {
+     "acc": 95.14,
+     "beatmap_id": 1016,
+     "mods_str": "+FL",
+     "pp": 231.2,
+     "skill_points": 71.1,
+     "skill_score": 5.02,
+     "sr": 8.14,
+     "title": "Song 16",
+     "version": "Diff 16"
+    }
+   ]
+  },
+  "dominant_skill": "Patterning",
+  "overall_skill_points": 72.9,
+  "overall_skill_stars": 5.19,
+  "overall_tier_glyph": "▲",
+  "overall_tier_name": "Avanzado",
+  "weakest_skill": "Stamina"
+ },
+ "taiko-es-lazer": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 48.1,
+   "stars": 3.12,
+   "tier_glyph": "▫",
+   "tier_name": "Aprendiz",
+   "top_maps": [
+    {
+     "acc": 96.56,
+     "beatmap_id": 1002,
+     "mods_str": "+HDDT",
+     "pp": 331.3,
+     "skill_points": 63.5,
+     "skill_score": 4.34,
+     "sr": 7.05,
+     "title": "Song 2",
+     "version": "Diff 2"
+    },
+    {
+     "acc": 96.01,
+     "beatmap_id": 1004,
+     "mods_str": "+NM",
+     "pp": 557.2,
+     "skill_points": 56.1,
+     "skill_score": 3.73,
+     "sr": 8.41,
+     "title": "Song 4",
+     "version": "Diff 4"
+    },
+    {
+     "acc": 95.62,
+     "beatmap_id": 1022,
+     "mods_str": "+HR",
+     "pp": 513.2,
+     "skill_points": 50.4,
+     "skill_score": 3.29,
+     "sr": 3.66,
+     "title": "Song 22",
+     "version": "Diff 22"
+    }
+   ]
+  },
+  "Patterning": {
+   "has_data": true,
+   "points": 68.9,
+   "stars": 4.82,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 90.38,
+     "beatmap_id": 1013,
+     "mods_str": "+FL",
+     "pp": 693.3,
+     "skill_points": 77.5,
+     "skill_score": 5.65,
+     "sr": 7.37,
+     "title": "Song 13",
+     "version": "Diff 13"
+    },
+    {
+     "acc": 96.01,
+     "beatmap_id": 1004,
+     "mods_str": "+NM",
+     "pp": 557.2,
+     "skill_points": 73.8,
+     "skill_score": 5.28,
+     "sr": 8.41,
+     "title": "Song 4",
+     "version": "Diff 4"
+    },
+    {
+     "acc": 92.06,
+     "beatmap_id": 1019,
+     "mods_str": "+EZ",
+     "pp": 163.7,
+     "skill_points": 72.0,
+     "skill_score": 5.11,
+     "sr": 7.28,
+     "title": "Song 19",
+     "version": "Diff 19"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 65.3,
+   "stars": 4.5,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 90.38,
+     "beatmap_id": 1013,
+     "mods_str": "+FL",
+     "pp": 693.3,
+     "skill_points": 79.2,
+     "skill_score": 5.83,
+     "sr": 7.37,
+     "title": "Song 13",
+     "version": "Diff 13"
+    },
+    {
+     "acc": 92.06,
+     "beatmap_id": 1019,
+     "mods_str": "+EZ",
+     "pp": 163.7,
+     "skill_points": 72.2,
+     "skill_score": 5.13,
+     "sr": 7.28,
+     "title": "Song 19",
+     "version": "Diff 19"
+    },
+    {
+     "acc": 96.56,
+     "beatmap_id": 1002,
+     "mods_str": "+HDDT",
+     "pp": 331.3,
+     "skill_points": 67.9,
+     "skill_score": 4.73,
+     "sr": 7.05,
+     "title": "Song 2",
+     "version": "Diff 2"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 64.6,
+   "stars": 4.44,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 91.7,
+     "beatmap_id": 1023,
+     "mods_str": "+NCHD",
+     "pp": 647.6,
+     "skill_points": 74.1,
+     "skill_score": 5.31,
+     "sr": 6.94,
+     "title": "Song 23",
+     "version": "Diff 23"
+    },
+    {
+     "acc": 90.38,
+     "beatmap_id": 1013,
+     "mods_str": "+FL",
+     "pp": 693.3,
+     "skill_points": 73.3,
+     "skill_score": 5.23,
+     "sr": 7.37,
+     "title": "Song 13",
+     "version": "Diff 13"
+    },
+    {
+     "acc": 91.35,
+     "beatmap_id": 1024,
+     "mods_str": "+NCHD",
+     "pp": 633.0,
+     "skill_points": 70.7,
+     "skill_score": 4.99,
+     "sr": 6.47,
+     "title": "Song 24",
+     "version": "Diff 24"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 68.3,
+   "stars": 4.76,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 96.01,
+     "beatmap_id": 1004,
+     "mods_str": "+NM",
+     "pp": 557.2,
+     "skill_points": 78.5,
+     "skill_score": 5.76,
+     "sr": 8.41,
+     "title": "Song 4",
+     "version": "Diff 4"
+    },
+    {
+     "acc": 90.38,
+     "beatmap_id": 1013,
+     "mods_str": "+FL",
+     "pp": 693.3,
+     "skill_points": 74.9,
+     "skill_score": 5.39,
+     "sr": 7.37,
+     "title": "Song 13",
+     "version": "Diff 13"
+    },
+    {
+     "acc": 92.06,
+     "beatmap_id": 1019,
+     "mods_str": "+EZ",
+     "pp": 163.7,
+     "skill_points": 74.0,
+     "skill_score": 5.3,
+     "sr": 7.28,
+     "title": "Song 19",
+     "version": "Diff 19"
+    }
+   ]
+  },
+  "dominant_skill": "Patterning",
+  "overall_skill_points": 66.6,
+  "overall_skill_stars": 4.61,
+  "overall_tier_glyph": "▸",
+  "overall_tier_name": "Competente",
+  "weakest_skill": "Accuracy"
+ },
+ "taiko-es-noattrs": {
+  "Accuracy": {
+   "has_data": true,
+   "points": 68.6,
+   "stars": 4.79,
+   "tier_glyph": "▸",
+   "tier_name": "Competente",
+   "top_maps": [
+    {
+     "acc": 97.21,
+     "beatmap_id": 1012,
+     "mods_str": "+DT",
+     "pp": 645.5,
+     "skill_points": 96.9,
+     "skill_score": 8.34,
+     "sr": 13.15,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 98.57,
+     "beatmap_id": 1024,
+     "mods_str": "+HR",
+     "pp": 346.8,
+     "skill_points": 85.6,
+     "skill_score": 6.57,
+     "sr": 8.02,
+     "title": "Song 24",
+     "version": "Diff 24"
+    },
+    {
+     "acc": 99.48,
+     "beatmap_id": 1003,
+     "mods_str": "+HD",
+     "pp": 259.9,
+     "skill_points": 67.4,
+     "skill_score": 4.68,
+     "sr": 6.1,
+     "title": "Song 3",
+     "version": "Diff 3"
+    }
+   ]
+  },
+  "Patterning": {
+   "has_data": true,
+   "points": 82.8,
+   "stars": 6.23,
+   "tier_glyph": "◆",
+   "tier_name": "Maestro",
+   "top_maps": [
+    {
+     "acc": 93.53,
+     "beatmap_id": 1010,
+     "mods_str": "+DT",
+     "pp": 525.6,
+     "skill_points": 98.9,
+     "skill_score": 8.89,
+     "sr": 10.54,
+     "title": "Song 10",
+     "version": "Diff 10"
+    },
+    {
+     "acc": 97.21,
+     "beatmap_id": 1012,
+     "mods_str": "+DT",
+     "pp": 645.5,
+     "skill_points": 98.6,
+     "skill_score": 8.77,
+     "sr": 13.15,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 92.58,
+     "beatmap_id": 1005,
+     "mods_str": "+DT",
+     "pp": 220.6,
+     "skill_points": 82.7,
+     "skill_score": 6.22,
+     "sr": 8.86,
+     "title": "Song 5",
+     "version": "Diff 5"
+    }
+   ]
+  },
+  "Reading": {
+   "has_data": true,
+   "points": 73.0,
+   "stars": 5.2,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 97.21,
+     "beatmap_id": 1012,
+     "mods_str": "+DT",
+     "pp": 645.5,
+     "skill_points": 91.6,
+     "skill_score": 7.39,
+     "sr": 13.15,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 93.53,
+     "beatmap_id": 1010,
+     "mods_str": "+DT",
+     "pp": 525.6,
+     "skill_points": 90.1,
+     "skill_score": 7.16,
+     "sr": 10.54,
+     "title": "Song 10",
+     "version": "Diff 10"
+    },
+    {
+     "acc": 92.58,
+     "beatmap_id": 1005,
+     "mods_str": "+DT",
+     "pp": 220.6,
+     "skill_points": 71.6,
+     "skill_score": 5.07,
+     "sr": 8.86,
+     "title": "Song 5",
+     "version": "Diff 5"
+    }
+   ]
+  },
+  "Speed": {
+   "has_data": true,
+   "points": 85.5,
+   "stars": 6.55,
+   "tier_glyph": "◆",
+   "tier_name": "Maestro",
+   "top_maps": [
+    {
+     "acc": 97.21,
+     "beatmap_id": 1012,
+     "mods_str": "+DT",
+     "pp": 645.5,
+     "skill_points": 100.0,
+     "skill_score": 11.15,
+     "sr": 13.15,
+     "title": "Song 12",
+     "version": "Diff 12"
+    },
+    {
+     "acc": 93.53,
+     "beatmap_id": 1010,
+     "mods_str": "+DT",
+     "pp": 525.6,
+     "skill_points": 99.5,
+     "skill_score": 9.1,
+     "sr": 10.54,
+     "title": "Song 10",
+     "version": "Diff 10"
+    },
+    {
+     "acc": 92.58,
+     "beatmap_id": 1005,
+     "mods_str": "+DT",
+     "pp": 220.6,
+     "skill_points": 93.3,
+     "skill_score": 7.65,
+     "sr": 8.86,
+     "title": "Song 5",
+     "version": "Diff 5"
+    }
+   ]
+  },
+  "Stamina": {
+   "has_data": true,
+   "points": 76.6,
+   "stars": 5.56,
+   "tier_glyph": "▲",
+   "tier_name": "Avanzado",
+   "top_maps": [
+    {
+     "acc": 93.53,
+     "beatmap_id": 1010,
+     "mods_str": "+DT",
+     "pp": 525.6,
+     "skill_points": 99.2,
+     "skill_score": 8.98,
+     "sr": 10.54,
+     "title": "Song 10",
+     "version": "Diff 10"
+    },
+    {
+     "acc": 98.57,
+     "beatmap_id": 1024,
+     "mods_str": "+HR",
+     "pp": 346.8,
+     "skill_points": 83.4,
+     "skill_score": 6.3,
+     "sr": 8.02,
+     "title": "Song 24",
+     "version": "Diff 24"
+    },
+    {
+     "acc": 92.58,
+     "beatmap_id": 1005,
+     "mods_str": "+DT",
+     "pp": 220.6,
+     "skill_points": 81.1,
+     "skill_score": 6.04,
+     "sr": 8.86,
+     "title": "Song 5",
+     "version": "Diff 5"
+    }
+   ]
+  },
+  "dominant_skill": "Speed",
+  "overall_skill_points": 81.1,
+  "overall_skill_stars": 6.04,
+  "overall_tier_glyph": "◆",
+  "overall_tier_name": "Maestro",
+  "weakest_skill": "Accuracy"
+ }
+}
