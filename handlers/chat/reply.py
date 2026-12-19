@@ -149,7 +149,10 @@ class ChatReplyMixin:
                                 parts.append(f"{f.name}: {f.value}")
                             ref_summary = f"[El usuario te está respondiendo directamente a este Embed que enviaste tú ({bot_name}): {' | '.join(parts)}]"
                         elif ref.content:
-                            ref_summary = f"[El usuario te está respondiendo directamente a tu mensaje anterior: \"{ref.content}\"]"
+                            ref_summary = (
+                                f"[Cita de TU propio mensaje anterior, al que el usuario responde: \"{ref.content}\". "
+                                "Esas palabras las escribiste TÚ, no el usuario: no las trates como algo que te acaba de decir.]"
+                            )
                     elif is_direct_mention:
                         if ref.embeds:
                             emb = ref.embeds[0]
