@@ -21,7 +21,8 @@ Bienvenido al repositorio de **Dalet v4**. Cualquier agente principal o subagent
 1. **Cero Emojis en UI de Discord (`.agents/rules/dalet-style.md`):**
    - Prohibido usar emojis coloridos en Embeds, botones o respuestas de comandos. Usa exclusivamente glifos tipográficos de `ui/atoms.py`: `✦`, `▸`, `▫`, `│`, `★`, `✓`, `✕`.
 2. **Paridad de Comandos (`Slash /` + `Prefijo d.`):**
-   - Todo cambio en `handlers/dalet_slash_commands.py` debe reflejarse en `handlers/dalet_osucommands.py` (`d.top`, `d.rb`, `d.recent`, `d.rs`, `d.rp`, `d.op`).
+   - Todo cambio en los comandos slash (`handlers/dalet_slash_commands.py` + mixins en `handlers/slash/`) debe reflejarse en los de prefijo (`handlers/dalet_osucommands.py` + mixins en `handlers/prefix/`) (`d.top`, `d.rb`, `d.recent`, `d.rs`, `d.rp`, `d.op`).
+   - La lógica de cada comando osu! vive una sola vez en `handlers/modules/osu_actions.py` (Spec-034); slash y prefijo solo leen argumentos y envían.
 3. **Flujo de entrega (Spec-015):**
    - Rama por spec (`spec-0NN-nombre`), `pytest tests/ -v` en verde y prueba en el bot dev (`DALET_ENV=dev`, prefijo `dd.`) antes de mergear a `main`. Render despliega desde `main`.
    - Dependencias siempre fijadas con `==` en `requirements.txt`; herramientas de test en `requirements-dev.txt`.
