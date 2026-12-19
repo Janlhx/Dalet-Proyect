@@ -25,7 +25,7 @@ pyasn1==0.6.5
 pyasn1_modules==0.4.2
 pydantic==2.12.3
 pydantic_core==2.41.4
-pyparsing==3.2.5
+pyparsing==3.3.3
 python-dotenv==1.2.4
 requests==2.34.2
 rsa==4.9.1
