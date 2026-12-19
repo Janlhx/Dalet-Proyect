@@ -213,8 +213,12 @@ class OsuAnalyzer:
         calibrated_skills = [k for k in skills_def if skills_result[k].get('has_data', False)]
 
         if calibrated_skills:
-            dominant_skill = max(calibrated_skills, key=lambda k: skills_result[k]['points'])
-            weakest_skill = min(calibrated_skills, key=lambda k: skills_result[k]['points'])
+            # Fuerte/débil solo entre skills con suficientes mapas propios (si ninguna llega, entre todas)
+            confident = [
+                k for k in calibrated_skills if not skills_result[k].get('low_confidence')
+            ] or calibrated_skills
+            dominant_skill = max(confident, key=lambda k: skills_result[k]['points'])
+            weakest_skill = min(confident, key=lambda k: skills_result[k]['points'])
             sorted_stars = sorted([skills_result[k]['stars'] for k in calibrated_skills], reverse=True)
         else:
             dominant_skill = skills_def[0] if skills_def else "N/A"
@@ -1197,10 +1201,16 @@ def _eligible_skills(f: PlayFeatures, mode_clean: str, raw_weights: dict, benchm
     return eligible_skills
 
 
+MIN_SKILL_MAPS = 3
+
+
 def _aggregate_skill(skill: str, scored_plays: list, lang: str) -> dict:
     """Nota final de una skill: media ponderada (0.88^i) de sus 15 mejores mapas elegibles."""
     # Filtrar jugadas cualificadas para esta habilidad; si hay < 3, complementar suavemente con las mejores secundarias (factor 0.90)
     qualifying_plays = [p for p in scored_plays if skill in p.get('eligible_skills', set())]
+    # Cuántos mapas ponen a prueba esta skill de verdad. Con menos de MIN_SKILL_MAPS la nota es una
+    # estimación (se completa con otros mapas): la tarjeta la marca con "≈" y no cuenta para fuerte/débil.
+    eligible_maps = len(qualifying_plays)
     if len(qualifying_plays) < 3 and scored_plays:
         existing_ids = {id(p) for p in qualifying_plays}
         fallback_candidates = sorted(
@@ -1261,6 +1271,8 @@ def _aggregate_skill(skill: str, scored_plays: list, lang: str) -> dict:
             }
             for m in top_3
         ],
+        'eligible_maps': eligible_maps,
+        'low_confidence': eligible_maps < MIN_SKILL_MAPS,
     }
 
 
