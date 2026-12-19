@@ -302,7 +302,10 @@ def test_chat_usage_never_in_proactive_turns():
 
     from handlers import dalet_nlpchat
 
-    src = inspect.getsource(dalet_nlpchat.DaletNLPChat)
+    # Spec-034: el chat está partido en mixins; se revisa la clase y todas sus bases.
+    src = "".join(
+        inspect.getsource(c) for c in dalet_nlpchat.DaletNLPChat.__mro__ if c.__module__.startswith("handlers.")
+    )
     i = src.index("_record_chat_usage(message.author")
     guard = src[max(0, i - 400) : i]
     assert 'if trigger_type != "proactive":' in guard
