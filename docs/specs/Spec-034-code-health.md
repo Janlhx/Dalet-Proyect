@@ -91,6 +91,23 @@ Nota: el comentario de "dashboard de 2.5k líneas inline" ya no es cierto desde 
   `recommend` se queda como está: su parte común es una sola llamada a `recommend_beatmaps_smart`, lo distinto es leer argumentos.
   Resultado: `dalet_osucommands.py` 1346 → 1079 líneas, `dalet_slash_commands.py` 1706 → 1417 (la lógica vive una vez en `osu_actions.py`, 617); 654 tests.
 
+## Resultado fases 2 a 4 (19 dic 2026)
+- Fase 2 (`spec-034-2-split-files`): clases grandes partidas en *mixins* (una clase base hereda de varias
+  clases pequeñas, una por tema), sin tocar el cuerpo de los métodos. El archivo original queda como punto de
+  entrada y reexporta lo de antes, así ningún import se rompe.
+  `services/osu/` (users, beatmaps, pp, recommend, common), `handlers/slash/` (general, osu, admin),
+  `handlers/prefix/` (osu_account, osu_cards, osu_maps), `ui/osu_cards/` (filters, plays, charts, profile, compare, maps).
+  Pendiente: `handlers/slash/osu.py` (738), `dalet_osuanalyzer.py` (1049) y `dalet_nlpchat.py` (1078) siguen por encima de 600.
+- Fase 3 (`spec-034-3-persist-telemetry`): `CommandStatsDaily`, `AIStatsDaily` y `BotErrorsDaily` en Turso, una fila
+  por día que se suma con UPSERT. Sin IDs ni nombres de usuario. El dashboard lee los comandos de Turso y usa
+  SQLite local solo si Turso no tiene datos.
+- Fase 4 (`spec-034-4-dashboard-v2`): `services/dashboard/` (health, telemetry, data, pages). Frontend en
+  `ui/static/dashboard/css|js`, un archivo por tema, que se concatenan en orden de nombre. Movimiento nuevo
+  (`90-motion.css/js`): KPIs que cuentan hasta el valor nuevo, skeleton mientras cargan, entrada de sección,
+  elevación al pasar el mouse, punto en vivo que late; todo apagado con `prefers-reduced-motion`.
+  No se hizo (queda para la fase 5): vistas nuevas con más datos (p. ej. gráfico de `AIStatsDaily` y `BotErrorsDaily`)
+  ni actualización por SSE.
+
 ## Presupuesto
 Fases 0 y 1 son las de más valor por costo. 2 y 3 son medianas. La 4 es la más grande (la 4b sobre todo);
 si el uso de la semana no alcanza, 4b pasa a la semana siguiente sin bloquear nada.

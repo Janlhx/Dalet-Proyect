@@ -1,0 +1,23 @@
+/* Dalet dashboard (Spec-025).
+   Rule of thumb: surfaces are grayscale. Color only means something:
+   pink = Dalet herself, green / amber / red = status. Every status also has a word. */
+:root {
+    --bg: #0f1012;
+    --surface: #16171a;
+    --surface-2: #1d1f23;
+    --border: #26282d;
+    --border-soft: #1f2125;
+    --text: #e6e6e6;
+    --muted: #a1a3aa;
+    --faint: #8a8c93;
+    --accent: #e0527f;
+    --accent-soft: #3a2330;
+    --up: #3fb950;
+    --warn: #d29922;
+    --down: #f85149;
+    --off: #3a3d44;
+    --nodata: #222428;
+    --radius: 8px;
+    --font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
