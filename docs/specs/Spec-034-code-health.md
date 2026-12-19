@@ -12,7 +12,7 @@ cosas que lo hacen difícil de mantener y que se notan como "hecho a prisa":
 | Archivos gigantes | `services/osu_service.py` 1722 líneas, `handlers/dalet_slash_commands.py` 1706, `handlers/dalet_osu_presenter.py` 1656, `handlers/dalet_osucommands.py` 1346, `handlers/modules/dalet_osuanalyzer.py` 1038, `handlers/dalet_nlpchat.py` 1014 |
 | Lógica duplicada slash / `d.` | `slash_recent` hace él mismo: buscar cuenta vinculada → `get_user` → `get_user_recent_scores` → filtrar → enriquecer pp → construir embed → voz de Dalet. El comando `d.rs/rb/rp` repite la misma cadena. Un arreglo hay que hacerlo dos veces. |
 | Textos fuera de `ui/locales.py` | Ej.: `"no tienes cuenta vinculada."` escrito a mano dentro del slash. |
-| Fines de línea mezclados | `git ls-files --eol`: 219 archivos CRLF, 25 LF, sin `.gitattributes`. Los diffs salen "todo cambiado" cuando solo cambió una línea. |
+| Fines de línea sin regla | Sin `.gitattributes`. Dentro del repo ya todo era LF; el CRLF que se ve en Windows viene de `core.autocrlf=true`. La regla lo deja explícito para cualquier máquina y para CI. |
 | Sin formateador ni linter | No hay `ruff`/`black` en `requirements-dev.txt` ni en CI. Estilo e imports varían por archivo. |
 | Datos que se pierden en cada deploy | `analytics_repository.py`: `CommandUsage`, `AIInteractions` y `BotErrors` viven solo en SQLite local, que Render borra en cada deploy. |
 | Dashboard | Ya está separado en 4 archivos (`dashboard.html` 241, `dashboard.css` 202, `dashboard.js` 544, `dashboard_service.py` 690). No es un archivo de miles de líneas, pero el JS es un solo script y el backend mezcla login, rutas y recolección de datos. |
@@ -74,6 +74,22 @@ Nota: el comentario de "dashboard de 2.5k líneas inline" ya no es cierto desde 
 - Activar más reglas de `ruff` (`B`, `UP`, `SIM`) y arreglar lo que salga.
 - Nombres y comentarios consistentes (un idioma por archivo), quitar código muerto.
 - Medir: latencia de comandos osu! (logs de `OsuService._request`), uso de memoria en Render, consultas Turso lentas; optimizar solo lo que los números muestren.
+
+## Resultado fases 0 y 1 (17 dic 2026)
+- Fase 0 (`spec-034-0-tooling`): `.gitattributes`, `ruff==0.17.8` en dev y CI, 19 imports y 5 variables sin usar fuera,
+  imports ordenados, `ruff format` en un commit aparte listado en `.git-blame-ignore-revs`. 630 tests en verde.
+- Fase 1 (`spec-034-1-osu-actions`, sobre la fase 0): `handlers/modules/osu_actions.py` con `profile_card`, `recent_card`,
+  `top_card` y `sync_snapshot`. `/op`·`d.op`, `/recent`·`d.rs/rp`, `/top`·`d.top/rb` ya llaman a la misma acción.
+  Diferencias que existían entre las dos copias y quedan unificadas:
+  - el snapshot diario tenía cooldown de 3 min solo en `d.`; ahora también en `/`.
+  - "no tiene top plays" estaba escrito a mano en español (distinto en / y d.); ahora es `osu.top_none_user` en ES y EN.
+  - el gráfico de pp de `d.top` usaba el nombre tal como lo escribiste; ahora usa el nombre real del jugador, como `/top`.
+  - `build_top_card` se llamaba con dos firmas distintas; ahora con una sola.
+  Después se sumaron `firsts_card`, `rank_card`, `progress_card`, `map_card`, `compare_card`, `skills_card` y
+  `usercompare_card`. Cambios de paso: `/skills` ahora también guarda el snapshot diario (como `d.skills`),
+  el aviso "sin mejores jugadas" sale en ES y EN (`osu.skills_none`) y el título de `d.rank` usa `rank.title` como `/rank`.
+  `recommend` se queda como está: su parte común es una sola llamada a `recommend_beatmaps_smart`, lo distinto es leer argumentos.
+  Resultado: `dalet_osucommands.py` 1346 → 1079 líneas, `dalet_slash_commands.py` 1706 → 1417 (la lógica vive una vez en `osu_actions.py`, 617); 654 tests.
 
 ## Presupuesto
 Fases 0 y 1 son las de más valor por costo. 2 y 3 son medianas. La 4 es la más grande (la 4b sobre todo);

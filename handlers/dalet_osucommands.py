@@ -1,21 +1,16 @@
-import asyncio
 import logging
-import time
 import typing
 
 import discord
 from discord.ext import commands
 
 from handlers.dalet_osu_presenter import OsuPresenter
-from handlers.modules.dalet_osuanalyzer import OsuAnalyzer
+from handlers.modules import osu_actions
 from handlers.modules.osu_achievements_view import (
     achievement_args,
     achievements_response,
-    add_teaser_field,
-    teaser_rows,
 )
 from handlers.modules.osu_achievements_view import clean_mode as clean_achievement_mode
-from handlers.modules.osu_card_voice import finish_profile_card, finish_recent_card, finish_top_card
 from handlers.modules.osu_coach_view import pick_replay, run_coach
 from services.osu_service import OsuService, OsuUserNotFoundError
 from ui.atoms import DaletAtoms
@@ -145,7 +140,6 @@ class OsuHandler(commands.Cog, name="osu!"):
         self.bot = bot
         self.osu = bot.osu_service
         self.repo = bot.osu_repo
-        self._snap_cooldowns: dict[int, float] = {}
 
     async def cog_check(self, ctx) -> bool:
         """Spec-016: cooldown por usuario compartido con los slash commands de osu!."""
@@ -276,34 +270,8 @@ class OsuHandler(commands.Cog, name="osu!"):
     async def _maybe_snapshot(
         self, discord_id: int, queried_username: str, user_data: dict, mode: str = "osu", server: str = "bancho"
     ):
-        """Actualiza estadísticas cacheadas y snapshot diario si el usuario consultó su propia cuenta en Bancho."""
-        if server != "bancho":
-            return
-        try:
-            linked = await self.repo.get_linked_username(discord_id, server="bancho")
-            if not linked or linked.lower() != queried_username.lower():
-                return
-
-            stats = user_data.get("statistics", {}) or {}
-            pp = float(stats.get("pp", 0.0) or 0.0)
-            global_rank = stats.get("global_rank")
-            country_rank = stats.get("country_rank")
-            accuracy = float(stats.get("hit_accuracy", 0.0) or 0.0)
-            queried_mode = (mode or user_data.get("playmode", "osu") or "osu").lower().strip()
-
-            await self.repo.update_cached_stats(
-                discord_id, user_data["username"], pp, global_rank, country_rank, accuracy, mode=queried_mode
-            )
-
-            now = time.time()
-            if now - self._snap_cooldowns.get(discord_id, 0) >= 180:
-                await self.bot.analytics_repo.record_osu_snapshot(
-                    discord_id, pp, global_rank, country_rank, accuracy, queried_mode
-                )
-                self._snap_cooldowns[discord_id] = now
-
-        except Exception as e:
-            logger.debug(f"[OsuSnapshot] Error no crítico: {e}")
+        """Actualiza stats cacheadas y snapshot diario si consultó su propia cuenta (compartido con /)."""
+        await osu_actions.sync_snapshot(self.bot, discord_id, queried_username, user_data, mode=mode, server=server)
 
     # ------------------------------------------------------------------
     # d.lang / d.language — Preferencia de idioma personal o de servidor
@@ -538,6 +506,18 @@ class OsuHandler(commands.Cog, name="osu!"):
     # d.op — Perfil (con atajos Bathbot/owo: d.opm, d.opt, d.opc)
     # ------------------------------------------------------------------
 
+    async def _send_card(self, ctx, reply: osu_actions.CardReply) -> None:
+        """Envía lo que devolvió una acción compartida y corre sus pasos posteriores."""
+        if reply.text:
+            await ctx.send(reply.text)
+            return
+        if reply.file:
+            msg = await ctx.send(embed=reply.embed, file=reply.file)
+        else:
+            msg = await ctx.send(embed=reply.embed)
+        if reply.finish:
+            await reply.finish(msg)
+
     async def _run_profile(self, ctx, args: str | None, default_mode: str = "osu"):
         username, mode, server = await self._parse_args(ctx, args, default_mode=default_mode)
         if not username:
@@ -546,25 +526,16 @@ class OsuHandler(commands.Cog, name="osu!"):
         server_lang = await self._resolve_lang(ctx)
         try:
             async with ctx.typing():
-                user = await self.osu.get_user(username, mode, server=server)
-
-            embed = OsuPresenter.build_profile_card(user, mode, lang=server_lang)
-            msg = await ctx.send(embed=embed)
-            await self._maybe_snapshot(ctx.author.id, username, user, mode=mode, server=server)
-            # Spec-032: logros de perfil (pp total, rank) si es tu cuenta vinculada
-            await finish_profile_card(
-                self.bot,
-                msg,
-                embed,
-                discord_id=ctx.author.id,
-                server_id=ctx.guild.id if ctx.guild else None,
-                queried_username=username,
-                server=server,
-                mode=mode,
-                user_data=user,
-                lang=server_lang,
-            )
-
+                reply = await osu_actions.profile_card(
+                    self.bot,
+                    username=username,
+                    mode=mode,
+                    server=server,
+                    lang=server_lang,
+                    discord_id=ctx.author.id,
+                    server_id=ctx.guild.id if ctx.guild else None,
+                )
+            await self._send_card(ctx, reply)
         except Exception as e:
             logger.error(f"Error en op para {username} ({server}): {e}")
             srv_label = OsuPresenter.server_title(server)
@@ -585,64 +556,24 @@ class OsuHandler(commands.Cog, name="osu!"):
         )
         if not username:
             return
-        if filter_by not in ("last", "best", "pass"):
-            filter_by = default_filter
 
         server_lang = await self._resolve_lang(ctx)
         try:
-            fetch_limit = 50 if (filter_by != "last" or mods_filter) else 1
-            include_fails = 0 if filter_by == "pass" else 1
             async with ctx.typing():
-                user = await self.osu.get_user(username, mode, server=server)
-                recent = await self.osu.get_user_recent_scores(
-                    user["id"], mode, limit=fetch_limit, include_fails=include_fails, server=server
+                reply = await osu_actions.recent_card(
+                    self.bot,
+                    username=username,
+                    mode=mode,
+                    filter_by=filter_by,
+                    mods=mods_filter,
+                    server=server,
+                    lang=server_lang,
+                    discord_id=ctx.author.id,
+                    server_id=ctx.guild.id if ctx.guild else None,
+                    channel_id=ctx.channel.id,
+                    default_filter=default_filter,
                 )
-
-            if not recent:
-                return await ctx.send(
-                    f"{DaletAtoms.GLYPH_POINTER} {t('osu.no_recent', server_lang, username=username, mode=mode)}"
-                )
-
-            filtered = OsuPresenter.filter_recent_scores(recent, filter_by=filter_by, mods_filter=mods_filter)
-            if not filtered:
-                return await ctx.send(
-                    f"{DaletAtoms.GLYPH_POINTER} {t('osu.no_recent_filtered', server_lang, username=username, mode=mode)}"
-                )
-
-            target_list = filtered[:1]
-            await self.osu.enrich_scores_with_attributes(target_list, mode=mode)
-            if hasattr(self.osu, "enrich_scores_with_pp"):
-                await self.osu.enrich_scores_with_pp(target_list, mode=mode, max_maps=1)
-
-            bm0 = (target_list[0].get("beatmap") or {}) if target_list else {}
-            if bm0.get("id") and hasattr(self.osu, "remember_channel_map"):
-                self.osu.remember_channel_map(ctx.channel.id, int(bm0["id"]), mode)
-
-            embed = OsuPresenter.build_recent_card(
-                user.get("username", username),
-                mode,
-                target_list[0],
-                user_data=user,
-                lang=server_lang,
-                filter_by=filter_by,
-                mods_filter=mods_filter,
-            )
-            msg = await ctx.send(embed=embed)
-            # Spec-029: hitos + línea de Dalet (edita el mensaje ya enviado)
-            await finish_recent_card(
-                self.bot,
-                msg,
-                embed,
-                discord_id=ctx.author.id,
-                server_id=ctx.guild.id if ctx.guild else None,
-                queried_username=username,
-                server=server,
-                mode=mode,
-                play=target_list[0],
-                user_data=user,
-                lang=server_lang,
-            )
-
+            await self._send_card(ctx, reply)
         except Exception as e:
             logger.error(f"Error en orecent ({server}): {e}")
             await ctx.send(f"{DaletAtoms.GLYPH_POINTER} error obteniendo jugada reciente de '{username}'.")
@@ -668,62 +599,23 @@ class OsuHandler(commands.Cog, name="osu!"):
         )
         if not username:
             return
-        if sort_by == "best":
-            sort_by = "pp"
-        elif sort_by not in ("pp", "recent", "acc"):
-            sort_by = default_sort
 
         server_lang = await self._resolve_lang(ctx)
         try:
             async with ctx.typing():
-                user = await self.osu.get_user(username, mode, server=server)
-                best = await self.osu.get_user_best_scores(user["id"], mode, limit=100, server=server)
-
-            if not best:
-                return await ctx.send(f"{DaletAtoms.GLYPH_POINTER} **{username}** no tiene plays en {mode}.")
-
-            filtered_best = OsuPresenter.filter_and_sort_top_scores(best, sort_by=sort_by, mods_filter=mods_filter)
-            if not filtered_best:
-                return await ctx.send(
-                    f"{DaletAtoms.GLYPH_POINTER} {t('osu.top_none_filtered', server_lang, username=username, mode=mode)}"
+                reply = await osu_actions.top_card(
+                    self.bot,
+                    username=username,
+                    mode=mode,
+                    sort_by=sort_by,
+                    mods=mods_filter,
+                    server=server,
+                    lang=server_lang,
+                    discord_id=ctx.author.id,
+                    server_id=ctx.guild.id if ctx.guild else None,
+                    default_sort=default_sort,
                 )
-
-            await self.osu.enrich_scores_with_attributes(filtered_best[:5], mode=mode)
-            if hasattr(self.osu, "enrich_scores_with_pp"):
-                await self.osu.enrich_scores_with_pp(filtered_best[:5], mode=mode, max_maps=5)
-
-            embed = OsuPresenter.build_top_card(
-                user,
-                filtered_best,
-                mode=mode,
-                lang=server_lang,
-                sort_by=sort_by,
-                mods_filter=mods_filter,
-            )
-
-            chart_file = OsuPresenter.generate_pp_chart(username, filtered_best, lang=server_lang)
-            if chart_file:
-                embed.set_image(url="attachment://pp_distribution.png")
-                msg = await ctx.send(embed=embed, file=chart_file)
-            else:
-                msg = await ctx.send(embed=embed)
-            # Spec-029: hitos + línea de Dalet (edita el mensaje ya enviado)
-            await finish_top_card(
-                self.bot,
-                msg,
-                embed,
-                discord_id=ctx.author.id,
-                server_id=ctx.guild.id if ctx.guild else None,
-                queried_username=username,
-                server=server,
-                mode=mode,
-                scores=best,
-                shown=filtered_best,
-                user_data=user,
-                lang=server_lang,
-                sort_by=sort_by,
-            )
-
+            await self._send_card(ctx, reply)
         except Exception as e:
             logger.error(f"Error en otop ({server}): {e}")
             await ctx.send(f"{DaletAtoms.GLYPH_POINTER} error obteniendo top plays de '{username}'.")
@@ -777,77 +669,10 @@ class OsuHandler(commands.Cog, name="osu!"):
 
         try:
             async with ctx.typing():
-                u1_data, u2_data = await asyncio.gather(
-                    self.osu.get_user(u1_name, mode, server=server),
-                    self.osu.get_user(u2_name, mode, server=server),
+                reply = await osu_actions.usercompare_card(
+                    self.bot, player1=u1_name, player2=u2_name, mode=mode, server=server, lang=server_lang
                 )
-
-                b1, b2 = await asyncio.gather(
-                    self.osu.get_user_best_scores(u1_data["id"], mode=mode, limit=100, server=server),
-                    self.osu.get_user_best_scores(u2_data["id"], mode=mode, limit=100, server=server),
-                    return_exceptions=True,
-                )
-                b1_list = b1 if isinstance(b1, list) else []
-                b2_list = b2 if isinstance(b2, list) else []
-
-                await asyncio.gather(
-                    self.osu.enrich_scores_with_attributes(b1_list[:12], mode=mode),
-                    self.osu.enrich_scores_with_attributes(b2_list[:12], mode=mode),
-                    return_exceptions=True,
-                )
-
-                skills1 = OsuAnalyzer.calculate_skills(b1_list, mode=mode, lang=server_lang)
-                skills2 = OsuAnalyzer.calculate_skills(b2_list, mode=mode, lang=server_lang)
-                common_maps = OsuAnalyzer.find_common_top_maps(b1_list, b2_list, limit=3)
-
-                verdict_text = None
-                try:
-                    pp1 = float((u1_data.get("statistics") or {}).get("pp") or 0.0)
-                    pp2 = float((u2_data.get("statistics") or {}).get("pp") or 0.0)
-                    dom1 = skills1.get("dominant_skill", "Aim")
-                    dom2 = skills2.get("dominant_skill", "Aim")
-                    cw1 = common_maps.get("wins1", 0)
-                    cw2 = common_maps.get("wins2", 0)
-                    tot_c = common_maps.get("total_common", 0)
-                    is_es = server_lang.startswith("es")
-                    if is_es:
-                        cmp_prompt = (
-                            f"ROL: Eres Dalet, analista mordaz de osu! ({mode}).\n"
-                            f"TAREA: Escribe un veredicto de duelo (MÁX 2 ORACIONES CORTAS, 25-35 palabras) entre {u1_data.get('username', u1_name)} ({pp1:.0f}pp, fuerte en {dom1}) "
-                            f"y {u2_data.get('username', u2_name)} ({pp2:.0f}pp, fuerte en {dom2}). "
-                            f"Mapas en común en su Top: {tot_c} ({cw1} a {cw2}). Di quién domina y por qué con sarcasmo ingenioso sin ser cruel."
-                        )
-                        sys_ov = "Eres Dalet. Da un veredicto técnico y sarcástico de 1-2 oraciones sobre este duelo de osu!."
-                    else:
-                        cmp_prompt = (
-                            f"ROLE: You are Dalet, sharp osu! analyst ({mode}).\n"
-                            f"TASK: Write a 1-2 sentence duel verdict (25-35 words) comparing {u1_data.get('username', u1_name)} ({pp1:.0f}pp, best at {dom1}) "
-                            f"vs {u2_data.get('username', u2_name)} ({pp2:.0f}pp, best at {dom2}). "
-                            f"Shared Top Maps: {tot_c} ({cw1}-{cw2}). Declare who takes the crown with witty dry humor."
-                        )
-                        sys_ov = "You are Dalet. Give a sharp 1-2 sentence technical verdict on this osu! duel."
-                    verdict_text = await self.bot.nlp_service.generate_reply(
-                        cmp_prompt,
-                        "Compare Verdict",
-                        u1_name,
-                        max_tokens_override=280,
-                        system_prompt_override=sys_ov,
-                        language=server_lang,
-                    )
-                except Exception:
-                    verdict_text = None
-
-                embed = OsuPresenter.build_compare_card(
-                    u1_data,
-                    u2_data,
-                    skills1=skills1,
-                    skills2=skills2,
-                    mode=mode,
-                    lang=server_lang,
-                    common_maps_data=common_maps,
-                    verdict_text=verdict_text,
-                )
-            await ctx.send(embed=embed)
+            await self._send_card(ctx, reply)
         except Exception as e:
             logger.error(f"Error en compare: {e}")
             await ctx.send(f"{DaletAtoms.GLYPH_POINTER} error comparando perfiles.")
@@ -875,64 +700,8 @@ class OsuHandler(commands.Cog, name="osu!"):
 
         try:
             async with ctx.typing():
-                guild_member_ids = {str(m.id) for m in ctx.guild.members if not m.bot}
-                all_rows = await self.repo.get_ranking(mode=mode, limit=500)
-
-                def _get_val(r, *keys, default=""):
-                    if isinstance(r, dict):
-                        for k in keys:
-                            if k in r and r[k] is not None:
-                                return r[k]
-                        return default
-                    for k in keys:
-                        try:
-                            v = r[k]
-                            if v is not None:
-                                return v
-                        except Exception:
-                            pass
-                    return default
-
-                server_rows = []
-                for row in all_rows:
-                    uid = str(_get_val(row, "UserID", "userid", 0, default=""))
-                    if uid and uid in guild_member_ids:
-                        server_rows.append(row)
-                        if len(server_rows) >= 15:
-                            break
-
-            if not server_rows:
-                return await ctx.send(f"{DaletAtoms.GLYPH_POINTER} {t('rank.empty', server_lang)}")
-
-            mode_label = OsuPresenter.mode_title(mode)
-            title_txt = (
-                f"✦ Ranking osu! del Servidor — {mode_label}"
-                if server_lang.startswith("es")
-                else f"✦ Server osu! Leaderboard — {mode_label}"
-            )
-            embed = discord.Embed(title=title_txt, color=DaletAtoms.COLOR_PRIMARY)
-
-            lines = []
-            medals = ["✦", "◈", "◇"]
-            for i, row in enumerate(server_rows):
-                medal = medals[i] if i < 3 else f"`#{i + 1}`"
-                osu_name = _get_val(row, "OsuUsername", "osuusername", "UserName", "username", 1, default="??")
-                pp = float(_get_val(row, "PP", "pp", 5, default=0) or 0)
-                acc = float(_get_val(row, "Accuracy", "accuracy", 8, default=0) or 0)
-                gr = _get_val(row, "GlobalRank", "globalrank", 6, default=None)
-                gr_str = f" │ `#{int(gr):,}`" if gr else ""
-                lines.append(f"{medal} **{osu_name}** — **{pp:,.0f}pp** │ `{acc:.2f}%`{gr_str}")
-
-            embed.description = "\n\n".join(lines)
-            footer_txt = (
-                f"{len(server_rows)} jugadores vinculados en este servidor"
-                if server_lang.startswith("es")
-                else f"{len(server_rows)} linked players in this server"
-            )
-            DaletMolecules_footer = f"{footer_txt} {DaletAtoms.GLYPH_PIPE} osu! {mode_label}"
-            embed.set_footer(text=DaletMolecules_footer)
-            await ctx.send(embed=embed)
-
+                reply = await osu_actions.rank_card(self.bot, guild=ctx.guild, mode=mode, lang=server_lang)
+            await self._send_card(ctx, reply)
         except Exception as e:
             logger.error(f"Error en rank: {e}")
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} {t('rank.error', server_lang)}")
@@ -946,75 +715,10 @@ class OsuHandler(commands.Cog, name="osu!"):
         """Muestra tu gráfico de progreso de PP a lo largo del tiempo."""
         member = member or ctx.author
         server_lang = await self._resolve_lang(ctx)
-        mode_clean = (mode or "osu").lower().strip()
-        mode_clean = {"std": "osu", "standard": "osu", "ctb": "fruits", "catch": "fruits"}.get(mode_clean, mode_clean)
-        if mode_clean not in ("osu", "taiko", "fruits", "mania"):
-            mode_clean = "osu"
-
         try:
             async with ctx.typing():
-                history = await self.bot.analytics_repo.get_osu_progress(member.id, mode=mode_clean, limit=30)
-                username = await self.repo.get_linked_username(member.id, server="bancho")
-                if (not history or len(history) < 2) and username:
-                    try:
-                        live_user = await self.osu_service.get_user(username, mode=mode_clean)
-                        if live_user and isinstance(live_user, dict):
-                            st = live_user.get("statistics", {}) or {}
-                            await self.bot.analytics_repo.record_osu_snapshot(
-                                member.id,
-                                float(st.get("pp", 0.0) or 0.0),
-                                st.get("global_rank"),
-                                st.get("country_rank"),
-                                float(st.get("hit_accuracy", 0.0) or 0.0),
-                                mode_clean,
-                            )
-                            history = await self.bot.analytics_repo.get_osu_progress(
-                                member.id, mode=mode_clean, limit=30
-                            )
-                    except Exception as snap_err:
-                        logger.debug(f"[ProgressSnapshot] Error tomando snapshot en vivo: {snap_err}")
-
-            if not history or len(history) < 2:
-                snap_count = len(history) if history else 0
-                return await ctx.send(
-                    f"{DaletAtoms.GLYPH_POINTER} {t('osu.progress_need_snapshots', server_lang)} (`{snap_count}/2`)"
-                )
-
-            loop = asyncio.get_running_loop()
-            chart_file = await loop.run_in_executor(
-                None, OsuPresenter.generate_progress_chart, member.display_name, history, server_lang
-            )
-
-            display_name = username or member.display_name
-            embed = discord.Embed(
-                title=f"✦ {t('osu.progress_title', server_lang, username=display_name, mode=OsuPresenter.mode_title(mode_clean))}",
-                color=DaletAtoms.COLOR_PRIMARY,
-            )
-
-            first_pp = float(history[-1]["pp"] or 0.0)
-            last_pp = float(history[0]["pp"] or 0.0)
-            delta = last_pp - first_pp
-            delta_str = f"+{delta:.1f}pp" if delta >= 0 else f"{delta:.1f}pp"
-
-            embed.add_field(
-                name=f"{DaletAtoms.GLYPH_POINTER} {t('osu.progress_summary', server_lang)}",
-                value=(
-                    f"{DaletAtoms.GLYPH_POINTER} **{t('osu.progress_current_pp', server_lang)}**: `{last_pp:,.1f}pp`\n"
-                    f"{DaletAtoms.GLYPH_POINTER} **{t('osu.progress_change', server_lang)}**: `{delta_str}`\n"
-                    f"{DaletAtoms.GLYPH_POINTER} **{t('osu.progress_snapshots', server_lang)}**: `{len(history)}`"
-                ),
-                inline=False,
-            )
-
-            # Spec-032: adelanto de los 3 últimos logros
-            add_teaser_field(embed, await teaser_rows(member.id, mode_clean), server_lang)
-
-            if chart_file:
-                embed.set_image(url="attachment://progress.png")
-                await ctx.send(embed=embed, file=chart_file)
-            else:
-                await ctx.send(embed=embed)
-
+                reply = await osu_actions.progress_card(self.bot, member=member, mode=mode, lang=server_lang)
+            await self._send_card(ctx, reply)
         except Exception as e:
             logger.error(f"Error en progress: {e}")
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} error generando el gráfico de progreso.")
@@ -1108,25 +812,12 @@ class OsuHandler(commands.Cog, name="osu!"):
             return
 
         server_lang = await self._resolve_lang(ctx)
-
         try:
             async with ctx.typing():
-                user = await self.osu.get_user(username, mode, server=server)
-                firsts = await self.osu.get_user_firsts(user["id"], mode, limit=10, server=server)
-
-            if not firsts:
-                return await ctx.send(
-                    f"{DaletAtoms.GLYPH_POINTER} {t('osu.firsts_none', server_lang, username=username, mode=OsuPresenter.mode_title(mode))}"
+                reply = await osu_actions.firsts_card(
+                    self.bot, username=username, mode=mode, server=server, lang=server_lang
                 )
-
-            await self.osu.enrich_scores_with_attributes(firsts[:10], mode=mode)
-            if hasattr(self.osu, "enrich_scores_with_pp"):
-                await self.osu.enrich_scores_with_pp(firsts[:10], mode=mode, max_maps=10)
-            embed = OsuPresenter.build_firsts_card(
-                user.get("username", username), firsts, user_data=user, mode=mode, lang=server_lang
-            )
-            await ctx.send(embed=embed)
-
+            await self._send_card(ctx, reply)
         except Exception as e:
             logger.error(f"Error en op1s: {e}")
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} error obteniendo los #1s de '{username}'.")
@@ -1146,94 +837,16 @@ class OsuHandler(commands.Cog, name="osu!"):
 
         try:
             async with ctx.typing():
-                user = await self.osu.get_user(username, mode, server=server)
-                best = await self.osu.get_user_best_scores(user["id"], mode, limit=100, server=server)
-
-            if not best:
-                return await ctx.send(
-                    f"{DaletAtoms.GLYPH_POINTER} **{username}** no tiene mejores jugadas registradas en {mode}."
+                reply = await osu_actions.skills_card(
+                    self.bot,
+                    username=username,
+                    mode=mode,
+                    mods=mods_filter,
+                    server=server,
+                    lang=server_lang,
+                    discord_id=ctx.author.id,
                 )
-
-            target_scores = best
-            if mods_filter:
-                target_scores = OsuPresenter.filter_and_sort_top_scores(best, sort_by="pp", mods_filter=mods_filter)
-                if not target_scores:
-                    return await ctx.send(
-                        f"{DaletAtoms.GLYPH_POINTER} {t('osu.top_none_filtered', server_lang, username=username, mode=mode)}"
-                    )
-
-            await self.osu.enrich_scores_with_attributes(target_scores[:15], mode=mode)
-
-            # 1. Calcular habilidades ponderadas según el modo
-            skills_data = OsuAnalyzer.calculate_skills(target_scores, mode=mode, lang=server_lang)
-
-            # 2. Construir prompt y fallback consciente de arquetipo y rango (APEX_TITAN, ALL_ROUNDER, SPECIALIST, RISING_GRINDER)
-            verdict_ctx = OsuAnalyzer.build_skill_verdict_context(
-                user.get("username", username),
-                user,
-                skills_data,
-                mode=mode,
-                lang=server_lang,
-                server=server,
-            )
-
-            def _is_valid_roast(txt: str) -> bool:
-                if not txt or not isinstance(txt, str):
-                    return False
-                t_str = txt.strip()
-                words = t_str.split()
-                if len(words) < 5:
-                    return False
-                if t_str[-1] not in ('.', '!', '?', '"', '”', '*'):
-                    return False
-                dangling = (
-                    ' de',
-                    ' que',
-                    ' con',
-                    ' en',
-                    ' por',
-                    ' para',
-                    ' a',
-                    ' del',
-                    ' al',
-                    ' of',
-                    ' to',
-                    ' the',
-                    ' with',
-                    ' and',
-                    ' or',
-                    ' but',
-                    ' in',
-                    ' on',
-                    ' at',
-                )
-                clean_no_punct = t_str.rstrip('.!?*"” ').lower()
-                for d in dangling:
-                    if clean_no_punct.endswith(d):
-                        return False
-                return True
-
-            roast_text = None
-            try:
-                roast_text = await self.bot.nlp_service.generate_reply(
-                    verdict_ctx["micro_prompt"],
-                    "Skill Verdict",
-                    user.get("username", username),
-                    max_tokens_override=350,
-                    system_prompt_override=verdict_ctx["system_override"],
-                    language=server_lang,
-                )
-            except Exception as nlp_err:
-                logger.warning(f"No se pudo generar veredicto para skills ({username}): {nlp_err}")
-
-            if not _is_valid_roast(roast_text):
-                roast_text = verdict_ctx["fallback_text"]
-
-            embed = OsuPresenter.build_skills_card(
-                user, skills_data, roast_text=roast_text, mode=mode, lang=server_lang, mods_filter=mods_filter
-            )
-            await ctx.send(embed=embed)
-            await self._maybe_snapshot(ctx.author.id, username, user, mode=mode, server=server)
+            await self._send_card(ctx, reply)
 
         except Exception as e:
             logger.error(f"Error en d.skills para {username}: {e}", exc_info=True)
@@ -1312,34 +925,19 @@ class OsuHandler(commands.Cog, name="osu!"):
                 resolved_query = f"https://osu.ppy.sh/s/{det_bsid}"
             fallback_mode = det_mode or "osu"
 
-        mode_hint = mode_override or fallback_mode
-
         try:
             async with ctx.typing():
-                resolved = await self.osu.resolve_beatmap(
+                reply = await osu_actions.map_card(
+                    self.bot,
                     query=resolved_query,
                     preferred_id=preferred_id,
-                    mode_hint=mode_hint,
+                    mode_override=mode_override,
+                    fallback_mode=fallback_mode,
+                    mods=mods_list,
+                    lang=server_lang,
+                    channel_id=ctx.channel.id,
                 )
-                if not resolved or not resolved.get("beatmap"):
-                    return await ctx.send(t("osu.map_not_found", server_lang))
-
-                bm = resolved["beatmap"]
-                eff_mode = mode_override or resolved.get("mode") or bm.get("mode") or "osu"
-                bm_id = int(bm.get("id") or 0)
-                pp_table = await self.osu.simulate_map_pp_table(bm_id, mode=eff_mode, mods=mods_list) if bm_id else {}
-
-                if bm_id and hasattr(self.osu, "remember_channel_map"):
-                    self.osu.remember_channel_map(ctx.channel.id, bm_id, eff_mode)
-
-            embed = OsuPresenter.build_map_card(
-                bm,
-                pp_table=pp_table,
-                mode=eff_mode,
-                mods=mods_list,
-                lang=server_lang,
-            )
-            await ctx.send(embed=embed)
+            await self._send_card(ctx, reply)
 
         except Exception as e:
             logger.error(f"Error en d.m ({args}): {e}", exc_info=True)
@@ -1368,52 +966,26 @@ class OsuHandler(commands.Cog, name="osu!"):
         if not resolved_query and not det_bid and det_bsid:
             resolved_query = f"https://osu.ppy.sh/s/{det_bsid}"
 
+        has_explicit_mode = any(
+            tok.lower().startswith("-") and tok.lower().lstrip("-") in MODE_FLAG_ALIASES
+            for tok in (user_filter_args or "").split()
+        )
         try:
             async with ctx.typing():
-                resolved = await self.osu.resolve_beatmap(
+                reply = await osu_actions.compare_card(
+                    self.bot,
+                    username=username,
                     query=resolved_query,
                     preferred_id=det_bid,
+                    mode_override=mode if has_explicit_mode else None,
+                    detected_mode=det_mode,
                     mode_hint=mode,
+                    mods=mods_filter,
+                    server=server,
+                    lang=server_lang,
+                    channel_id=ctx.channel.id,
                 )
-                if not resolved or not resolved.get("beatmap"):
-                    return await ctx.send(t("osu.map_not_found", server_lang))
-
-                bm = resolved["beatmap"]
-                bm_id = int(bm.get("id") or 0)
-                has_explicit_mode = any(
-                    tok.lower().startswith("-") and tok.lower().lstrip("-") in MODE_FLAG_ALIASES
-                    for tok in (user_filter_args or "").split()
-                )
-                eff_mode = mode if has_explicit_mode else (det_mode or bm.get("mode") or mode)
-
-                user = await self.osu.get_user(username, eff_mode, server=server)
-                all_scores = await self.osu.get_user_beatmap_scores(
-                    bm_id, user["id"], mode=eff_mode, server=server, beatmap_data=bm
-                )
-                total_unfiltered = len(all_scores)
-                filtered_scores = (
-                    [s for s in all_scores if OsuPresenter.matches_mods(s, mods_filter)] if mods_filter else all_scores
-                )
-                target_scores = filtered_scores[:6]
-                if target_scores:
-                    await self.osu.enrich_scores_with_attributes(target_scores, mode=eff_mode)
-                    if hasattr(self.osu, "enrich_scores_with_pp"):
-                        await self.osu.enrich_scores_with_pp(target_scores, mode=eff_mode, max_maps=1)
-
-                if bm_id and hasattr(self.osu, "remember_channel_map"):
-                    self.osu.remember_channel_map(ctx.channel.id, bm_id, eff_mode)
-
-            embed = OsuPresenter.build_map_compare_card(
-                user,
-                bm,
-                target_scores,
-                mode=eff_mode,
-                mods_filter=mods_filter,
-                total_unfiltered=total_unfiltered,
-                lang=server_lang,
-            )
-            await ctx.send(embed=embed)
-
+            await self._send_card(ctx, reply)
         except OsuUserNotFoundError as e:
             await ctx.send(f"{DaletAtoms.GLYPH_CROSS} {e}")
         except Exception as e:
