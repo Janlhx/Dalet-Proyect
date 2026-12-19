@@ -327,6 +327,35 @@ class DashboardService:
             return {}
 
     @classmethod
+    def _command_usage_from_turso(cls, days: int, limit: int) -> dict | None:
+        """Comandos más usados desde CommandStatsDaily (Turso). None si no hay Turso o no hay datos."""
+        if not TursoClient.is_available():
+            return None
+        since = f"-{int(days)} days"
+        try:
+            rows = cls._execute_query(
+                "SELECT CommandName AS name, SUM(Uses) AS uses, SUM(Failures) AS failed "
+                "FROM CommandStatsDaily WHERE Day >= date('now', ?) GROUP BY CommandName ORDER BY uses DESC",
+                (since,),
+            )
+        except Exception as e:
+            logger.debug(f"No se pudo leer CommandStatsDaily: {e}")
+            return None
+        if not rows:
+            return None
+        top = [
+            {"name": r.get("name"), "uses": int(r.get("uses") or 0), "failed": int(r.get("failed") or 0), "users": None}
+            for r in rows
+        ]
+        return {
+            "days": days,
+            "total": sum(r["uses"] for r in top),
+            "failed": sum(r["failed"] for r in top),
+            "top": top[: int(limit)],
+            "source": "turso",
+        }
+
+    @classmethod
     def get_command_usage(cls, days: int = 7, limit: int = 10) -> dict:
         """
         Spec-026: comandos más usados en los últimos `days` días (tabla local CommandUsage).
@@ -335,6 +364,11 @@ class DashboardService:
         el archivo de este entorno (dalet_local.db en prod, dalet_dev.db en dev).
         """
         from database.sqlite_manager import DB_PATH
+
+        # Spec-034 fase 3: primero el resumen diario de Turso (sobrevive a los deploys).
+        persisted = cls._command_usage_from_turso(days, limit)
+        if persisted:
+            return persisted
 
         empty = {"days": days, "total": 0, "failed": 0, "top": []}
         if not os.path.exists(DB_PATH):

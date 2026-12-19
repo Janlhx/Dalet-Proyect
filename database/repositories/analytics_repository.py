@@ -14,6 +14,94 @@ class AnalyticsRepository(BaseRepository):
     """
 
     _history_schema_ensured: bool = False
+    _stats_schema_ensured: bool = False
+
+    # ------------------------------------------------------------------
+    # Spec-034 fase 3: resúmenes diarios en Turso (sobreviven a los deploys)
+    # ------------------------------------------------------------------
+    # Las tablas locales (CommandUsage, AIInteractions, BotErrors) viven en SQLite y Render las borra
+    # en cada deploy. Aquí se guarda un resumen por día en Turso: sin IDs ni nombres de usuario
+    # (no es dato personal, así que no depende de privacy.can_store ni de forget_user) y una sola
+    # fila por día/comando/servidor que se va sumando (UPSERT), para gastar pocas escrituras.
+
+    async def _ensure_stats_schema(self):
+        if AnalyticsRepository._stats_schema_ensured:
+            return
+        try:
+            await self.execute("""
+                CREATE TABLE IF NOT EXISTS CommandStatsDaily (
+                    Day TEXT NOT NULL, CommandName TEXT NOT NULL, ServerID INTEGER NOT NULL DEFAULT 0,
+                    Uses INTEGER NOT NULL DEFAULT 0, Failures INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY (Day, CommandName, ServerID)
+                )
+            """)
+            await self.execute("""
+                CREATE TABLE IF NOT EXISTS AIStatsDaily (
+                    Day TEXT NOT NULL, Provider TEXT NOT NULL, TriggerType TEXT NOT NULL,
+                    Calls INTEGER NOT NULL DEFAULT 0, Failures INTEGER NOT NULL DEFAULT 0,
+                    TotalMs INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY (Day, Provider, TriggerType)
+                )
+            """)
+            await self.execute("""
+                CREATE TABLE IF NOT EXISTS BotErrorsDaily (
+                    Day TEXT NOT NULL, ErrorType TEXT NOT NULL, Count INTEGER NOT NULL DEFAULT 0,
+                    LastMsg TEXT, LastContext TEXT, LastAt TEXT,
+                    PRIMARY KEY (Day, ErrorType)
+                )
+            """)
+            AnalyticsRepository._stats_schema_ensured = True
+        except Exception as e:
+            logger.debug(f"No se pudo asegurar esquema de stats diarias: {e}")
+
+    @staticmethod
+    def _today() -> str:
+        return datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+
+    async def _bump_command_stats(self, command_name: str, server_id: int | None, success: bool):
+        await self._ensure_stats_schema()
+        await self.execute(
+            "INSERT INTO CommandStatsDaily (Day, CommandName, ServerID, Uses, Failures) VALUES (?, ?, ?, 1, ?) "
+            "ON CONFLICT(Day, CommandName, ServerID) DO UPDATE SET Uses = Uses + 1, Failures = Failures + excluded.Failures",
+            self._today(),
+            command_name,
+            int(server_id or 0),
+            0 if success else 1,
+        )
+
+    async def _bump_ai_stats(self, provider: str, trigger_type: str, response_time_ms: int, success: bool):
+        await self._ensure_stats_schema()
+        await self.execute(
+            "INSERT INTO AIStatsDaily (Day, Provider, TriggerType, Calls, Failures, TotalMs) VALUES (?, ?, ?, 1, ?, ?) "
+            "ON CONFLICT(Day, Provider, TriggerType) DO UPDATE SET Calls = Calls + 1, "
+            "Failures = Failures + excluded.Failures, TotalMs = TotalMs + excluded.TotalMs",
+            self._today(),
+            provider or "?",
+            trigger_type or "?",
+            0 if success else 1,
+            int(response_time_ms or 0),
+        )
+
+    async def _bump_error_stats(self, error_type: str, error_msg: str, context: str):
+        await self._ensure_stats_schema()
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+        await self.execute(
+            "INSERT INTO BotErrorsDaily (Day, ErrorType, Count, LastMsg, LastContext, LastAt) VALUES (?, ?, 1, ?, ?, ?) "
+            "ON CONFLICT(Day, ErrorType) DO UPDATE SET Count = Count + 1, LastMsg = excluded.LastMsg, "
+            "LastContext = excluded.LastContext, LastAt = excluded.LastAt",
+            self._today(),
+            error_type or "?",
+            str(error_msg)[:500],
+            str(context or "")[:200],
+            now,
+        )
+
+    async def _safe(self, coro):
+        """Un fallo de Turso nunca debe romper el comando ni el registro local."""
+        try:
+            await coro
+        except Exception as e:
+            logger.debug(f"[StatsDaily] no se pudo escribir en Turso: {e}")
 
     # ------------------------------------------------------------------
     # CommandUsage
@@ -28,6 +116,7 @@ class AnalyticsRepository(BaseRepository):
             VALUES (?, ?, ?, ?, ?, ?)
         """
         await SQLiteManager.execute(query, command_name, user_id, user_name, server_id, channel_id, 1 if success else 0)
+        await self._safe(self._bump_command_stats(command_name, server_id, success))
 
         # Opcional: Actualizar el nombre en Postgres de forma asíncrona si el pool existe
         # pero para ahorrar cuota, omitiremos esta llamada frecuente por ahora
@@ -54,6 +143,7 @@ class AnalyticsRepository(BaseRepository):
         await SQLiteManager.execute(
             query, server_id, channel_id, trigger_type, provider, response_time_ms, 1 if success else 0
         )
+        await self._safe(self._bump_ai_stats(provider, trigger_type, response_time_ms, success))
 
     # ------------------------------------------------------------------
     # BotErrors
@@ -66,6 +156,7 @@ class AnalyticsRepository(BaseRepository):
             VALUES (?, ?, ?, ?)
         """
         await SQLiteManager.execute(query, error_type, str(error_msg)[:2000], context, server_id)
+        await self._safe(self._bump_error_stats(error_type, error_msg, context))
 
     # ------------------------------------------------------------------
     # OsuHistory (Persistente en Turso Cloud + SQLite fallback)
