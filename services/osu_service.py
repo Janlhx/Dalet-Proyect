@@ -86,6 +86,11 @@ class OsuService(OsuUsersMixin, OsuBeatmapsMixin, OsuPpMixin, OsuRecommendMixin)
         async with self._auth_lock:
             if not force and self.token and time.time() <= self.token_expiry:
                 return
+            # Si osu! nos devolvió 429 en /oauth/token, no volver a pedir token hasta que pase la espera:
+            # reintentar en cada comando alarga el bloqueo (cada intento cuenta para su límite).
+            blocked_for = getattr(self, "_auth_blocked_until", 0.0) - time.time()
+            if blocked_for > 0:
+                raise OsuRateLimitedError("oauth/token", retry_after=round(blocked_for, 1))
             try:
                 client = self._client()
                 resp = await client.post(
@@ -98,8 +103,17 @@ class OsuService(OsuUsersMixin, OsuBeatmapsMixin, OsuPpMixin, OsuRecommendMixin)
                     },
                     timeout=15.0,
                 )
+                if resp.status_code == 429:
+                    raw = resp.headers.get("Retry-After")
+                    try:
+                        wait = float(raw) if raw else 60.0
+                    except ValueError:
+                        wait = 60.0
+                    self._auth_blocked_until = time.time() + min(max(wait, 30.0), 600.0)
+                    logger.warning(f"[OsuAuth] 429 en oauth/token: sin pedir token por {wait:.0f}s")
                 resp.raise_for_status()
                 data = resp.json()
+                self._auth_blocked_until = 0.0
                 self.token = data["access_token"]
                 self.token_expiry = time.time() + data["expires_in"] - 60
             except Exception:
