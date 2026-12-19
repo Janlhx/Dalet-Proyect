@@ -1,0 +1,51 @@
+/* Spec-034 fase 4: movimiento. Todo se apaga con prefers-reduced-motion. */
+
+:root {
+    --ease: cubic-bezier(.2, .7, .2, 1);
+    --t-fast: 140ms;
+    --t-med: 320ms;
+}
+
+/* cambio de sección: la página entra con un leve fade + subida */
+.page.is-entering { animation: page-in var(--t-med) var(--ease) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* tarjetas y KPIs: elevación suave al pasar el mouse */
+.card, .kpi { transition: transform var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+.card:hover, .kpi:hover { transform: translateY(-2px); border-color: var(--accent-soft); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+
+/* entrada escalonada de tarjetas la primera vez */
+.kpis > .kpi, .page > .card { animation: rise var(--t-med) var(--ease) both; }
+.kpis > .kpi:nth-child(2), .page > .card:nth-child(2) { animation-delay: 40ms; }
+.kpis > .kpi:nth-child(3), .page > .card:nth-child(3) { animation-delay: 80ms; }
+.kpis > .kpi:nth-child(4), .page > .card:nth-child(4) { animation-delay: 120ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* valor que cambió: destello breve del color de acento */
+.kpi-value.bump { animation: bump 600ms var(--ease); }
+@keyframes bump { 0% { color: var(--accent); } 100% { color: inherit; } }
+
+/* skeleton mientras no llegan datos ("-") */
+.kpi-value.is-loading {
+    color: transparent;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s linear infinite;
+    min-width: 4ch;
+    display: inline-block;
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* punto "en vivo": late mientras el auto-refresh está activo */
+.dot.s-up { box-shadow: 0 0 0 0 rgba(63, 185, 80, .6); animation: pulse 2s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(63, 185, 80, .5); } 70% { box-shadow: 0 0 0 6px rgba(63, 185, 80, 0); } 100% { box-shadow: 0 0 0 0 rgba(63, 185, 80, 0); } }
+
+/* barras y medidores crecen en vez de saltar */
+.meter-fill, .bars > * { transition: width var(--t-med) var(--ease), height var(--t-med) var(--ease); }
+
+.nav-item { transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+}
