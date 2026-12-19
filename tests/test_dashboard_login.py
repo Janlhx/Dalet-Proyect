@@ -160,3 +160,11 @@ def test_login_message_is_escaped():
     html = DashboardService.get_login_html("<script>x</script>")
     assert "<script>x</script>" not in html
     assert "&lt;script&gt;" in html
+
+
+def test_null_origin_login_uses_sec_fetch_site(client):
+    """Chrome manda "Origin: null" en el POST del propio formulario con Referrer-Policy estricta (bug en Render)."""
+    ok = _login(client, headers={"Origin": "null", "Sec-Fetch-Site": "same-origin"})
+    assert ok.status_code == 303
+    assert _login(client, headers={"Origin": "null", "Sec-Fetch-Site": "cross-site"}).status_code == 403
+    assert _login(client, headers={"Origin": "null"}).status_code == 403

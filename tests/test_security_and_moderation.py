@@ -110,7 +110,7 @@ class TestDashboardAuthAndHeaders:
         assert resp.data == b"OK"
         assert resp.headers.get("X-Content-Type-Options") == "nosniff"
         assert resp.headers.get("X-Frame-Options") == "DENY"
-        assert resp.headers.get("Referrer-Policy") == "no-referrer"
+        assert resp.headers.get("Referrer-Policy") == "same-origin"
         assert resp.headers.get("X-Permitted-Cross-Domain-Policies") == "none"
 
     def test_api_telemetry_requires_valid_secret_when_configured(self, monkeypatch):

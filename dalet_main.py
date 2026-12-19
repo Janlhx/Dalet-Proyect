@@ -137,7 +137,9 @@ def apply_security_headers(response):
     """Inyecta cabeceras HTTP de seguridad estándar (OWASP) en todas las respuestas."""
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = "no-referrer"
+    # same-origin: el Referer/Origin solo viaja dentro de este sitio (nunca a otros), y así el
+    # navegador manda un Origin real en el POST de /login en vez de "null".
+    response.headers["Referrer-Policy"] = "same-origin"
     response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
     if request.path.startswith("/api/") or request.path in ("/", "/dashboard", "/login"):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
@@ -155,8 +157,12 @@ def drop_legacy_key_param():
 def _same_origin_post() -> bool:
     """Si el navegador manda Origin, tiene que ser este mismo sitio (anti-CSRF básico)."""
     origin = request.headers.get("Origin")
-    if not origin or origin == "null":
-        return origin != "null"
+    if origin == "null":
+        # Con Referrer-Policy estricta, algunos navegadores mandan "Origin: null" incluso en un POST
+        # del propio sitio. Ahí manda Sec-Fetch-Site, que el navegador fija y una web ajena no puede falsear.
+        return request.headers.get("Sec-Fetch-Site") == "same-origin"
+    if not origin:
+        return True
     return urlparse(origin).netloc == request.host
 
 
