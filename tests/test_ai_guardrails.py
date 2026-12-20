@@ -215,7 +215,10 @@ class TestAIGuardrails(unittest.TestCase):
         self.assertIn("ATRIBUCIÓN ESTRICTA DE PARTICIPANTES EN EL HISTORIAL", formatted)
         self.assertIn("Son participantes distintos en la misma sala", formatted)
         self.assertIn("CONCORDANCIA DE GÉNERO CON cnchamster", formatted)
-        self.assertIn("trátala siempre en femenino", formatted)
+        self.assertIn("Si usa marcadores femeninos", formatted)
+        self.assertIn("Si usa marcadores masculinos", formatted)
+        self.assertIn("habla en neutro", formatted)
+        self.assertIn("Nunca asumas femenino ni masculino por defecto", formatted)
 
     def test_system_prompt_anti_cruelty_and_natural_banter(self):
         """Verifica que el prompt instruya naturalidad orgánica de Discord ante afecto y proyectos comunitarios."""
