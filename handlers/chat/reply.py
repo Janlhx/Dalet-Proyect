@@ -72,6 +72,66 @@ class ChatReplyMixin:
 
         return _cb
 
+    async def _build_mentioned_users_public_context(self, message: discord.Message, server_id: int | None) -> str:
+        """Resumen público de terceros mencionados EN EL MISMO SERVIDOR (nunca en DM, nunca memorias L1/L2/L3)."""
+        if not server_id or not getattr(message, "mentions", None):
+            return ""
+        user_repo = getattr(self.bot, "user_repo", None)
+        if not user_repo or not hasattr(user_repo, "get_user_public_messages_in_server"):
+            return ""
+
+        from services.privacy_service import privacy
+
+        blocks = []
+        seen_ids = set()
+        bot_id = self.bot.user.id if self.bot.user else None
+        for mentioned in message.mentions:
+            uid = getattr(mentioned, "id", None)
+            if not uid or uid in seen_ids or uid == bot_id or uid == message.author.id:
+                continue
+            if getattr(mentioned, "bot", False):
+                continue
+            seen_ids.add(uid)
+            if len(seen_ids) > 2:
+                break
+
+            try:
+                if not await privacy.can_store(uid, server_id):
+                    blocks.append(
+                        f"[Resumen público de {mentioned.display_name}]: Esta persona desactivó el registro de mensajes; no des datos ni resúmenes sobre ella."
+                    )
+                    continue
+                msgs = await user_repo.get_user_public_messages_in_server(uid, server_id, limit=6)
+                stats = None
+                if hasattr(user_repo, "get_user_social_stats"):
+                    try:
+                        stats = await user_repo.get_user_social_stats(uid, server_id)
+                    except Exception:
+                        stats = None
+            except Exception as e:
+                logger.debug(f"Error cargando resumen público de {uid} en servidor {server_id}: {e}")
+                continue
+
+            if not msgs and not stats:
+                continue
+
+            parts = []
+            if stats and stats.get("total_messages"):
+                parts.append(f"{stats['total_messages']} mensajes registrados en este servidor")
+            if msgs:
+                snippets = " | ".join(
+                    f'"{(m.get("content") or "").replace(chr(10), " ")[:110]}"' for m in msgs if m.get("content")
+                )
+                if snippets:
+                    parts.append(f"mensajes públicos recientes aquí: {snippets}")
+            if parts:
+                blocks.append(
+                    f"[Resumen público de {mentioned.display_name} en ESTE servidor (solo chat público aquí)]: "
+                    + "; ".join(parts)
+                )
+
+        return "\n".join(blocks)
+
     async def generate_response(
         self,
         message: discord.Message,
@@ -260,22 +320,33 @@ class ChatReplyMixin:
             if ref_summary:
                 context = f"{ref_summary}\n\n{context}" if context else ref_summary
 
-            # Inyectar miembros activos solo si es contextualmente relevante
+            # En servidor (nunca en DM): resumen público acotado de terceros mencionados en este server
+            if message.guild and is_direct_mention:
+                mentioned_public_ctx = await self._build_mentioned_users_public_context(message, server_id)
+                if mentioned_public_ctx:
+                    context = f"{context}\n\n{mentioned_public_ctx}" if context else mentioned_public_ctx
+
+            # Inyectar miembros activos solo si es contextualmente relevante (DMChannel no tiene .members)
             active_users = ""
             content_lower_probe = clean_content.lower()
-            if any(k in content_lower_probe for k in ("quién", "quien", "gente", "todos", "alguien", "sala", "canal")):
+            if message.guild and any(
+                k in content_lower_probe for k in ("quién", "quien", "gente", "todos", "alguien", "sala", "canal")
+            ):
                 members_list = [m.display_name for m in message.channel.members if not m.bot][:6]
                 active_users = ", ".join(members_list)
 
-            # Obtener idioma configurado del servidor (default: 'en')
-            server_lang = "en"
+            # Obtener idioma configurado del servidor (en DM: preferencia guardada por /dm o 'es')
             if message.guild:
+                server_lang = "en"
                 try:
                     server_lang = await self.bot.admin_repo.resolve_language(
                         message.author.id, message.guild.id, default="en"
                     )
                 except Exception:
                     server_lang = "en"
+            else:
+                dm_langs = getattr(self, "dm_languages", {})
+                server_lang = dm_langs.get(message.author.id, "es")
 
             is_proactive_turn = trigger_type == "proactive"
             # Cooldown de reacciones con emoji (180s por canal) para no saturar con emojis seguidos
@@ -309,6 +380,7 @@ class ChatReplyMixin:
                         familiarity=familiarity,
                         tone_calibration=tone_calibration,
                         avoid_lines=avoid_lines,
+                        is_dm=(message.guild is None),
                     ),
                     timeout=timeout,
                 )

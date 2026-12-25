@@ -184,6 +184,7 @@ Dalet supports both native Discord Slash Commands (`/`) and the traditional `d.`
 | Command | Type | Description |
 | :--- | :--- | :--- |
 | `/resumir [messages] [style]` | Slash / `d.summary` | Generates a smart AI digest of recent chat (up to 500 msgs) in Serious or Dalet mode |
+| `/dm [message]` | Slash | Starts a private chat with Dalet in DMs (isolated per user, shares global daily AI budget) |
 | `/lore <topic>` | Slash / `d.lore` | Researches server history and chat archives with cynical commentary |
 | `/moments list` / `forget <id>` | Slash / `d.moments` | Inside jokes: saved only when several different people laugh at something Dalet said; she brings one back rarely (at most once a day per channel). Admins, or anyone who is part of a joke, can delete it |
 | `/opinions list` / `forget <id>` | Slash / `d.opinions` | `Manage Server` Opinions she keeps: a base set she wrote herself plus the ones she learns talking, the same in every server (they only change when 3 people from 2 servers disagree on 2 different days; only the bot owner can delete one) |

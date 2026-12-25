@@ -632,6 +632,24 @@ class UserRepository(BaseRepository):
         rows = await SQLiteManager.fetch_all(sql_query, search_term, channel_id, limit)
         return rows
 
+    async def get_user_public_messages_in_server(self, user_id: int, server_id: int, limit: int = 6) -> list[dict]:
+        """Obtiene los mensajes públicos más recientes de un usuario en un servidor específico (solo SQLite local)."""
+        if not user_id or not server_id:
+            return []
+        safe_limit = max(1, min(int(limit or 6), 12))
+        query = """
+            SELECT UserName as username, Content as content, Timestamp as timestamp
+            FROM Messages
+            WHERE UserID = ? AND ServerID = ?
+            ORDER BY Timestamp DESC
+            LIMIT ?
+        """
+        rows = await SQLiteManager.fetch_all(query, int(user_id), int(server_id), safe_limit)
+        if not rows:
+            return []
+        # Orden cronológico (antiguo -> reciente) para facilitar el resumen
+        return [dict(row) for row in reversed(rows)]
+
     async def get_user_social_stats(self, user_id: int, server_id: int | None = None):
         """Estadísticas sociales del usuario en un servidor.
 

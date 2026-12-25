@@ -23,6 +23,11 @@ class ChangelogService:
 
     _FALLBACK_COMMITS = [
         (
+            "dm-chat",
+            "feat(chat): /dm [message] opens a private conversation with Dalet in DMs (fully isolated per user, sharing the global daily AI limit), and @mentions inside servers can now summarize what a member has publicly said in that same server while respecting privacy opt-outs",
+            "✦",
+        ),
+        (
             "autolog",
             "feat(changelog): /changelog builds itself from the PRs merged on GitHub, and /stats keeps per-server counters in Turso so they survive deploys",
             "✦",
