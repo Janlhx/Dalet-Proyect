@@ -191,7 +191,8 @@ class TestDSMLAndChatFlow(unittest.TestCase):
             is_proactive=False,
         )
         self.assertIn("Mensaje actual de Rey:", reactive_prompt)
-        self.assertIn("Responde a lo que te dicen AHORA", reactive_prompt)
+        self.assertNotIn("Responde a lo que te dicen AHORA", reactive_prompt)
+        self.assertIn("Responde a lo que te dicen AHORA", nlp._get_system_prompt("Dalet", "es"))
 
     def test_deepseek_web_search_and_fetch_tools(self):
         """Verifica que DeepSeek sea el proveedor prioritario para web_search y que _execute_osu_tool ejecute web_search y web_fetch."""

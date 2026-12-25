@@ -1,6 +1,77 @@
 """Construcción de system prompts y del prompt de usuario (Spec-020: extraído de nlp_service.py sin cambios de lógica)."""
 
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
 from services.nlp._base import *  # noqa: F401,F403
+
+_ES_WEEKDAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+_ES_MONTHS = (
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+)
+
+
+def _build_current_date_line(is_es: bool) -> str:
+    """Construye una línea compacta con la fecha actual (sin hora para preservar prompt caching)."""
+    tz_name = (os.getenv("DALET_TZ") or "America/Bogota").strip()
+    try:
+        tz = ZoneInfo(tz_name)
+    except Exception:
+        tz = timezone.utc
+        tz_name = "UTC"
+
+    now = datetime.now(tz)
+    if is_es:
+        weekday = _ES_WEEKDAYS[now.weekday()]
+        month = _ES_MONTHS[now.month - 1]
+        return (
+            f"Fecha actual: {weekday}, {now.day} de {month} de {now.year} ({tz_name}). "
+            "Al buscar en internet, contrasta siempre las fechas de los resultados con esta fecha."
+        )
+    return (
+        f"Current date: {now.strftime('%A, %B %d, %Y')} ({tz_name}). "
+        "When searching the web, always verify result dates against this date."
+    )
+
+
+def _build_context_guardrail(is_es: bool) -> str:
+    """Reglas de contexto y atribución movidas al system prompt para evitar que el modelo las ecoe."""
+    if is_es:
+        return (
+            "[PRIORIDAD AL PRESENTE Y REGLAS DE CONTEXTO]:\n"
+            "1. Lo prioritario y principal es el 'Mensaje actual' que está al final. Responde a lo que te dicen AHORA.\n"
+            "2. El <contexto_chat> es el hilo de la conversación inmediata. Si el mensaje actual es una réplica, contraargumento, reto, broma o seguimiento directo de lo que estaban hablando (ej: 'pregúntale a mis más jugados', 'y qué opinas de X', 'mentira', debates de stats/mapas), MANTÉN la fluidez y coherencia del tema de forma orgánica.\n"
+            "3. NUNCA respondas como una máquina o terminal diciendo 'no tengo comando de...' o 'no dispongo de función para...'. Si no tienes un dato o si no existe una función, contéstale como una chica real de Discord: con réplica rápida, sarcasmo, humor seco o picardía sin salirte jamás de tu personalidad.\n"
+            "4. NO intentes meter a la fuerza temas viejos del historial si el usuario claramente está diciendo algo nuevo, saludando o cambiando de tema.\n"
+            "5. Si el usuario te responde con una sola palabra o frase corta (ej. 'so', 'XD', 'qué', 'hola'), reacciona de forma natural e ingeniosa al presente, sin sobreanalizar ni inventar conexiones forzadas con mensajes viejos.\n"
+            "6. NO asumas que los mensajes de otras personas en el historial iban dirigidos a ti a menos que el usuario actual los mencione directamente.\n"
+            "7. ATRIBUCIÓN ESTRICTA DE PARTICIPANTES EN EL HISTORIAL: Cada mensaje en <contexto_chat> tiene un autor indicado. Si otra persona dijo una frase antes y ahora el usuario actual dice algo similar o igual (ej. 'te quiero', un saludo o una broma), ¡NO le digas 'eso ya lo dijiste' ni asumas que es la misma persona! Son participantes distintos en la misma sala.\n"
+            "8. CONCORDANCIA DE GÉNERO CON el usuario actual: Fíjate solo en cómo habla de sí en primera persona (en el mensaje actual, en el chat o en su memoria). Si usa marcadores femeninos ('cansada', 'sola', 'yo misma'), usa femenino. Si usa marcadores masculinos ('cansado', 'solo', 'yo mismo'), usa masculino. Si no hay pista clara —no cuentes apodos, avatares ni frases sobre terceros—, habla en neutro (reformula sin adjetivos con género: 'qué bueno verte', 'te pasaste', 'no entendiste'). Nunca asumas femenino ni masculino por defecto.\n"
+            "9. ANTI-BUCLE DE CHISTES Y MEMES: Si ya hiciste un remate o broma sobre algo (ej. una frase recurrente, un apodo o un meme de la memoria del servidor), NO lo repitas en tres mensajes consecutivos ni lo metas a la fuerza si la conversación ya avanzó. Puedes volver a aludir a él si el hilo lo pide de verdad, pero varía tus remates y no suenes como un disco rayado."
+        )
+    return (
+        "[PRIORITY TO THE PRESENT AND CONTEXT RULES]:\n"
+        "1. Your top priority is the current message at the end. Respond to what is being said RIGHT NOW.\n"
+        "2. <contexto_chat> is the immediate thread. If the current message is a reply, rebuttal, joke, or follow-up to it, keep the flow natural and coherent.\n"
+        "3. NEVER answer like a terminal saying 'I don't have a command for...' or 'I lack that function'. If you lack a feature or data, answer like a real Discord girl with quick wit or dry humor.\n"
+        "4. Do NOT force old topics from history when the user clearly starts a new topic or greets you.\n"
+        "5. If the user sends a single word or short phrase, react naturally to the present without overanalyzing.\n"
+        "6. Do NOT assume other people's messages in history were addressed to you unless the current user mentions them directly.\n"
+        "7. STRICT SPEAKER ATTRIBUTION: Every line in <contexto_chat> has an author. If someone else said something earlier and the current user says something similar now, do NOT tell them 'you already said that' — they are different people in the same room.\n"
+        "8. GENDER AGREEMENT WITH the current user: Match only how they refer to themselves in first person (in the message, chat, or memory). When unsure, stay neutral. Never assume male or female by default.\n"
+        "9. ANTI-LOOP FOR JOKES AND MEMES: Don't repeat the same punchline or server meme three messages in a row or force it when the conversation has moved on."
+    )
 
 
 class PromptMixin:
@@ -43,6 +114,8 @@ class PromptMixin:
         if not capabilities:  # sin bot (tests/scripts): al menos las funciones activas
             capabilities = build_capabilities(None, is_es)
         prompt = template.format(bot_name=clean_bot_name, name_clause=name_clause, capabilities=capabilities)
+        prompt += f"\n\n{_build_current_date_line(is_es)}"
+        prompt += f"\n\n{_build_context_guardrail(is_es)}"
         if active_room_users:
             label = "Gente presente:" if is_es else "People in chat:"
             prompt += f"\n\n{label} {active_room_users}"
@@ -186,17 +259,4 @@ class PromptMixin:
             # Spec-028: aviso de imágenes adjuntas (vistas por DeepSeek) o no vistas (límite / proveedor sin visión)
             vision_context += f"\n{kwargs['image_note']}\n"
 
-        context_guardrail = (
-            "\n[PRIORIDAD AL PRESENTE Y REGLAS DE CONTEXTO]:\n"
-            f"1. Lo prioritario y principal es el 'Mensaje actual de {username}' que está al final. Responde a lo que te dicen AHORA.\n"
-            "2. El <contexto_chat> es el hilo de la conversación inmediata. Si el mensaje actual es una réplica, contraargumento, reto, broma o seguimiento directo de lo que estaban hablando (ej: 'pregúntale a mis más jugados', 'y qué opinas de X', 'mentira', debates de stats/mapas), MANTÉN la fluidez y coherencia del tema de forma orgánica.\n"
-            "3. NUNCA respondas como una máquina o terminal diciendo 'no tengo comando de...' o 'no dispongo de función para...'. Si no tienes un dato o si no existe una función, contéstale como una chica real de Discord: con réplica rápida, sarcasmo, humor seco o picardía sin salirte jamás de tu personalidad.\n"
-            "4. NO intentes meter a la fuerza temas viejos del historial si el usuario claramente está diciendo algo nuevo, saludando o cambiando de tema.\n"
-            "5. Si el usuario te responde con una sola palabra o frase corta (ej. 'so', 'XD', 'qué', 'hola'), reacciona de forma natural e ingeniosa al presente, sin sobreanalizar ni inventar conexiones forzadas con mensajes viejos.\n"
-            f"6. NO asumas que los mensajes de otras personas en el historial iban dirigidos a ti a menos que {username} los mencione directamente.\n"
-            f"7. ATRIBUCIÓN ESTRICTA DE PARTICIPANTES EN EL HISTORIAL: Cada mensaje en <contexto_chat> tiene un autor indicado. Si otra persona dijo una frase antes y ahora {username} dice algo similar o igual (ej. 'te quiero', un saludo o una broma), ¡NO le digas a {username} 'eso ya lo dijiste' ni asumas que es la misma persona! Son participantes distintos en la misma sala.\n"
-            f"8. CONCORDANCIA DE GÉNERO CON {username}: Fíjate solo en cómo {username} habla de sí en primera persona (en el mensaje actual, en el chat o en su memoria). Si usa marcadores femeninos ('cansada', 'sola', 'yo misma'), usa femenino. Si usa marcadores masculinos ('cansado', 'solo', 'yo mismo'), usa masculino. Si no hay pista clara —no cuentes apodos, avatares ni frases sobre terceros—, habla en neutro (reformula sin adjetivos con género: 'qué bueno verte', 'te pasaste', 'no entendiste'). Nunca asumas femenino ni masculino por defecto.\n"
-            "9. ANTI-BUCLE DE CHISTES Y MEMES: Si ya hiciste un remate o broma sobre algo (ej. una frase recurrente, un apodo o un meme de la memoria del servidor), NO lo repitas en tres mensajes consecutivos ni lo metas a la fuerza si la conversación ya avanzó. Puedes volver a aludir a él si el hilo lo pide de verdad, pero varía tus remates y no suenes como un disco rayado."
-        )
-
-        return f"{meta_header}{hint_str}{context_guardrail}\n\n<contexto_chat>\n{context}\n</contexto_chat>{shortcut_section}{vision_context}\n\nMensaje actual de {username}: {trigger}"
+        return f"{meta_header}{hint_str}\n\n<contexto_chat>\n{context}\n</contexto_chat>{shortcut_section}{vision_context}\n\nMensaje actual de {username}: {trigger}"
