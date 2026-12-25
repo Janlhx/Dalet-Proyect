@@ -433,6 +433,34 @@ def _alert_memory_failure(failed: list[str]) -> None:
         pass
 
 
+_VALID_PRUNE_REASONS = ("contradiction", "dead_joke", "expired")
+_PROTECTED_MEMORY_TOPICS = ("manual", "explicit", "nombre", "name", "identity")
+_PROTECTED_MEMORY_PREFIXES = ("recuerda que", "remember that", "mi nombre es", "my name is")
+
+
+def _is_protected_manual_memory(mem: dict) -> bool:
+    """True si el recuerdo fue guardado explícitamente por el usuario y nunca debe podarse solo."""
+    topic = str(mem.get("topic") or "").strip().lower()
+    if topic in _PROTECTED_MEMORY_TOPICS:
+        return True
+    content = str(mem.get("content") or "").strip().lower()
+    user_msg = str(mem.get("user_message") or "").strip().lower()
+    return any(content.startswith(p) or user_msg.startswith(p) for p in _PROTECTED_MEMORY_PREFIXES)
+
+
+def _prune_mode() -> str:
+    """Modo de poda automática: 'shadow' (por defecto, solo registra) o 'live' (borra con tope)."""
+    mode = (os.getenv("MEMORY_PRUNE_MODE") or "shadow").strip().lower()
+    return mode if mode in ("shadow", "live") else "shadow"
+
+
+def _prune_daily_limit() -> int:
+    try:
+        return max(0, int((os.getenv("MEMORY_PRUNE_DAILY_LIMIT") or "3").strip()))
+    except ValueError:
+        return 3
+
+
 class MemoryService:
     """
     Servicio de memoria cognitiva para Dalet basado en Pirámide Semántica (L0 -> L1 -> L2 -> L3).
@@ -459,6 +487,83 @@ class MemoryService:
         from cachetools import TTLCache
 
         self._last_flavor = TTLCache(maxsize=2000, ttl=300)
+        # Spec-035: contador diario (UTC) de podas automáticas por usuario
+        self._prune_day: str = ""
+        self._prune_daily_counts: dict[int, int] = {}
+
+    async def _apply_obsolete_memories(
+        self,
+        user_id: int,
+        user_name: str,
+        raw_obsolete,
+        prune_candidates: dict[int, dict],
+    ) -> list[dict]:
+        """Valida y aplica (o solo registra en shadow mode) los átomos L1 obsoletos (Spec-035)."""
+        if not prune_candidates or not isinstance(raw_obsolete, list):
+            return []
+
+        from datetime import datetime, timezone
+
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        if today != self._prune_day:
+            self._prune_day = today
+            self._prune_daily_counts.clear()
+
+        mode = _prune_mode()
+        daily_limit = _prune_daily_limit()
+        used_today = self._prune_daily_counts.get(int(user_id), 0)
+        remaining = max(0, daily_limit - used_today) if mode == "live" else 2
+        if mode == "live" and remaining <= 0:
+            logger.info(f"[MEMORY PRUNE][LIMIT] {user_name} ({user_id}) ya alcanzó el tope diario ({daily_limit}).")
+            return []
+
+        accepted = []
+        seen_ids = set()
+        for item in raw_obsolete:
+            if len(accepted) >= min(2, remaining):
+                break
+            if not isinstance(item, dict):
+                continue
+            try:
+                mid = int(item.get("id"))
+            except (TypeError, ValueError):
+                continue
+            reason = str(item.get("reason") or "").strip().lower()
+            if mid not in prune_candidates or mid in seen_ids or reason not in _VALID_PRUNE_REASONS:
+                continue
+            seen_ids.add(mid)
+            atom = prune_candidates[mid]
+            note = str(item.get("note") or "").strip()[:140]
+            accepted.append(
+                {
+                    "id": mid,
+                    "reason": reason,
+                    "note": note,
+                    "topic": atom.get("topic") or "general",
+                    "content": str(atom.get("content") or "")[:140],
+                }
+            )
+
+        if not accepted:
+            return []
+
+        if mode == "shadow":
+            for entry in accepted:
+                logger.info(
+                    f"🧠 [MEMORY PRUNE][SHADOW] {user_name} id={entry['id']} "
+                    f"reason={entry['reason']} note='{entry['note']}' content='{entry['content']}'"
+                )
+            return accepted
+
+        if hasattr(self.repo, "delete_user_memories_by_ids"):
+            deleted = await self.repo.delete_user_memories_by_ids(user_id, [e["id"] for e in accepted])
+            self._prune_daily_counts[int(user_id)] = used_today + deleted
+            for entry in accepted:
+                logger.info(
+                    f"🧠 [MEMORY PRUNE][LIVE] {user_name} id={entry['id']} "
+                    f"reason={entry['reason']} note='{entry['note']}' content='{entry['content']}'"
+                )
+        return accepted
 
     async def get_relevant_context(
         self,
@@ -905,6 +1010,19 @@ class MemoryService:
                     current_l3 = existing_persona.get("persona_l3") or current_l3
                     current_l2 = existing_persona.get("scenario_l2") or current_l2
 
+            # Spec-035: candidatos L1 podables (excluye recuerdos manuales/explícitos)
+            prune_candidates: dict[int, dict] = {}
+            if hasattr(self.repo, "get_user_memories_with_ids"):
+                try:
+                    raw_atoms = await self.repo.get_user_memories_with_ids(user_id, limit=20)
+                    for atom in raw_atoms or []:
+                        mid = atom.get("memory_id")
+                        if mid is None or _is_protected_manual_memory(atom):
+                            continue
+                        prune_candidates[int(mid)] = atom
+                except Exception as e:
+                    logger.debug(f"[MEMORY PRUNE] Error obteniendo candidatos L1: {e}")
+
             prompt = _MEMORY_ANALYSIS_PROMPT.format(
                 user_name=user_name,
                 current_persona_l3=current_l3[:500],
@@ -918,6 +1036,19 @@ class MemoryService:
                     f"\n\nAdemás: en esta respuesta Dalet sostuvo esta opinión: \"{opinion_stance[:160]}\". "
                     f"Agrega al JSON la clave \"opinion_pushback\": true si {user_name} le lleva claramente la "
                     "contraria a esa opinión; si no, false."
+                )
+            if prune_candidates:
+                lines = [
+                    f"- id={mid} | {str(a.get('topic') or 'general')[:24]} | {str(a.get('content') or '')[:140]}"
+                    for mid, a in list(prune_candidates.items())[:15]
+                ]
+                prompt += (
+                    "\n\nRecuerdos L1 activos de este usuario (NO incluir si siguen vigentes o hay duda):\n"
+                    + "\n".join(lines)
+                    + '\nAgrega al JSON la clave opcional "obsolete_memories": [{"id": <int>, '
+                    '"reason": "contradiction" | "dead_joke" | "expired", "note": "<breve>"}] '
+                    "SOLO si el mensaje actual contradice explícitamente un recuerdo, declara muerto/raro un chiste viejo "
+                    "o confirma que un evento con fecha ya pasó. Máximo 2 elementos; si no aplica, []."
                 )
 
             http_client = getattr(nlp_service, "_http_client", None)
@@ -938,6 +1069,18 @@ class MemoryService:
                         await on_opinion_pushback()
                     except Exception as e:
                         logger.debug(f"Error registrando desacuerdo con opinión: {e}")
+
+                # Spec-035: poda selectiva de átomos L1 obsoletos (shadow por defecto)
+                if prune_candidates and result.get("obsolete_memories"):
+                    try:
+                        await self._apply_obsolete_memories(
+                            user_id=user_id,
+                            user_name=user_name,
+                            raw_obsolete=result.get("obsolete_memories"),
+                            prune_candidates=prune_candidates,
+                        )
+                    except Exception as e:
+                        logger.debug(f"[MEMORY PRUNE] Error aplicando poda selectiva: {e}")
 
                 thought = (result.get("dalet_thought") or result.get("atom_l1") or result.get("thought") or "").strip()
 

@@ -511,6 +511,47 @@ class UserRepository(BaseRepository):
         self._cache.pop(f"memories_{user_id}", None)
         return res
 
+    async def get_user_memories_with_ids(self, user_id: int, limit: int = 20) -> list[dict]:
+        """Devuelve átomos L1 del usuario con su MemoryID para poda selectiva segura (Spec-035)."""
+        safe_limit = max(1, min(int(limit or 20), 25))
+        query = """
+            SELECT MemoryID as memory_id, Topic as topic, Content as content,
+                   UserMessage as user_message, Timestamp as timestamp
+            FROM UserMemories
+            WHERE UserID = ?
+            ORDER BY Timestamp DESC, MemoryID DESC
+            LIMIT ?
+        """
+        rows = await self.fetch_all(query, int(user_id), safe_limit)
+        if not rows:
+            return []
+        result = []
+        for row in rows:
+            if isinstance(row, dict):
+                result.append(row)
+            else:
+                result.append(
+                    {
+                        "memory_id": row[0],
+                        "topic": row[1],
+                        "content": row[2],
+                        "user_message": row[3] if len(row) > 3 else None,
+                        "timestamp": row[4] if len(row) > 4 else None,
+                    }
+                )
+        return result
+
+    async def delete_user_memories_by_ids(self, user_id: int, memory_ids: list[int]) -> int:
+        """Borra átomos L1 específicos acotados estrictamente a ESTE usuario (Spec-035)."""
+        clean_ids = sorted({int(mid) for mid in (memory_ids or []) if str(mid).isdigit() or isinstance(mid, int)})
+        if not clean_ids:
+            return 0
+        placeholders = ",".join("?" for _ in clean_ids)
+        query = f"DELETE FROM UserMemories WHERE UserID = ? AND MemoryID IN ({placeholders})"
+        await self.execute(query, int(user_id), *clean_ids)
+        self._cache.pop(f"memories_{user_id}", None)
+        return len(clean_ids)
+
     async def forget_user_memories_about(self, user_id: int, about: str) -> int:
         """Borra los átomos L1 de ESTE usuario que mencionen `about`. Devuelve cuántos borró."""
         like = f"%{about.strip().lower()}%"

@@ -23,6 +23,11 @@ class ChangelogService:
 
     _FALLBACK_COMMITS = [
         (
+            "spec-035",
+            "feat(memory): selective L1 memory pruning inside single-pass distillation (contradiction, dead_joke, expired) with shadow mode by default, daily per-user cap, and protection for explicit manual memories (Spec-035)",
+            "✦",
+        ),
+        (
             "dm-chat",
             "feat(chat): /dm [message] opens a private conversation with Dalet in DMs (fully isolated per user, sharing the global daily AI limit), and @mentions inside servers can now summarize what a member has publicly said in that same server while respecting privacy opt-outs",
             "✦",
