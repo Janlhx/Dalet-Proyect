@@ -160,6 +160,18 @@ class TestDMAndMemberSummary(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(osu_cooldowns.hit(202, "dm"), 0.0)
         osu_cooldowns.release(202, "dm")
 
+    async def test_log_interaction_handles_dm_without_guild(self):
+        bot = MagicMock()
+        bot.analytics_repo = MagicMock(log_ai_interaction=AsyncMock())
+        cog = DaletNLPChat(bot)
+        dm_channel = MagicMock(spec=discord.DMChannel)
+        dm_channel.id = 999002
+        msg = SimpleNamespace(guild=None, channel=dm_channel)
+
+        await cog._log_interaction(msg, "dm", "deepseek", "hola")
+
+        bot.analytics_repo.log_ai_interaction.assert_awaited_once_with(0, 999002, "dm", "deepseek", 0, True)
+
 
 if __name__ == "__main__":
     unittest.main()
