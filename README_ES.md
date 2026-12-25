@@ -152,6 +152,7 @@ Dalet es compatible tanto con comandos de barra diagonal (`/`) de Discord como c
 | Comando | Tipo | Descripción |
 | :--- | :--- | :--- |
 | `/resumir [mensajes] [estilo]` | Slash / `d.summary` | Genera un resumen inteligente del chat (hasta 500 mensajes) en modo Serio o Dalet |
+| `/dm [mensaje]` | Slash | Abre una charla privada con Dalet por DM (aislada por usuario, comparte el límite diario global de IA) |
 | `/lore <tema>` | Slash / `d.lore` | Investiga los archivos del servidor y genera crónicas mordaces |
 | `/moments list` / `forget <id>` | Slash / `d.moments` | Bromas internas: se guardan solo cuando varias personas distintas se ríen de algo que dijo Dalet; saca una muy de vez en cuando (máx. una al día por canal). Las borran los admins o quien aparezca en ellas |
 | `/opinions list` / `forget <id>` | Slash / `d.opinions` | `Gestionar servidor` Opiniones que mantiene: una base que escribió ella misma y las que aprende hablando, las mismas en todos los servidores (solo cambian si 3 personas de 2 servidores le llevan la contraria en 2 días distintos; solo el dueño del bot puede borrar una) |

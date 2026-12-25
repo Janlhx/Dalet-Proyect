@@ -348,3 +348,135 @@ class GeneralSlashMixin:
             await interaction.followup.send(
                 f"{DaletAtoms.GLYPH_CROSS} Ocurrió un error al generar el resumen.", ephemeral=True
             )
+
+    @app_commands.command(name="dm", description="Start a private conversation with Dalet in your DMs.")
+    @app_commands.describe(message="Optional first message to send to Dalet in private")
+    async def slash_dm(self, interaction: discord.Interaction, message: str = None):
+        from services.ai_budget import AiScope, ai_budget, over_budget_message, set_ai_scope
+        from services.cooldowns import osu_cooldowns
+
+        locale_str = str(getattr(interaction, "locale", "") or "").lower()
+        lang = "es" if locale_str.startswith("es") else "en"
+        is_es = lang == "es"
+
+        wait = osu_cooldowns.hit(interaction.user.id, "dm")
+        if wait > 0:
+            msg = (
+                f"{DaletAtoms.GLYPH_POINTER} espera {max(1, int(wait))}s antes de volver a usar `/dm`."
+                if is_es
+                else f"{DaletAtoms.GLYPH_POINTER} wait {max(1, int(wait))}s before using `/dm` again."
+            )
+            return await interaction.response.send_message(msg, ephemeral=True)
+
+        await interaction.response.defer(ephemeral=True)
+
+        nlp_cog = self.bot.get_cog("DaletNLPChat")
+        if nlp_cog is not None and hasattr(nlp_cog, "dm_languages"):
+            nlp_cog.dm_languages[interaction.user.id] = lang
+
+        try:
+            dm_channel = interaction.user.dm_channel or await interaction.user.create_dm()
+        except discord.Forbidden:
+            osu_cooldowns.release(interaction.user.id, "dm")
+            closed_msg = (
+                f"{DaletAtoms.GLYPH_CROSS} tienes los DMs cerrados. activa *Permitir mensajes directos* en la privacidad del servidor y vuelve a probar."
+                if is_es
+                else f"{DaletAtoms.GLYPH_CROSS} your DMs are closed. enable *Allow direct messages* in this server's privacy settings and try again."
+            )
+            return await interaction.followup.send(closed_msg, ephemeral=True)
+        except Exception as e:
+            osu_cooldowns.release(interaction.user.id, "dm")
+            logger.error(f"Error abriendo DM para {interaction.user.id}: {e}")
+            fail_msg = (
+                f"{DaletAtoms.GLYPH_CROSS} no pude abrir el chat privado ahora mismo."
+                if is_es
+                else f"{DaletAtoms.GLYPH_CROSS} couldn't open a private chat right now."
+            )
+            return await interaction.followup.send(fail_msg, ephemeral=True)
+
+        clean_msg = (message or "").strip()[:400]
+        if not clean_msg:
+            greeting = (
+                "buenas, ya estamos por privado. dime qué necesitas o de qué quieres charlar (lo que hablamos aquí se queda entre nosotros)."
+                if is_es
+                else "hey, we're in private now. tell me what's up or what you want to talk about (what stays here stays here)."
+            )
+            try:
+                await dm_channel.send(greeting)
+            except discord.Forbidden:
+                osu_cooldowns.release(interaction.user.id, "dm")
+                closed_msg = (
+                    f"{DaletAtoms.GLYPH_CROSS} no puedo escribirte al privado. revisa que tengas los DMs abiertos."
+                    if is_es
+                    else f"{DaletAtoms.GLYPH_CROSS} I can't send you DMs. make sure your direct messages are open."
+                )
+                return await interaction.followup.send(closed_msg, ephemeral=True)
+            confirm = (
+                f"{DaletAtoms.GLYPH_CHECK} te escribí al privado. responde ahí cuando quieras."
+                if is_es
+                else f"{DaletAtoms.GLYPH_CHECK} sent you a DM. reply there whenever you want."
+            )
+            return await interaction.followup.send(confirm, ephemeral=True)
+
+        # Primer mensaje incluido: respetar exactamente los límites globales de usuario y RPM del canal DM
+        budget_scope = AiScope(None, interaction.user.id, dm_channel.id)
+        set_ai_scope(None, interaction.user.id, dm_channel.id)
+        budget_block = ai_budget.check(budget_scope)
+        if budget_block:
+            return await interaction.followup.send(over_budget_message(lang), ephemeral=True)
+
+        try:
+            context = ""
+            if hasattr(self.bot, "memory_service") and self.bot.memory_service:
+                context = await self.bot.memory_service.get_relevant_context(
+                    dm_channel.id,
+                    interaction.user.id,
+                    clean_msg,
+                    check_user_memory=True,
+                    bot_id=self.bot.user.id if self.bot.user else None,
+                    bot_name="Dalet",
+                    user_name=interaction.user.display_name,
+                    server_id=None,
+                )
+            reply = await self.bot.nlp_service.generate_reply(
+                clean_msg,
+                context,
+                interaction.user.display_name,
+                bot_name="Dalet",
+                user_id=interaction.user.id,
+                channel_id=dm_channel.id,
+                is_reactive=True,
+                language=lang,
+                is_dm=True,
+            )
+            if not reply:
+                fail_msg = (
+                    f"{DaletAtoms.GLYPH_CROSS} no pude responder ahora mismo, inténtalo en un momento."
+                    if is_es
+                    else f"{DaletAtoms.GLYPH_CROSS} couldn't reply right now, try again in a moment."
+                )
+                return await interaction.followup.send(fail_msg, ephemeral=True)
+
+            await dm_channel.send(reply)
+            confirm = (
+                f"{DaletAtoms.GLYPH_CHECK} te respondí por privado. seguimos por ahí."
+                if is_es
+                else f"{DaletAtoms.GLYPH_CHECK} replied in your DMs. we can keep chatting there."
+            )
+            return await interaction.followup.send(confirm, ephemeral=True)
+        except discord.Forbidden:
+            osu_cooldowns.release(interaction.user.id, "dm")
+            closed_msg = (
+                f"{DaletAtoms.GLYPH_CROSS} no puedo escribirte al privado. revisa que tengas los DMs abiertos."
+                if is_es
+                else f"{DaletAtoms.GLYPH_CROSS} I can't send you DMs. make sure your direct messages are open."
+            )
+            return await interaction.followup.send(closed_msg, ephemeral=True)
+        except Exception as e:
+            logger.error(f"Error en /dm para {interaction.user.id}: {e}")
+            fail_msg = (
+                f"{DaletAtoms.GLYPH_CROSS} ocurrió un error al enviarte el mensaje privado."
+                if is_es
+                else f"{DaletAtoms.GLYPH_CROSS} something went wrong sending your DM."
+            )
+            return await interaction.followup.send(fail_msg, ephemeral=True)

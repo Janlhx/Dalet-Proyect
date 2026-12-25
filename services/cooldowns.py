@@ -14,6 +14,7 @@ BUCKET_SECONDS = {
     "osu_heavy": 30.0,
     "osu_achievements": 10.0,
     "osu_coach": 60.0,  # Spec-032: análisis de replays (CPU + mapa + IA)
+    "dm": 15.0,
 }
 
 # Nombre del comando (prefijo: nombre principal; slash: nombre) -> bucket
@@ -64,6 +65,7 @@ SLASH_COMMAND_BUCKETS = {
     "recommend": "osu_heavy",
     "usercompare": "osu_heavy",
     "rank": "osu_heavy",
+    "dm": "dm",
 }
 
 

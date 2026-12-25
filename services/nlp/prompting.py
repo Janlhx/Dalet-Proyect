@@ -94,6 +94,15 @@ class PromptMixin:
         topic = kwargs.get("topic", "general")
         mood = kwargs.get("user_mood", "casual")
 
+        if kwargs.get("is_dm"):
+            system_hints.append(
+                f"[CHAT PRIVADO (DM)]: Estás hablando en privado con {username}. "
+                "Solo tienes contexto de esta persona; no reveles, inventes ni comentes recuerdos, chats o datos privados de otros usuarios o servidores."
+                if is_es
+                else f"[PRIVATE CHAT (DM)]: You are chatting privately with {username}. "
+                "You only have context for this person; never reveal, invent, or discuss memories, chats, or private data about other users or servers."
+            )
+
         if not is_micro_prompt:
             # Spec-024: dial de tono (familiaridad con esta persona + ánimo del mensaje).
             # El núcleo de la personalidad está en el system prompt; esto solo dice cuánto apretar AHORA.

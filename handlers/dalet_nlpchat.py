@@ -55,6 +55,8 @@ class DaletNLPChat(ChatGatingMixin, ChatReplyMixin, commands.Cog):
         # Spec-026: última respuesta de Dalet a (canal, usuario) y veredictos del juez por mensaje
         self._last_reply_to: TTLCache = TTLCache(maxsize=5000, ttl=addressing.CONTEXT_WINDOW_S)
         self._addressing_cache: TTLCache = TTLCache(maxsize=2000, ttl=600)
+        # Idioma preferido por usuario en DM (se fija con /dm según locale; por defecto 'es')
+        self.dm_languages: TTLCache = TTLCache(maxsize=5000, ttl=86400 * 30)
 
     async def cog_load(self):
         try:
@@ -65,13 +67,17 @@ class DaletNLPChat(ChatGatingMixin, ChatReplyMixin, commands.Cog):
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
-        if message.author.bot or not message.guild:
+        if message.author.bot:
+            return
+
+        is_dm = message.guild is None and isinstance(message.channel, discord.DMChannel)
+        if not message.guild and not is_dm:
             return
 
         # Spec-017/019: fijar el contexto (servidor/usuario/canal) para presupuesto de IA y privacidad
         from services.ai_budget import set_ai_scope
 
-        set_ai_scope(message.guild.id, message.author.id, message.channel.id)
+        set_ai_scope(message.guild.id if message.guild else None, message.author.id, message.channel.id)
 
         content_lower = message.content.lower().strip()
 
@@ -125,6 +131,34 @@ class DaletNLPChat(ChatGatingMixin, ChatReplyMixin, commands.Cog):
 
         # --- Lógica de Decisión de Respuesta ---
         try:
+            # En mensajes privados (DM): siempre respuesta directa, aislada de servidores/terceros
+            if is_dm:
+                if self._check_reactive_session(0, message.author.id) == "blocked":
+                    session = self.reactive_sessions.get((0, message.author.id)) or {}
+                    await self._notify_cooldown(message, "session", session.get("cooldown_until", 0) - time.time())
+                    return
+
+                if not self._check_rate_limit(0, message.channel.id, message.author.id, priority="mention"):
+                    kind, wait = getattr(self, "_last_wait", ("user", 5.0))
+                    await self._notify_cooldown(message, kind, wait)
+                    return
+
+                now = time.time()
+                last_msg, last_time = self.recent_user_messages.get(message.author.id, ("", 0.0))
+                clean_probe = content_lower.strip()
+                if last_msg and clean_probe == last_msg and (now - last_time) < 10.0:
+                    await self._send_repeat_notice(message)
+                    return
+
+                self.recent_user_messages[message.author.id] = (clean_probe, now)
+                return await self.generate_response(
+                    message,
+                    is_direct_mention=True,
+                    trigger_type="dm",
+                    bot_name="Dalet",
+                    is_reactive=True,
+                )
+
             # Nombre personalizado del servidor (con fallback seguro)
             custom_name = "Dalet"
             try:
