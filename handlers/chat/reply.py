@@ -474,16 +474,17 @@ class ChatReplyMixin:
                     if is_direct_mention:
                         self._last_reply_to[(message.channel.id, message.author.id)] = time.time()  # Spec-026
 
-                    # Guardar respuesta en SQLite/Buffer para tener el contexto cronológico perfecto
-                    await self.bot.user_repo.log_message(
-                        self.bot.user.id,
-                        bot_name,
-                        message.guild.id,
-                        str(message.guild.name),
-                        message.channel.id,
-                        str(message.channel.name),
-                        reply.strip(),
-                    )
+                    # Guardar respuesta en SQLite/Buffer para tener el contexto cronológico perfecto (solo en servidores)
+                    if message.guild:
+                        await self.bot.user_repo.log_message(
+                            self.bot.user.id,
+                            bot_name,
+                            message.guild.id,
+                            str(message.guild.name),
+                            message.channel.id,
+                            str(message.channel.name),
+                            reply.strip(),
+                        )
 
                     # Log asíncrono no-bloqueante
                     asyncio.create_task(
@@ -591,7 +592,7 @@ class ChatReplyMixin:
         """Registra la interacción de IA en BD de forma no-bloqueante."""
         try:
             await self.bot.analytics_repo.log_ai_interaction(
-                message.guild.id, message.channel.id, trigger_type, provider, 0, True
+                message.guild.id if message.guild else 0, message.channel.id, trigger_type, provider, 0, True
             )
         except Exception:
             pass
