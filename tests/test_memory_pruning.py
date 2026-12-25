@@ -19,7 +19,9 @@ class _FakeResponse:
 class TestMemoryPruning(unittest.IsolatedAsyncioTestCase):
     def test_protected_manual_memories(self):
         self.assertTrue(_is_protected_manual_memory({"topic": "manual", "content": "le gusta el té"}))
-        self.assertTrue(_is_protected_manual_memory({"topic": "general", "user_message": "recuerda que vivo en Bogotá"}))
+        self.assertTrue(
+            _is_protected_manual_memory({"topic": "general", "user_message": "recuerda que vivo en Bogotá"})
+        )
         self.assertTrue(_is_protected_manual_memory({"topic": "name", "content": "se llama Juan"}))
         self.assertFalse(_is_protected_manual_memory({"topic": "games", "content": "juega LoL seguido"}))
 
@@ -67,7 +69,9 @@ class TestMemoryPruning(unittest.IsolatedAsyncioTestCase):
                     },
                 )
 
-        nlp_stub = SimpleNamespace(deepseek_api_key="fake", groq_api_key="", gemini_api_key="", _http_client=_FakeHTTP())
+        nlp_stub = SimpleNamespace(
+            deepseek_api_key="fake", groq_api_key="", gemini_api_key="", _http_client=_FakeHTTP()
+        )
 
         with patch.dict(os.environ, {"MEMORY_PRUNE_MODE": "shadow"}):
             await mem.analyze_and_record_memory(
