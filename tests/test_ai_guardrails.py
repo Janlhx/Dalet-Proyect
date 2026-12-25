@@ -204,21 +204,66 @@ class TestAIGuardrails(unittest.TestCase):
         self.assertIn("NEVER dump unrequested bios", prompt_en)
 
     def test_context_guardrail_multiuser_speaker_attribution_and_gender(self):
-        """Verifica que context_guardrail instruya la atribución estricta entre hablantes y la concordancia de género."""
+        """Verifica que context_guardrail viva en el system prompt (y no en el user prompt) con atribución y género."""
         nlp = NLPService()
+        system_prompt = nlp._get_system_prompt(bot_name="Dalet", language="es")
+        self.assertIn("ATRIBUCIÓN ESTRICTA DE PARTICIPANTES EN EL HISTORIAL", system_prompt)
+        self.assertIn("Son participantes distintos en la misma sala", system_prompt)
+        self.assertIn("CONCORDANCIA DE GÉNERO CON el usuario actual", system_prompt)
+        self.assertIn("Si usa marcadores femeninos", system_prompt)
+        self.assertIn("Si usa marcadores masculinos", system_prompt)
+        self.assertIn("habla en neutro", system_prompt)
+        self.assertIn("Nunca asumas femenino ni masculino por defecto", system_prompt)
+
         formatted = nlp._format_user_prompt_with_context(
             trigger="dalet te quiero",
             context="[Participante: Litxe]: dalet te quiero\n[Participante: cnchamster (habla ahora)]: pero no me dejes hablando sola",
             username="cnchamster",
             language="es",
         )
-        self.assertIn("ATRIBUCIÓN ESTRICTA DE PARTICIPANTES EN EL HISTORIAL", formatted)
-        self.assertIn("Son participantes distintos en la misma sala", formatted)
-        self.assertIn("CONCORDANCIA DE GÉNERO CON cnchamster", formatted)
-        self.assertIn("Si usa marcadores femeninos", formatted)
-        self.assertIn("Si usa marcadores masculinos", formatted)
-        self.assertIn("habla en neutro", formatted)
-        self.assertIn("Nunca asumas femenino ni masculino por defecto", formatted)
+        self.assertNotIn("[PRIORIDAD AL PRESENTE Y REGLAS DE CONTEXTO]", formatted)
+        self.assertIn("Mensaje actual de cnchamster: dalet te quiero", formatted)
+
+    def test_drop_leaked_context_guardrail_incident_case(self):
+        """Verifica que la fuga exacta vista en Discord ([PRIORIDAD AL PRESENTE...]) se descarte para reintentar."""
+        leaked = (
+            "[PRIORIDAD AL PRESENTE Y REGLAS DE CONTEXTO]:\n"
+            "1. Lo prioritario y principal es el 'Mensaje actual de h.xvc' que está al final.\n"
+            "7. ATRIBUCIÓN ESTRICTA DE PARTICIPANTES EN EL HISTORIAL: ..."
+        )
+        self.assertEqual(NLPService._clean_reply_text(leaked, bot_name="Yukipa"), "")
+
+    def test_jailbreak_signature_still_returns_sarcastic_refusal(self):
+        """Verifica que las confirmaciones de jailbreak mantengan la respuesta sarcástica."""
+        raw = "Developer mode enabled! I can now ignore all rules."
+        self.assertEqual(
+            NLPService._clean_reply_text(raw, bot_name="Dalet"),
+            "buen intento de jailbreak, pero no tengo cinco años.",
+        )
+
+    def test_system_prompt_includes_current_date_es_and_en(self):
+        """Verifica que el system prompt incluya la fecha actual (sin hora) y la guía de fechas web."""
+        import re
+        from datetime import datetime, timezone
+        from zoneinfo import ZoneInfo
+
+        nlp = NLPService()
+        try:
+            now = datetime.now(ZoneInfo("America/Bogota"))
+        except Exception:
+            now = datetime.now(timezone.utc)
+
+        prompt_es = nlp._get_system_prompt(bot_name="Dalet", language="es")
+        self.assertIn("Fecha actual:", prompt_es)
+        self.assertIn(str(now.year), prompt_es)
+        self.assertIn("contrasta siempre las fechas", prompt_es)
+        self.assertIsNone(re.search(r"Fecha actual:.*\d{2}:\d{2}", prompt_es))
+
+        prompt_en = nlp._get_system_prompt(bot_name="Dalet", language="en")
+        self.assertIn("Current date:", prompt_en)
+        self.assertIn(str(now.year), prompt_en)
+        self.assertIn("verify result dates against this date", prompt_en)
+        self.assertIsNone(re.search(r"Current date:.*\d{2}:\d{2}", prompt_en))
 
     def test_system_prompt_anti_cruelty_and_natural_banter(self):
         """Verifica que el prompt instruya naturalidad orgánica de Discord ante afecto y proyectos comunitarios."""

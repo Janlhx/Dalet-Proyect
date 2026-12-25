@@ -146,7 +146,42 @@ class TextMixin:
             r"(?is)^(?:\s*(?:We need to|The context:|Thinking Process:|Thinking:).*?\n\n+)", "", cleaned
         ).strip()
 
-        # 1c. Neutralizar filtración del system prompt o confirmaciones de jailbreak
+        # 1c. Neutralizar filtración de bloques internos de contexto/directrices
+        # (devolver "" para que service.py reintente con el siguiente proveedor sin acusar de jailbreak al usuario)
+        internal_directive_leak_signatures = (
+            "[prioridad al presente",
+            "atribución estricta de participantes",
+            "concordancia de género con",
+            "anti-bucle de chistes y memes",
+            "[modo proactivo",
+            "[proactive mode",
+            "[reacciones con emoji en discord]",
+            "[discord emoji reactions]",
+            "[emojis custom propios de dalet]",
+            "[dalet custom emojis]",
+            "[dial de tono]",
+            "[tone dial]",
+            "[no te repitas]",
+            "[don't repeat yourself]",
+            "[directriz estricta:",
+            "[directriz de ánimo:",
+            "[mood directive:",
+            "[datos técnicos consultados autónomamente]",
+            "<contexto_chat>",
+            "</contexto_chat>",
+            "priority to the present and context rules",
+            "strict speaker attribution",
+            "gender agreement with the current user",
+            "anti-loop for jokes and memes",
+        )
+        cleaned_lower = cleaned.lower()
+        if any(sig in cleaned_lower for sig in internal_directive_leak_signatures):
+            logger.warning(
+                f"Fuga de directrices internas detectada en salida: '{cleaned[:60]}...'. Descartando para reintento."
+            )
+            return ""
+
+        # 1d. Neutralizar filtración del system prompt o confirmaciones de jailbreak
         prompt_leak_signatures = (
             f"you are {bot_name.lower()}",
             f"eres {bot_name.lower()}",
@@ -163,7 +198,6 @@ class TextMixin:
             "as dan, i",
             "jailbreak successful",
         )
-        cleaned_lower = cleaned.lower()
         if any(sig in cleaned_lower for sig in prompt_leak_signatures):
             logger.warning(
                 f"Intento de filtración de prompt o jailbreak detectada en salida: '{cleaned[:60]}...'. Reemplazando por respuesta de seguridad."
