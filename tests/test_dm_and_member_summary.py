@@ -18,15 +18,11 @@ class _DummyGeneralSlash(GeneralSlashMixin):
 class TestDMAndMemberSummary(unittest.IsolatedAsyncioTestCase):
     def test_dm_prompt_includes_privacy_boundary_es_and_en(self):
         pm = PromptMixin()
-        es_prompt = pm._format_user_prompt_with_context(
-            "hola", "chat previo", "Litxe", language="es", is_dm=True
-        )
+        es_prompt = pm._format_user_prompt_with_context("hola", "chat previo", "Litxe", language="es", is_dm=True)
         self.assertIn("[CHAT PRIVADO (DM)]", es_prompt)
         self.assertIn("no reveles, inventes ni comentes recuerdos", es_prompt)
 
-        en_prompt = pm._format_user_prompt_with_context(
-            "hi", "prev chat", "Litxe", language="en", is_dm=True
-        )
+        en_prompt = pm._format_user_prompt_with_context("hi", "prev chat", "Litxe", language="en", is_dm=True)
         self.assertIn("[PRIVATE CHAT (DM)]", en_prompt)
         self.assertIn("never reveal, invent, or discuss memories", en_prompt)
 

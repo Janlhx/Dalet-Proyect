@@ -32,7 +32,10 @@ SLASH_CATEGORIES_ES = {
                 "Habla con Dalet (memoria L0–L3 + `PersonaInsights`), busca en la web o mándale una imagen para que la vea",
             ),
             ("/resumir", "Resumen rápido de lo hablado en el canal"),
-            ("/dm [mensaje]", "Abre una charla privada con Dalet por DM (respeta tu tope diario de IA y aislamiento total)"),
+            (
+                "/dm [mensaje]",
+                "Abre una charla privada con Dalet por DM (respeta tu tope diario de IA y aislamiento total)",
+            ),
             ("/lore", "Busca momentos o temas pasados del chat"),
             ("/moments", "Bromas internas: nacen cuando varias personas se ríen de algo que dije (`d.moments`)"),
             (
