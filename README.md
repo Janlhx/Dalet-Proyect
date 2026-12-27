@@ -27,9 +27,11 @@
 
 Dalet is not an assistant or a help desk. She is a member of the chat with her own voice, and that is the core of the project. Everything else is built around it:
 
-- **Her own personality, not a generic assistant**: Dry humor, firm opinions and a stable character core, with a tone that adapts to each person (Spec-024). She gets less cold with people she knows. Talk to her by mentioning `@Dalet` or replying to her; no commands needed. Her name also works when it is clearly said to her ("dalet, what do you think", "right, dalet?"), but not when people only talk about her (Spec-026). Admins can limit her to `@` and replies with `/reactive mode:mention`.
+- **Her own personality, not a generic assistant**: Dry humor, firm opinions and a stable character core, with a tone that adapts to each person (Spec-024) and stays in her own voice on technical topics (only information density changes). She defaults to gender-neutral Spanish unless she knows how someone refers to themselves. Talk to her by mentioning `@Dalet` or replying to her; no commands needed. Her name also works when it is clearly said to her ("dalet, what do you think", "right, dalet?"), but not when people only talk about her (Spec-026). Admins can limit her to `@` and replies with `/reactive mode:mention`.
+- **Private chat (DMs) & public member summaries**: Use `/dm [message]` (or message her directly) to chat privately — DMs are isolated per user, never read server lore or third-party memories, and share the same global daily AI budget. Inside a server, mentioning another member (`@user`) lets her summarize what that person has publicly said in that same server while respecting `/privacy` opt-outs.
+- **Live self-knowledge & daily date awareness**: Her list of commands and active features is generated automatically from the bot at runtime (`services/nlp/capabilities.py`), and she receives the current date (`DALET_TZ`, default `America/Bogota`) once per day to keep web-search answers grounded without breaking prompt caching.
 - **She sees images (Spec-028)**: Send her a screenshot or a meme while talking to her (mention, reply, or her name) and she reads it with DeepSeek in the same request as her reply. Only when you talk to her, never in proactive mode. Cheap by default: 1 image per message, up to 5 MB, low detail (512x512), and a daily cap of 10 images per user and 40 per server. Images are not stored.
-- **She remembers people (L0–L3 Semantic Pyramid)**: Hierarchical memory combining an in-RAM channel buffer (**L0**), episodic memories (**L1**), active scenarios with 14-day decay (**L2**) and a durable profile per user (**L3**), plus `PersonaInsights` self-calibration, gated by **TypeSafe Jev (System 1)** in sub-50ms.
+- **She remembers people — and forgets outdated facts (L0–L3 + Spec-035)**: Hierarchical memory combining an in-RAM channel buffer (**L0**), episodic memories (**L1**), active scenarios with 14-day decay (**L2**) and a durable profile per user (**L3**), plus `PersonaInsights` self-calibration, gated by **TypeSafe Jev (System 1)** in sub-50ms. You can ask her to forget a specific memory about you, and in the same single-pass distillation she flags obsolete `L1` atoms (`contradiction`, `dead_joke`, `expired`) with shadow mode by default (`MEMORY_PRUNE_MODE=shadow`), a daily per-user cap (`MEMORY_PRUNE_DAILY_LIMIT=3`), and full protection for manual memories.
 - **Proactive mode (`/proactive`)**: Off by default. When an admin enables it in a channel, she can join conversations on her own, react with emojis, or stay silent (`[PASS]`), with per-channel limits so she does not spam.
 - **osu!, taken way too seriously**: 5-dimension skill breakdown (`/skills`) across Aim, Speed, Accuracy, Stamina and Reading with mod re-weighting and her own verdict, plus `/recent`, `/top`, `/map`, `/compare` and more on Bancho, Akatsuki and Gatari.
 - **DeepSeek Native Web Search & Fetch + Multi-LLM Load Balancer**: Live web search (`/v1/tools/search`) and Markdown webpage extraction (`/v1/tools/fetch`) powered natively by DeepSeek Function Calling without rigid keyword dictionaries or Gemini Grounding dependency, backed by circuit-breaker failover across Groq, Gemini, and OpenRouter.
@@ -48,7 +50,7 @@ Dalet is not an assistant or a help desk. She is a member of the chat with her o
 Dalet features a complete presentation layer built on the Dalet Atomic Design System ([docs/08_DESIGN_SYSTEM.md](docs/08_DESIGN_SYSTEM.md)), extracting both Bancho Classic and Lazer score formats:
 
 ### Skill Breakdown (`/skills` / `d.skills`)
-Evaluates a player's top 50/100 plays through mathematical heuristics with PP anchoring and mod filtering (`/skills +mods`):
+Evaluates a player's top 50/100 plays through mathematical heuristics with PP anchoring, mod filtering (`/skills +mods`), and transparent per-skill confidence (shows the maps behind each skill and flags low-sample skills with an estimate note instead of hiding the number):
 - **Aim**: Circle Size (CS), jump velocity, and spatial pattern difficulty.
 - **Speed**: Effective BPM scaling (1.5x with DoubleTime) and high-density burst analysis.
 - **Accuracy**: Overall Difficulty (OD), hit distribution ($300$s vs $100$s/$50$s), and strict timing mod multipliers.
@@ -71,7 +73,7 @@ Evaluates a player's top 50/100 plays through mathematical heuristics with PP an
 - **`/rank` (`d.rank`)**: Server leaderboard with live PP/accuracy sync and mode filtering.
 - **`/link` & `/unlink`**: Link or unlink your osu! account with automatic initial snapshots.
 - **Application Emojis & Custom Chat Reactions (`Spec-010`)**: Automatically loads Discord Application Emojis (`fetch_application_emojis()`) for osu! grades and game modes (with clean text-badge fallbacks) plus Dalet's custom chat emojis (`dalet_stare`, `dalet_meh`) usable inline or as standalone sticker-like replies.
-- **Bidirectional Self-Calibration & Multi-LLM Memory (`Spec-011`)**: `MemoryService` cascades DeepSeek → Groq (`MEMORY_GROQ_MODEL`) → optional Gemini for `L1–L3` + `PersonaInsights`, learning from both positive rapport and implicit conversational friction, while `OsuHistory` persists in Turso Cloud.
+- **Multi-LLM Memory, Selective Pruning & Guardrails (`Spec-011`, `Spec-035`)**: `MemoryService` cascades DeepSeek → Groq (`MEMORY_GROQ_MODEL`) → optional Gemini for `L1–L3` + `PersonaInsights`, learning from both positive rapport and implicit conversational friction, and pruning contradicted/expired/dead-joke `L1` atoms inside the same background pass (shadow mode by default, daily cap, manual memories protected). Context guardrails live in the system prompt with internal-directive leak filtering and automatic provider failover.
 
 ---
 
@@ -273,6 +275,11 @@ OSU_CLIENT_SECRET=your_osu_client_secret
 
 # Web Dashboard
 PORT=8080
+
+# Optional: Date awareness & selective L1 memory pruning (Spec-035)
+DALET_TZ=America/Bogota
+MEMORY_PRUNE_MODE=shadow
+MEMORY_PRUNE_DAILY_LIMIT=3
 ```
 
 ### 4. Discord Bot Permissions
@@ -304,35 +311,41 @@ d.sync
 Dalet-Proyect/
 |-- dalet_main.py                    <- Bootstrap, cog loader, Flask dashboard, retry loop
 |
-|-- handlers/                        <- Discord Cogs
-|   |-- dalet_slash_commands.py      <- Unified slash commands (osu!, utilities)
-|   |-- dalet_osucommands.py         <- Prefix commands (d.skills, d.op, d.recent)
+|-- handlers/                        <- Discord Cogs (modularized in Spec-034)
+|   |-- dalet_slash_commands.py      <- Slash command entry point (delegates to slash/ mixins)
+|   |-- dalet_osucommands.py         <- Prefix command entry point (delegates to prefix/ mixins)
+|   |-- dalet_nlpchat.py             <- Chat + isolated DM engine (delegates to chat/ mixins)
 |   |-- dalet_osu_presenter.py       <- Atomic embed renderer for osu! cards
-|   |-- dalet_nlpchat.py             <- Contextual conversation engine and memory hook
 |   |-- dalet_moderation.py          <- Light auto-moderation cog (/mod commands, frozen)
 |   |-- dalet_chatlogger.py          <- Message logger for conversation context
+|   |-- dalet_privacy.py             <- /privacy commands (me, forget, optout, server)
+|   |-- dalet_supporter.py           <- /supporter Ko-fi membership commands
+|   |-- dalet_moments.py             <- /moments and /opinions commands
 |   |-- dalet_admcommands_handler.py <- Admin commands (lock, setname, sync, language)
-|   |-- dalet_helpcommands_handlers.py <- Help menus and command documentation
-|   |-- dalet_greetings.py           <- Welcome and farewell dispatchers
-|   |-- dalet_events_handlers.py     <- on_ready, on_command_error, presence rotation
-|   `-- modules/
-|       `-- dalet_osuanalyzer.py     <- 5-dimension skill calculation engine
+|   |-- dalet_helpcommands_handlers.py <- Interactive /help menus and /donate
+|   |-- chat/                        <- common, gating, reply (DM isolation + member summaries)
+|   |-- slash/                       <- admin, general (/dm, /resumir...), osu, osu_account
+|   |-- prefix/                      <- osu_account, osu_cards, osu_maps
+|   `-- modules/                     <- osu_actions, dalet_osuanalyzer, osu_coach_view, osu_achievements_view
 |
 |-- services/                        <- Business logic services
-|   |-- nlp_service.py               <- Multi-LLM load balancer (DeepSeek, Gemini, Groq)
+|   |-- nlp_service.py               <- Compatibility shim for services/nlp/
+|   |-- nlp/                         <- service, routing, prompting, text, capabilities, vision, providers/
+|   |-- osu_service.py               <- Compatibility shim for services/osu/
+|   |-- osu/                         <- users, beatmaps, pp, recommend
+|   |-- osu_coach/                   <- Replay parser, simulation engine, judges, commentary (Spec-032)
+|   |-- persona/                     <- addressing, tone, moments, opinions
+|   |-- memory_service.py            <- L0–L3 memory pyramid, distillation & Spec-035 pruning
+|   |-- ai_budget.py                 <- Daily per-server/per-user token, image & coach budgets
+|   |-- privacy_service.py           <- Opt-out, server memory toggle, forget_user
+|   |-- cooldowns.py                 <- Shared slash/prefix cooldown store
 |   |-- moderation_service.py        <- Light moderation (regex filters, anti-flood)
-|   |-- osu_service.py               <- Async osu! API v2 client
-|   |-- memory_service.py            <- Cognitive memory and reflection engine
-|   `-- dashboard_service.py         <- Flask telemetry and metrics
+|   `-- dashboard_service.py         <- Flask telemetry and metrics (modularized in dashboard/)
 |
 |-- database/                        <- Hybrid persistence layer
 |   |-- turso_client.py              <- libSQL HTTP Pipeline client (Turso Cloud)
 |   |-- sqlite_manager.py            <- SQLite WAL fallback, schema, migrations
-|   `-- repositories/
-|       |-- admin_repository.py      <- Server config, moderation config, channel locks
-|       |-- user_repository.py       <- User memories, message history, social stats
-|       |-- osu_repository.py        <- osu! profiles, score snapshots, history
-|       `-- analytics_repository.py  <- AI telemetry and error tracking
+|   `-- repositories/                <- admin, user, osu, analytics, moments, osu_achievement, osu_coach, osu_milestone
 |
 |-- ui/                              <- Atomic Design System and i18n
 |   |-- locales.py                   <- Centralized string catalog (EN / ES) + t() helper
@@ -340,10 +353,11 @@ Dalet-Proyect/
 |   |-- molecules.py                 <- Progress bars, footers, field helpers
 |   `-- organisms.py                 <- Composite embeds (user stats, skill cards)
 |
-`-- docs/                            <- Technical documentation
+`-- docs/                            <- Technical documentation & specs
     |-- 01_ARCHITECTURE.md           <- System design and data flows
     |-- 07_VARIABLES_ENVIRONMENT.md  <- Environment variable reference
-    `-- 08_DESIGN_SYSTEM.md          <- Atomic UI design tokens and embed layouts
+    |-- 08_DESIGN_SYSTEM.md          <- Atomic UI design tokens and embed layouts
+    `-- specs/                       <- Feature & engineering specs (Spec-015..035)
 ```
 
 ---
