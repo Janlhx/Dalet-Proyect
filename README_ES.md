@@ -15,7 +15,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Dalet-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/daletproyect)
 
-[Características](#características) | [osu! Analytics](#análisis-y-seguimiento-de-osu) | [Cerebro Conversacional y Memoria](#cerebro-conversacional-y-memoria-cognitiva) | [Extras](#extras-moderación-ligera) | [Stack Tecnológico](#stack-tecnológico) | [Dashboard](#dashboard-de-telemetría) | [Instalación](#instalación-y-puesta-en-marcha) | [Comandos](#comandos) | [Apoyo](#apoyo)
+[Características](#características) | [osu! Analytics](#análisis-y-seguimiento-de-osu) | [Cerebro Conversacional y Memoria](#cerebro-conversacional-y-memoria-cognitiva) | [Extras](#extras-moderación-ligera) | [Stack Tecnológico](#stack-tecnológico) | [Dashboard](#dashboard-de-telemetría) | [Instalación](#instalación-y-puesta-en-marcha) | [Comandos](#comandos) | [Arquitectura](#arquitectura) | [Apoyo](#apoyo)
 
 [English](README.md) │ **Español**
 
@@ -27,9 +27,11 @@
 
 Dalet no es una asistente ni un centro de soporte. Es una más del chat, con voz propia, y ese es el corazón del proyecto. Todo lo demás se construye alrededor:
 
-- **Personalidad propia, no una asistente genérica**: Humor seco, opiniones firmes y un núcleo de carácter estable, con un tono que se adapta a cada persona (Spec-024). Con la gente que conoce es menos fría. Para hablarle basta con mencionar `@Dalet` o responderle; no hacen falta comandos. Su nombre también sirve cuando se lo dicen a ella ("dalet, qué opinas", "¿verdad dalet?"), pero no cuando solo hablan de ella (Spec-026). Los admins pueden limitarla a `@` y respuestas con `/reactive mode:mention`.
+- **Personalidad propia, no una asistente genérica**: Humor seco, opiniones firmes y un núcleo de carácter estable, con un tono que se adapta a cada persona (Spec-024) y mantiene su voz en temas técnicos (solo cambia la densidad de información). Usa español neutro salvo que sepa cómo se refiere alguien a sí mismo. Para hablarle basta con mencionar `@Dalet` o responderle; no hacen falta comandos. Su nombre también sirve cuando se lo dicen a ella ("dalet, qué opinas", "¿verdad dalet?"), pero no cuando solo hablan de ella (Spec-026). Los admins pueden limitarla a `@` y respuestas con `/reactive mode:mention`.
+- **Chat privado (DM) y resúmenes públicos de miembros**: Usa `/dm [mensaje]` (o escríbele directo al privado) para charlar en DM — los privados están aislados por usuario, nunca leen lore de servidores ni recuerdos de terceros, y comparten el mismo presupuesto diario global de IA. Dentro de un servidor, al mencionar a otro miembro (`@usuario`) puede resumir lo que esa persona ha hablado públicamente en ese mismo servidor respetando los opt-outs de `/privacy`.
+- **Autoconocimiento en vivo y consciencia de fecha**: Su lista de comandos y funciones activas se genera automáticamente desde el bot al arrancar (`services/nlp/capabilities.py`), y recibe la fecha actual (`DALET_TZ`, por defecto `America/Bogota`) una vez al día para anclar búsquedas web sin romper el *prompt caching*.
 - **Ve imágenes (Spec-028)**: Mándale una captura o un meme mientras le hablas (mención, respuesta o su nombre) y la lee con DeepSeek en la misma petición de su respuesta. Solo cuando le hablas a ella, nunca en modo proactivo. Barato por defecto: 1 imagen por mensaje, hasta 5 MB, detalle bajo (512x512) y un tope diario de 10 imágenes por usuario y 40 por servidor. Las imágenes no se guardan.
-- **Se acuerda de la gente (Pirámide Semántica L0–L3)**: Memoria jerárquica con buffer de canal en RAM (**L0**), recuerdos episódicos (**L1**), escenarios activos con decaimiento de 14 días (**L2**) y un perfil duradero por usuario (**L3**), más auto-calibración con `PersonaInsights`, enrutada por **TypeSafe Jev (System 1)** en sub-50ms.
+- **Se acuerda de la gente — y olvida datos caducados (L0–L3 + Spec-035)**: Memoria jerárquica con buffer de canal en RAM (**L0**), recuerdos episódicos (**L1**), escenarios activos con decaimiento de 14 días (**L2**) y un perfil duradero por usuario (**L3**), más auto-calibración con `PersonaInsights`, enrutada por **TypeSafe Jev (System 1)** en sub-50ms. Puedes pedirle que olvide un recuerdo concreto tuyo y, en la misma pasada en segundo plano, detecta átomos `L1` obsoletos (`contradiction`, `dead_joke`, `expired`) con modo sombra por defecto (`MEMORY_PRUNE_MODE=shadow`), tope diario por usuario (`MEMORY_PRUNE_DAILY_LIMIT=3`) y protección total para recuerdos manuales.
 - **Modo proactivo (`/proactive`)**: Apagado por defecto. Si un admin lo activa en un canal, puede meterse sola en la conversación, reaccionar con emojis o quedarse callada (`[PASS]`), con límites por canal para no hacer spam.
 - **osu!, tomado demasiado en serio**: Desglose de habilidades en 5 dimensiones (`/skills`) en Aim, Speed, Accuracy, Stamina y Reading con re-ponderación de mods y su propio veredicto, además de `/recent`, `/top`, `/map`, `/compare` y más en Bancho, Akatsuki y Gatari.
 - **DeepSeek Native Web Search & Fetch + Load Balancer Multi-LLM**: Búsqueda web en tiempo real (`/v1/tools/search`) y lectura de páginas en Markdown (`/v1/tools/fetch`) integradas directamente en DeepSeek mediante Function Calling autónomo, sin depender de diccionarios rígidos ni de Gemini Grounding. Enrutamiento de alta velocidad con failover automático hacia Groq, Gemini y OpenRouter.
@@ -48,7 +50,7 @@ Dalet no es una asistente ni un centro de soporte. Es una más del chat, con voz
 Dalet cuenta con una capa de presentación completa basada en el Sistema de Diseño Atómico de Dalet ([docs/08_DESIGN_SYSTEM.md](docs/08_DESIGN_SYSTEM.md)), compatible con Bancho Classic y osu!(lazer):
 
 ### Desglose de Habilidades (`/skills` / `d.skills`)
-Evalúa los mejores 50 a 100 puntajes de un jugador mediante heurísticas estadísticas con anclaje a PP y filtro de mods (`/skills +mods`):
+Evalúa los mejores 50 a 100 puntajes de un jugador mediante heurísticas estadísticas con anclaje a PP, filtro de mods (`/skills +mods`) y transparencia por skill (muestra los mapas detrás de cada skill y marca con nota de estimación las que tienen poca muestra en lugar de ocultar el dato):
 - **Aim**: Circle Size (CS), velocidad angular de saltos y dificultad geométrica.
 - **Speed**: Escala de BPM efectivo (1.5x con DoubleTime) y densidad de ráfagas rápidas.
 - **Accuracy**: Overall Difficulty (OD), distribución de impactos ($300$ vs $100$/$50$) y multiplicadores de precisión estricta.
@@ -71,7 +73,7 @@ Evalúa los mejores 50 a 100 puntajes de un jugador mediante heurísticas estad�
 - **`/rank` (`d.rank`)**: Ranking del servidor filtrable por modo con sincronización en tiempo real.
 - **`/link` & `/unlink`**: Vinculación y desvinculación de cuenta con snapshots iniciales automáticos.
 - **Application Emojis & Reacciones Custom (`Spec-010`)**: Auto-carga Application Emojis de Discord (`fetch_application_emojis()`) para rangos y modos de osu! (con fallback seguro a badges limpios) más emojis propios de Dalet (`dalet_stare`, `dalet_meh`) usables en chat o como respuesta muda estilo sticker.
-- **Auto-Calibración Bidireccional & Memoria Multi-LLM (`Spec-011`)**: `MemoryService` usa cascada DeepSeek → Groq (`MEMORY_GROQ_MODEL`) → Gemini opcional para `L1–L3` y `PersonaInsights`, aprendiendo tanto de química positiva como de fricción implícita, con persistencia de `OsuHistory` en Turso Cloud.
+- **Memoria Multi-LLM, Poda Selectiva y Blindaje (`Spec-011`, `Spec-035`)**: `MemoryService` usa cascada DeepSeek → Groq (`MEMORY_GROQ_MODEL`) → Gemini opcional para `L1–L3` y `PersonaInsights`, aprendiendo tanto de química positiva como de fricción implícita, y podando átomos `L1` contradichos/expirados/de chistes muertos en la misma pasada (modo sombra por defecto, tope diario y recuerdos manuales protegidos). Las reglas de contexto viven en el *system prompt* con filtro de fugas internas y failover automático entre proveedores.
 
 ---
 
@@ -266,6 +268,11 @@ OSU_CLIENT_SECRET=tu_client_secret_osu
 
 # Web Dashboard
 PORT=8080
+
+# Opcional: consciencia de fecha y poda selectiva L1 (Spec-035)
+DALET_TZ=America/Bogota
+MEMORY_PRUNE_MODE=shadow
+MEMORY_PRUNE_DAILY_LIMIT=3
 ```
 
 ### 4. Permisos del Bot de Discord
@@ -287,6 +294,63 @@ python dalet_main.py
 Al iniciar por primera vez, ejecuta en un canal con permisos de administrador:
 ```
 d.sync here
+```
+
+---
+
+## Arquitectura
+
+```
+Dalet-Proyect/
+|-- dalet_main.py                    <- Arranque, carga de cogs, dashboard Flask y loop de reintentos
+|
+|-- handlers/                        <- Cogs de Discord (modularizados en Spec-034)
+|   |-- dalet_slash_commands.py      <- Punto de entrada de slash commands (mixins en slash/)
+|   |-- dalet_osucommands.py         <- Punto de entrada de comandos prefijo (mixins en prefix/)
+|   |-- dalet_nlpchat.py             <- Motor de chat y DMs aislados (mixins en chat/)
+|   |-- dalet_osu_presenter.py       <- Renderizador atómico de tarjetas de osu!
+|   |-- dalet_moderation.py          <- Moderación ligera opcional (/mod, congelada)
+|   |-- dalet_chatlogger.py          <- Registro de mensajes para contexto de conversación
+|   |-- dalet_privacy.py             <- Comandos /privacy (me, forget, optout, server)
+|   |-- dalet_supporter.py           <- Membresía Ko-fi (/supporter)
+|   |-- dalet_moments.py             <- Comandos /moments y /opinions
+|   |-- dalet_admcommands_handler.py <- Administración (lock, setname, sync, language)
+|   |-- dalet_helpcommands_handlers.py <- Menú interactivo /help y /donate
+|   |-- chat/                        <- common, gating, reply (aislamiento DM + resúmenes públicos)
+|   |-- slash/                       <- admin, general (/dm, /resumir...), osu, osu_account
+|   |-- prefix/                      <- osu_account, osu_cards, osu_maps
+|   `-- modules/                     <- osu_actions, dalet_osuanalyzer, osu_coach_view, osu_achievements_view
+|
+|-- services/                        <- Lógica de negocio
+|   |-- nlp_service.py               <- Shim de compatibilidad hacia services/nlp/
+|   |-- nlp/                         <- service, routing, prompting, text, capabilities, vision, providers/
+|   |-- osu_service.py               <- Shim de compatibilidad hacia services/osu/
+|   |-- osu/                         <- users, beatmaps, pp, recommend
+|   |-- osu_coach/                   <- Parser de replays, simulación, jueces y comentarios (Spec-032)
+|   |-- persona/                     <- addressing, tone, moments, opinions
+|   |-- memory_service.py            <- Pirámide L0–L3, destilación y poda selectiva (Spec-035)
+|   |-- ai_budget.py                 <- Topes diarios de tokens, imágenes y coach
+|   |-- privacy_service.py           <- Opt-out, interruptor por servidor, forget_user
+|   |-- cooldowns.py                 <- Cooldowns compartidos entre slash y prefijo
+|   |-- moderation_service.py        <- Moderación ligera (regex y anti-flood)
+|   `-- dashboard_service.py         <- Telemetría y métricas Flask (modularizado en dashboard/)
+|
+|-- database/                        <- Persistencia híbrida
+|   |-- turso_client.py              <- Cliente libSQL HTTP Pipeline (Turso Cloud)
+|   |-- sqlite_manager.py            <- Respaldo SQLite WAL, esquema y migraciones
+|   `-- repositories/                <- admin, user, osu, analytics, moments, osu_achievement, osu_coach, osu_milestone
+|
+|-- ui/                              <- Sistema de Diseño Atómico e i18n
+|   |-- locales.py                   <- Catálogo centralizado (EN / ES) + helper t()
+|   |-- atoms.py                     <- Tokens de diseño: colores, glifos y versión
+|   |-- molecules.py                 <- Barras de progreso, footers y helpers
+|   `-- organisms.py                 <- Embeds compuestos (stats, skill cards)
+|
+`-- docs/                            <- Documentación técnica y specs
+    |-- 01_ARCHITECTURE.md           <- Diseño de sistema y flujos de datos
+    |-- 07_VARIABLES_ENVIRONMENT.md  <- Referencia de variables de entorno
+    |-- 08_DESIGN_SYSTEM.md          <- Tokens de diseño y layouts de embeds
+    `-- specs/                       <- Especificaciones técnicas (Spec-015..035)
 ```
 
 ---
